@@ -1,0 +1,605 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { createClient } from "@/lib/supabase/client";
+import type { Category } from "@/lib/types";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Eye,
+  EyeOff,
+  X,
+  Check,
+  Upload,
+  Crop,
+  UtensilsCrossed,
+  GripVertical,
+  Lock,
+  LockOpen,
+} from "lucide-react";
+import ImageCropModal from "./ImageCropModal";
+import ImageViewerModal from "@/components/shared/ImageViewerModal";
+import { useRestaurant } from "@/lib/restaurant-context";
+import { deleteMenuImage } from "@/lib/supabase/storage";
+import { imageTooLarge } from "@/lib/upload-limits";
+
+export default function CategoriesClient({
+  initialCategories,
+}: {
+  initialCategories: Category[];
+}) {
+  const supabase = createClient();
+  const restaurant = useRestaurant();
+  const [categories, setCategories] = useState(initialCategories);
+  const [locked, setLocked] = useState(true);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
+  const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
+  const [reordering, setReordering] = useState(false);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [adding, setAdding] = useState(false);
+  const [newTr, setNewTr] = useState("");
+  const [newEn, setNewEn] = useState("");
+  const [newRu, setNewRu] = useState("");
+  const [newDe, setNewDe] = useState("");
+  const [newImageUrl, setNewImageUrl] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTr, setEditTr] = useState("");
+  const [editEn, setEditEn] = useState("");
+  const [editRu, setEditRu] = useState("");
+  const [editDe, setEditDe] = useState("");
+  const [editImageUrl, setEditImageUrl] = useState("");
+  const [editOriginalImageUrl, setEditOriginalImageUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [recropUrl, setRecropUrl] = useState<string | null>(null);
+  const [cropContext, setCropContext] = useState<"new" | string | null>(null);
+  const [viewingImage, setViewingImage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function refresh() {
+    const { data } = await supabase
+      .from("categories")
+      .select("*")
+      .order("sort_order", { ascending: true });
+    setCategories((data as Category[]) ?? []);
+  }
+
+  function triggerUpload(context: "new" | string) {
+    setCropContext(context);
+    fileInputRef.current?.click();
+  }
+
+  function triggerRecrop(context: "new" | string, url: string) {
+    setCropContext(context);
+    setRecropUrl(url);
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCropFile(file);
+    e.target.value = "";
+  }
+
+  async function handleCropped(blob: Blob) {
+    const context = cropContext;
+    setCropFile(null);
+    setRecropUrl(null);
+    setCropContext(null);
+
+    if (imageTooLarge(blob)) {
+      setError("Görsel 5 MB sınırını aşıyor. Lütfen daha küçük bir görsel seçin.");
+      return;
+    }
+
+    setBusy(true);
+
+    const path = `restaurants/${restaurant.id}/categories/${crypto.randomUUID()}.jpg`;
+    const { error: uploadError } = await supabase.storage.from("menu-images").upload(path, blob, {
+      upsert: true,
+      contentType: "image/jpeg",
+    });
+    setBusy(false);
+    if (uploadError) {
+      setError("Görsel yüklenemedi: " + uploadError.message);
+      return;
+    }
+
+    const { data } = supabase.storage.from("menu-images").getPublicUrl(path);
+    if (context === "new") {
+      setNewImageUrl(data.publicUrl);
+    } else if (context) {
+      setEditImageUrl(data.publicUrl);
+    }
+    // Eski görsel burada silinmiyor — kayıt başarılı olduktan sonra
+    // (handleAdd/saveEdit) siliniyor, form iptal edilirse dosya korunur.
+  }
+
+  async function handleAdd() {
+    if (!newTr.trim()) return;
+    setBusy(true);
+    setError(null);
+    const maxSort = categories.reduce((m, c) => Math.max(m, c.sort_order), -1);
+    const { error: err } = await supabase.from("categories").insert({
+      name: {
+        tr: newTr.trim(),
+        en: newEn.trim() || null,
+        ru: newRu.trim() || null,
+        de: newDe.trim() || null,
+      },
+      image_url: newImageUrl || null,
+      sort_order: maxSort + 1,
+      restaurant_id: restaurant.id,
+    });
+    setBusy(false);
+    if (err) {
+      setError("Kaydedilemedi: " + err.message);
+      return;
+    }
+    setNewTr("");
+    setNewEn("");
+    setNewRu("");
+    setNewDe("");
+    setNewImageUrl("");
+    setAdding(false);
+    refresh();
+  }
+
+  function startEdit(cat: Category) {
+    setEditingId(cat.id);
+    setEditTr(cat.name.tr);
+    setEditEn(cat.name.en ?? "");
+    setEditRu(cat.name.ru ?? "");
+    setEditDe(cat.name.de ?? "");
+    setEditImageUrl(cat.image_url ?? "");
+    setEditOriginalImageUrl(cat.image_url ?? "");
+  }
+
+  async function saveEdit(id: string) {
+    if (!editTr.trim()) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase
+      .from("categories")
+      .update({
+        name: {
+          tr: editTr.trim(),
+          en: editEn.trim() || null,
+          ru: editRu.trim() || null,
+          de: editDe.trim() || null,
+        },
+        image_url: editImageUrl || null,
+      })
+      .eq("id", id);
+    setBusy(false);
+    if (err) {
+      setError("Kaydedilemedi: " + err.message);
+      return;
+    }
+    if (editOriginalImageUrl && editOriginalImageUrl !== editImageUrl) {
+      deleteMenuImage(supabase, editOriginalImageUrl);
+    }
+    setEditingId(null);
+    refresh();
+  }
+
+  async function toggleActive(cat: Category) {
+    if (locked) return;
+    setError(null);
+    const { error: err } = await supabase.from("categories").update({ is_active: !cat.is_active }).eq("id", cat.id);
+    if (err) {
+      setError("Güncellenemedi: " + err.message);
+      return;
+    }
+    refresh();
+  }
+
+  function startEditGuarded(cat: Category) {
+    if (locked) return;
+    startEdit(cat);
+  }
+
+  async function remove(cat: Category) {
+    if (locked) return;
+    if (!confirm(`"${cat.name.tr}" kategorisini silmek istediğinize emin misiniz? Bu kategorideki ürünler kategorisiz kalacak.`)) return;
+    setError(null);
+    const { error: err } = await supabase.from("categories").delete().eq("id", cat.id);
+    if (err) {
+      setError("Silinemedi: " + err.message);
+      return;
+    }
+    deleteMenuImage(supabase, cat.image_url);
+    refresh();
+  }
+
+  async function handleDrop(sourceIndex: number, dropIndex: number) {
+    const insertAt = sourceIndex < dropIndex ? dropIndex - 1 : dropIndex;
+    if (sourceIndex === insertAt) return;
+    const reordered = [...categories];
+    const [moved] = reordered.splice(sourceIndex, 1);
+    reordered.splice(insertAt, 0, moved);
+
+    const reorderedWithSort = reordered.map((c, i) => ({ ...c, sort_order: i }));
+    setCategories(reorderedWithSort);
+
+    setReordering(true);
+    try {
+      const { error: rpcError } = await supabase.rpc("reorder_categories", {
+        ordered_ids: reorderedWithSort.map((c) => c.id),
+      });
+      if (rpcError) {
+        setError("Sıralama kaydedilemedi: " + rpcError.message);
+        await refresh();
+      }
+    } finally {
+      setReordering(false);
+    }
+  }
+
+  function startDrag(index: number) {
+    if (locked) return;
+    setDragIndex(index);
+    setOverIndex(index);
+  }
+
+  useEffect(() => {
+    if (dragIndex === null) return;
+
+    function indexAtPoint(clientY: number): { index: number; position: "before" | "after" } | null {
+      for (let i = 0; i < rowRefs.current.length; i++) {
+        const el = rowRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (clientY >= rect.top && clientY <= rect.bottom) {
+          const position = clientY < rect.top + rect.height / 2 ? "before" : "after";
+          return { index: i, position };
+        }
+      }
+      return null;
+    }
+
+    function onMove(e: PointerEvent) {
+      setGhostPos({ x: e.clientX, y: e.clientY });
+      const hit = indexAtPoint(e.clientY);
+      if (hit) {
+        setOverIndex(hit.index);
+        setDropPosition(hit.position);
+      }
+    }
+
+    function onUp(e: PointerEvent) {
+      const hit = indexAtPoint(e.clientY);
+      const index = hit?.index ?? overIndex;
+      const position = hit?.position ?? dropPosition;
+      if (dragIndex !== null && index !== null) {
+        handleDrop(dragIndex, position === "after" ? index + 1 : index);
+      }
+      setDragIndex(null);
+      setOverIndex(null);
+      setDropPosition(null);
+      setGhostPos(null);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragIndex]);
+
+  return (
+    <div>
+      <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFileChange} />
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Kategoriler</h1>
+          <p className="text-sm text-muted-foreground">Menü kategorilerinizi yönetin</p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setLocked((v) => !v)}
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+              locked ? "border-border" : "border-accent/50 text-accent"
+            }`}
+            title={locked ? "Sıralamayı değiştirmek için kilidi açın" : "Kilitle"}
+          >
+            {locked ? <Lock size={15} /> : <LockOpen size={15} />}
+            {locked ? "Kilitli" : "Kilit Açık"}
+          </button>
+          <button
+            onClick={() => !locked && setAdding((v) => !v)}
+            disabled={locked}
+            title={locked ? "Eklemek için kilidi açın" : undefined}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg accent-gradient px-3.5 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus size={16} /> Yeni Kategori
+          </button>
+        </div>
+      </div>
+
+      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+
+      {!locked && categories.length > 1 && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          Sıralamayı değiştirmek için kategorileri sürükleyip bırakın.
+        </p>
+      )}
+
+      {adding && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+          <div>
+            <p className="mb-2 text-sm font-medium">Görsel</p>
+            <div className="flex flex-wrap items-center gap-4">
+              {newImageUrl ? (
+                <Image src={newImageUrl} alt="" width={56} height={56} draggable={false} className="size-14 shrink-0 rounded-lg object-cover" />
+              ) : (
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <UtensilsCrossed size={20} />
+                </div>
+              )}
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={() => triggerUpload("new")}
+                  className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+                >
+                  <Upload size={15} /> Görsel Yükle
+                </button>
+                {newImageUrl && (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setViewingImage(newImageUrl)}
+                      className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+                    >
+                      <Eye size={15} /> Görüntüle
+                    </button>
+                    <button
+                      onClick={() => triggerRecrop("new", newImageUrl)}
+                      className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+                    >
+                      <Crop size={15} /> Düzenle
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              autoFocus
+              value={newTr}
+              onChange={(e) => setNewTr(e.target.value)}
+              placeholder="Kategori adı (TR) *"
+              className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+            />
+            <input
+              value={newEn}
+              onChange={(e) => setNewEn(e.target.value)}
+              placeholder="Category name (EN)"
+              className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+            />
+            <input
+              value={newRu}
+              onChange={(e) => setNewRu(e.target.value)}
+              placeholder="Название категории (RU)"
+              className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+            />
+            <input
+              value={newDe}
+              onChange={(e) => setNewDe(e.target.value)}
+              placeholder="Kategoriename (DE)"
+              className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              disabled={busy || !newTr.trim()}
+              onClick={handleAdd}
+              className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+            >
+              Kaydet
+            </button>
+            <button
+              onClick={() => setAdding(false)}
+              className="rounded-lg border border-border px-4 py-2 text-sm font-medium"
+            >
+              Vazgeç
+            </button>
+          </div>
+        </div>
+      )}
+
+      {categories.length === 0 ? (
+        <p className="py-16 text-center text-muted-foreground">
+          Henüz kategori eklenmedi. Başlamak için &quot;Yeni Kategori&quot; butonuna tıklayın.
+        </p>
+      ) : (
+        <div className={`flex flex-col gap-2 ${dragIndex !== null ? "select-none" : ""}`}>
+          {categories.map((cat, i) => (
+            <div key={cat.id} className="flex flex-col gap-2">
+              {dragIndex !== null && dragIndex !== i && overIndex === i && dropPosition === "before" && (
+                <div className="h-1 rounded-full bg-accent shadow-[var(--shadow-glow)]" />
+              )}
+              <div
+                ref={(el) => {
+                  rowRefs.current[i] = el;
+                }}
+                className={`flex items-center gap-3 rounded-xl border bg-card p-3 transition-opacity ${!cat.is_active ? "opacity-50" : ""} ${dragIndex === i ? "opacity-40" : ""} border-border`}
+                style={{ touchAction: dragIndex !== null ? "none" : undefined }}
+              >
+              {!locked && !reordering && (
+                <span
+                  onPointerDown={() => startDrag(i)}
+                  className="cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
+                >
+                  <GripVertical size={17} />
+                </span>
+              )}
+
+              {editingId === cat.id ? (
+                <div className="flex flex-1 flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-4">
+                    {editImageUrl ? (
+                      <Image src={editImageUrl} alt="" width={48} height={48} draggable={false} className="size-12 shrink-0 rounded-lg object-cover" />
+                    ) : (
+                      <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        <UtensilsCrossed size={18} />
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => triggerUpload(cat.id)}
+                        className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
+                      >
+                        <Upload size={13} /> Görsel Yükle
+                      </button>
+                      {editImageUrl && (
+                        <>
+                          <button
+                            onClick={() => setViewingImage(editImageUrl)}
+                            className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
+                          >
+                            <Eye size={13} /> Görüntüle
+                          </button>
+                          <button
+                            onClick={() => triggerRecrop(cat.id, editImageUrl)}
+                            className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
+                          >
+                            <Crop size={13} /> Düzenle
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      autoFocus
+                      value={editTr}
+                      onChange={(e) => setEditTr(e.target.value)}
+                      placeholder="TR"
+                      className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
+                    />
+                    <input
+                      value={editEn}
+                      onChange={(e) => setEditEn(e.target.value)}
+                      placeholder="EN"
+                      className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
+                    />
+                    <input
+                      value={editRu}
+                      onChange={(e) => setEditRu(e.target.value)}
+                      placeholder="RU"
+                      className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
+                    />
+                    <input
+                      value={editDe}
+                      onChange={(e) => setEditDe(e.target.value)}
+                      placeholder="DE"
+                      className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
+                    />
+                    <div className="col-span-1 flex gap-1 sm:col-span-2">
+                      <button onClick={() => saveEdit(cat.id)} className="rounded-lg accent-gradient p-1.5 text-accent-foreground">
+                        <Check size={16} />
+                      </button>
+                      <button onClick={() => setEditingId(null)} className="rounded-lg border border-border p-1.5">
+                        <X size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {cat.image_url ? (
+                    <Image src={cat.image_url} alt="" width={48} height={48} draggable={false} className="size-12 shrink-0 rounded-lg object-cover" />
+                  ) : (
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <UtensilsCrossed size={18} />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{cat.name.tr}</p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {[cat.name.en, cat.name.ru, cat.name.de].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => toggleActive(cat)}
+                    disabled={locked}
+                    className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                    title={locked ? "Değiştirmek için kilidi açın" : cat.is_active ? "Gizle" : "Göster"}
+                  >
+                    {cat.is_active ? <Eye size={17} /> : <EyeOff size={17} />}
+                  </button>
+                  <button
+                    onClick={() => startEditGuarded(cat)}
+                    disabled={locked}
+                    className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                    title={locked ? "Düzenlemek için kilidi açın" : undefined}
+                  >
+                    <Pencil size={17} />
+                  </button>
+                  <button
+                    onClick={() => remove(cat)}
+                    disabled={locked}
+                    className="text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
+                    title={locked ? "Silmek için kilidi açın" : undefined}
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </>
+              )}
+              </div>
+              {dragIndex !== null && dragIndex !== i && overIndex === i && dropPosition === "after" && (
+                <div className="h-1 rounded-full bg-accent shadow-[var(--shadow-glow)]" />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {(cropFile || recropUrl) && (
+        <ImageCropModal
+          source={cropFile ?? recropUrl!}
+          aspect={1}
+          onCancel={() => {
+            setCropFile(null);
+            setRecropUrl(null);
+            setCropContext(null);
+          }}
+          onCropped={handleCropped}
+        />
+      )}
+
+      {viewingImage && <ImageViewerModal src={viewingImage} onClose={() => setViewingImage(null)} />}
+
+      {dragIndex !== null && ghostPos && categories[dragIndex] && (
+        <div
+          className="pointer-events-none fixed z-50 flex w-64 items-center gap-3 rounded-xl border border-accent/50 bg-card p-3 opacity-90 shadow-[var(--shadow-glow)]"
+          style={{ left: ghostPos.x + 16, top: ghostPos.y - 24 }}
+        >
+          {categories[dragIndex].image_url ? (
+            <Image
+              src={categories[dragIndex].image_url!}
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 shrink-0 rounded-lg object-cover"
+            />
+          ) : (
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <UtensilsCrossed size={16} />
+            </div>
+          )}
+          <p className="truncate text-sm font-medium">{categories[dragIndex].name.tr}</p>
+        </div>
+      )}
+    </div>
+  );
+}
