@@ -12,3 +12,6 @@
 # local AI-assistant config (machine-specific paths, not needed by other contributors)
 .claude/
 CLAUDE.md
+
+# IDE (machine-specific workspace state, not needed by other contributors)
+.idea/
