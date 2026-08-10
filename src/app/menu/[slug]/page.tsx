@@ -11,6 +11,7 @@ interface PublicMenuResult {
     Settings,
     | "name"
     | "logo_url"
+    | "show_logo_in_menu"
     | "cover_image_url"
     | "cover_images"
     | "cover_slide_seconds"
@@ -22,6 +23,7 @@ interface PublicMenuResult {
     | "menu_bg_color"
     | "menu_bg_image_url"
     | "name_font"
+    | "apply_font_everywhere"
     | "category_cards"
     | "google_review_url"
     | "instagram_url"

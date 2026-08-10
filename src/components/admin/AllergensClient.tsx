@@ -6,12 +6,14 @@ import type { Allergen } from "@/lib/types";
 import { Plus, Pencil, Trash2, X, Check, Lock, LockOpen } from "lucide-react";
 import { useRestaurant } from "@/lib/restaurant-context";
 import ColorWheelPicker from "./ColorWheelPicker";
+import { useAdminLang } from "@/lib/admin-i18n";
 
 const DEFAULT_COLOR = "#ef4444";
 
 export default function AllergensClient({ initialAllergens }: { initialAllergens: Allergen[] }) {
   const supabase = createClient();
   const restaurant = useRestaurant();
+  const { t } = useAdminLang();
   const [allergens, setAllergens] = useState(initialAllergens);
   const [locked, setLocked] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -54,7 +56,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
     });
     setBusy(false);
     if (err) {
-      setError("Kaydedilemedi: " + err.message);
+      setError(t("error_save_failed") + ": " + err.message);
       return;
     }
     setNewTr("");
@@ -94,7 +96,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
       .eq("id", id);
     setBusy(false);
     if (err) {
-      setError("Kaydedilemedi: " + err.message);
+      setError(t("error_save_failed") + ": " + err.message);
       return;
     }
     setEditingId(null);
@@ -103,11 +105,11 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
 
   async function remove(a: Allergen) {
     if (locked) return;
-    if (!confirm(`"${a.name.tr}" alerjenini silmek istediğinize emin misiniz? Ürünlerden de kaldırılacaktır.`)) return;
+    if (!confirm(`"${a.name.tr}" ${t("allergens_delete_confirm")}`)) return;
     setError(null);
     const { error: err } = await supabase.from("allergens").delete().eq("id", a.id);
     if (err) {
-      setError("Silinemedi: " + err.message);
+      setError(t("error_delete_failed") + ": " + err.message);
       return;
     }
     refresh();
@@ -117,29 +119,27 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Alerjenler</h1>
-          <p className="text-sm text-muted-foreground">
-            Ürünlerde işaretlenebilecek alerjenleri yönetin. Her alerjenin bir rengi vardır.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t("allergens_title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("allergens_subtitle")}</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => setLocked((v) => !v)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
               locked ? "border-border" : "border-accent/50 text-accent"
             }`}
-            title={locked ? "İşlem yapmak için kilidi açın" : "Kilitle"}
+            title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
           >
             {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? "Kilitli" : "Kilit Açık"}
+            {locked ? t("common_locked") : t("common_unlocked")}
           </button>
           <button
             onClick={() => !locked && setAdding((v) => !v)}
             disabled={locked}
-            title={locked ? "Eklemek için kilidi açın" : undefined}
+            title={locked ? t("unlock_to_add") : undefined}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg accent-gradient px-3.5 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Plus size={16} /> Yeni Alerjen
+            <Plus size={16} /> {t("allergens_new")}
           </button>
         </div>
       </div>
@@ -156,7 +156,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
                 className="size-12 cursor-pointer rounded-lg border border-border"
                 style={{ background: newColor }}
               />
-              <span className="text-xs text-muted-foreground">Renk</span>
+              <span className="text-xs text-muted-foreground">{t("allergens_color")}</span>
               {pickingNewColor && (
                 <ColorWheelPicker value={newColor} onChange={setNewColor} onClose={() => setPickingNewColor(false)} />
               )}
@@ -195,19 +195,17 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
               onClick={handleAdd}
               className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50"
             >
-              Kaydet
+              {t("common_save")}
             </button>
             <button onClick={() => setAdding(false)} className="rounded-lg border border-border px-4 py-2 text-sm font-medium">
-              Vazgeç
+              {t("common_cancel")}
             </button>
           </div>
         </div>
       )}
 
       {allergens.length === 0 ? (
-        <p className="py-16 text-center text-muted-foreground">
-          Henüz alerjen eklenmedi. Başlamak için &quot;Yeni Alerjen&quot; butonuna tıklayın.
-        </p>
+        <p className="py-16 text-center text-muted-foreground">{t("allergens_empty_cta")}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {allergens.map((a) => (
@@ -281,7 +279,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
                     onClick={() => startEdit(a)}
                     disabled={locked}
                     className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? "Düzenlemek için kilidi açın" : undefined}
+                    title={locked ? t("unlock_to_edit") : undefined}
                   >
                     <Pencil size={17} />
                   </button>
@@ -289,7 +287,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
                     onClick={() => remove(a)}
                     disabled={locked}
                     className="text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? "Silmek için kilidi açın" : undefined}
+                    title={locked ? t("unlock_to_delete") : undefined}
                   >
                     <Trash2 size={17} />
                   </button>

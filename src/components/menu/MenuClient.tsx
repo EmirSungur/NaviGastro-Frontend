@@ -8,6 +8,7 @@ import type { Allergen, Category, Lang, Product, Settings, Tag } from "@/lib/typ
 import { localizedName, localizedDescription, localizedAllergenName, localizedTagName } from "@/lib/types";
 import ProductDetailModal from "./ProductDetailModal";
 import ImageWithSkeleton from "./ImageWithSkeleton";
+import RevealOnScroll from "./RevealOnScroll";
 import HeroBanner from "./HeroBanner";
 import ScrollToTopButton from "./ScrollToTopButton";
 import SplashScreen from "./SplashScreen";
@@ -15,7 +16,20 @@ import FlagIcon from "./FlagIcon";
 import { getTheme, themeCssVars, surfaceTokensFromBackground } from "@/lib/themes";
 import { getNameFont } from "@/lib/fonts";
 import { similarity } from "@/lib/search";
-import { formatPrice } from "@/lib/currency";
+import { formatPrice, discountPercent } from "@/lib/currency";
+
+function isValidHttpUrl(value?: string | null): value is string {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const host = url.hostname;
+    if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(host)) return false;
+    return !/^[0-9]+$/.test(host.split(".").pop()!);
+  } catch {
+    return false;
+  }
+}
 
 const T = {
   tr: {
@@ -155,9 +169,25 @@ export default function MenuClient({
     }
   }
 
+
   const isEmpty = categories.length === 0 && products.length === 0;
   const theme = getTheme(settings?.theme, settings?.theme_custom_color);
   const nameFont = getNameFont(settings?.name_font);
+
+  useEffect(() => {
+    const vars = themeCssVars(theme);
+    const root = document.documentElement;
+    const prev: Record<string, string> = {};
+    for (const [key, value] of Object.entries(vars)) {
+      prev[key] = root.style.getPropertyValue(key);
+      root.style.setProperty(key, String(value));
+    }
+    return () => {
+      for (const [key, value] of Object.entries(prev)) {
+        root.style.setProperty(key, value);
+      }
+    };
+  }, [theme]);
   const cardsEnabled = settings?.category_cards ?? false;
   const showGrid = cardsEnabled && !query.trim() && !quickFilter && !enteredCategory;
   const sectionsToRender =
@@ -191,7 +221,10 @@ export default function MenuClient({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20" style={bgStyle}>
+    <div
+      className={`min-h-screen bg-background text-foreground pb-20 ${settings?.apply_font_everywhere ? nameFont.className : ""}`}
+      style={bgStyle}
+    >
       {theme.tech && <div className="tech-scanlines" />}
       {/* Language switcher, centered above the banner so it never blocks the image */}
       <div className="flex justify-center px-4 pt-4">
@@ -211,10 +244,7 @@ export default function MenuClient({
 
       {/* Hero */}
       <div className="px-4 pt-4">
-        <div
-          className="relative mx-auto h-52 w-full max-w-2xl overflow-hidden rounded-3xl bg-background shadow-[0_16px_36px_-14px_rgba(0,0,0,0.45)] sm:h-64"
-          style={{ transform: "translateZ(0)" }}
-        >
+        <div className="relative mx-auto h-52 w-full max-w-2xl overflow-hidden rounded-3xl bg-background shadow-[0_16px_36px_-14px_rgba(0,0,0,0.45)] sm:h-64">
           <HeroBanner
             images={
               settings?.cover_images && settings.cover_images.length > 0
@@ -234,14 +264,18 @@ export default function MenuClient({
       </div>
 
       {/* Header identity */}
-      <div className="relative z-10 mx-auto mt-5 flex max-w-2xl flex-col items-center px-4 text-center">
+      <div className="relative z-10 mx-auto mt-5 flex max-w-2xl flex-col items-center gap-2 px-4 text-center">
+        {settings?.show_logo_in_menu && settings.logo_url && (
+          <Image
+            src={settings.logo_url}
+            alt=""
+            width={64}
+            height={64}
+            className="size-16 rounded-3xl object-cover shadow-[var(--shadow-glow)]"
+          />
+        )}
         <h1
-          className={`text-2xl tracking-tight accent-gradient-text ${theme.tech ? "tech-flicker" : ""}`}
-          style={{
-            fontFamily: nameFont.family,
-            fontWeight: nameFont.weight ?? "700",
-            fontStyle: nameFont.style ?? "normal",
-          }}
+          className={`text-2xl tracking-tight accent-gradient-text ${nameFont.className} ${theme.tech ? "tech-flicker" : ""}`}
         >
           {settings?.name ?? "Menü"}
         </h1>
@@ -268,11 +302,12 @@ export default function MenuClient({
 
           {quickFilterTags.length > 0 && (
             <div className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
-              {quickFilterTags.map((tg) => (
+              {quickFilterTags.map((tg, idx) => (
                 <button
-                  key={tg.id}
+                  key={`${tg.id}-${quickFilter === tg.id}`}
                   onClick={() => toggleQuickFilter(tg.id)}
-                  className={`chip ${quickFilter === tg.id ? "chip-active" : ""}`}
+                  style={{ animationDelay: `${idx * 40}ms` }}
+                  className={`chip animate-float-in ${quickFilter === tg.id ? "chip-active animate-chip-pop" : ""}`}
                 >
                   {tg.emoji}{" "}
                   <span className={quickFilter === tg.id ? "" : "accent-gradient-text"}>
@@ -286,19 +321,21 @@ export default function MenuClient({
           {!showGrid && cardsEnabled && !query.trim() && !quickFilter && enteredCategoryObj ? (
             <div className="flex items-center gap-2.5 px-4 pb-3">
               <button onClick={() => setEnteredCategory(null)} className="chip">
-                <ArrowLeft size={15} /> {t.categories}
+                <ArrowLeft size={15} className="text-accent" />{" "}
+                <span className="accent-gradient-text">{t.categories}</span>
               </button>
-              <span className="text-sm font-semibold">{localizedName(enteredCategoryObj, lang)}</span>
+              <span className="accent-gradient-text text-sm font-semibold">{localizedName(enteredCategoryObj, lang)}</span>
             </div>
           ) : (
             !showGrid &&
             visibleCategories.length > 0 && (
               <nav className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
-                {visibleCategories.map((cat) => (
+                {visibleCategories.map((cat, idx) => (
                   <button
-                    key={cat.id}
+                    key={`${cat.id}-${activeCategory === cat.id}`}
                     onClick={() => scrollToCategory(cat.id)}
-                    className={`chip ${activeCategory === cat.id ? "chip-active" : ""}`}
+                    style={{ animationDelay: `${idx * 40}ms` }}
+                    className={`chip animate-float-in ${activeCategory === cat.id ? "chip-active animate-chip-pop" : ""}`}
                   >
                     <span className={activeCategory === cat.id ? "" : "accent-gradient-text"}>
                       {localizedName(cat, lang)}
@@ -312,7 +349,10 @@ export default function MenuClient({
       </div>
 
       <main className="mx-auto max-w-2xl px-4">
-        <div key={`${enteredCategory ?? "all"}|${quickFilter ?? "none"}|${query.trim() ? "q" : "noq"}`}>
+        <div
+          key={`${enteredCategory ?? "all"}|${quickFilter ?? "none"}|${query.trim() ? "q" : "noq"}`}
+          className={cardsEnabled && enteredCategory ? "animate-category-open" : ""}
+        >
         {isEmpty ? (
           <div className="flex flex-col items-center gap-3 py-20 text-center">
             <span className="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -349,13 +389,13 @@ export default function MenuClient({
                 className="animate-float-in group relative flex min-h-36 flex-col items-start justify-end gap-2 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-[var(--shadow-glow)]"
               >
                 {cat.image_url && (
-                  <div className="absolute inset-0">
+                  <div className="absolute inset-0 overflow-hidden">
                     <ImageWithSkeleton
                       src={cat.image_url}
                       alt=""
                       fill
                       sizes="(max-width: 640px) 50vw, 33vw"
-                      wrapperClassName="h-full w-full"
+                      wrapperClassName="h-full w-full transition-transform duration-500 ease-out group-hover:scale-110"
                       className="object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -367,12 +407,18 @@ export default function MenuClient({
                   <UtensilsCrossed size={18} />
                 </span>
                 <div className="relative flex w-full items-center justify-between gap-1">
-                  <span
-                    className={`accent-gradient-text font-semibold leading-snug ${cat.image_url ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" : ""}`}
-                  >
-                    {localizedName(cat, lang)}
+                  <span className="overflow-hidden">
+                    <span
+                      style={{ animationDelay: `${idx * 40 + 150}ms` }}
+                      className={`animate-name-reveal block accent-gradient-text font-semibold leading-snug ${cat.image_url ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" : ""}`}
+                    >
+                      {localizedName(cat, lang)}
+                    </span>
                   </span>
-                  <ChevronRight size={16} className={`shrink-0 ${cat.image_url ? "text-white/80" : "text-muted-foreground"}`} />
+                  <ChevronRight
+                    size={16}
+                    className={`shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${cat.image_url ? "text-white/80" : "text-muted-foreground"}`}
+                  />
                 </div>
               </button>
             ))}
@@ -404,9 +450,9 @@ export default function MenuClient({
                 <span className="accent-gradient-text truncate">{localizedName(cat, lang)}</span>
               </h2>
               <div className="flex flex-col gap-3">
-                {productsByCategory.get(cat.id)!.map((p, idx) => (
+                {productsByCategory.get(cat.id)!.map((p) => (
+                  <RevealOnScroll key={p.id}>
                   <article
-                    key={p.id}
                     role="button"
                     tabIndex={0}
                     onClick={() => setSelectedProduct(p)}
@@ -416,37 +462,57 @@ export default function MenuClient({
                         setSelectedProduct(p);
                       }
                     }}
-                    style={{ animationDelay: `${idx * 40}ms` }}
-                    className="animate-float-in group flex cursor-pointer gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-card-hover hover:shadow-[var(--shadow-glow)] focus-visible:outline-2 focus-visible:outline-accent"
+                    className="group flex cursor-pointer gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-card-hover hover:shadow-[var(--shadow-glow)] focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    {p.image_url ? (
-                      <ImageWithSkeleton
-                        src={p.image_url}
-                        alt={localizedName(p, lang)}
-                        fill
-                        sizes="72px"
-                        wrapperClassName="size-18 shrink-0 rounded-xl shadow-sm"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="flex size-18 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                        <UtensilsCrossed size={18} />
-                      </div>
-                    )}
+                    <div className="relative shrink-0">
+                      {p.image_url ? (
+                        <ImageWithSkeleton
+                          src={p.image_url}
+                          alt={localizedName(p, lang)}
+                          fill
+                          sizes="72px"
+                          wrapperClassName="size-18 shrink-0 rounded-xl shadow-sm"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex size-18 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                          <UtensilsCrossed size={18} />
+                        </div>
+                      )}
+                      {p.discount_price != null && p.discount_price < p.price && (
+                        <span className="animate-discount-pulse absolute -left-1.5 -top-1.5 rounded-full bg-gradient-to-br from-red-500 to-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                          -%{discountPercent(p.price, p.discount_price)}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="min-w-0 flex-1 truncate font-semibold leading-snug">
                           {localizedName(p, lang)}
                         </h3>
                         {(() => {
-                          const priceText = formatPrice(p.price, currency, lang);
+                          const hasDiscount = p.discount_price != null && p.discount_price < p.price;
+                          const priceText = formatPrice(hasDiscount ? p.discount_price! : p.price, currency, lang);
+                          const wasText = formatPrice(p.price, currency, lang);
+                          const sizeClass = priceText.length > 7 ? "text-xs" : priceText.length > 5 ? "text-sm" : "";
                           return (
-                            <span
-                              className={`accent-gradient-text shrink-0 whitespace-nowrap rounded-full bg-muted px-2 py-0.5 font-bold ${
-                                priceText.length > 7 ? "text-xs" : priceText.length > 5 ? "text-sm" : ""
-                              }`}
-                            >
-                              {priceText}
+                            <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                              {hasDiscount && (
+                                <span
+                                  className={`price-was accent-gradient-text whitespace-nowrap rounded-full px-2 py-0.5 font-bold ${sizeClass}`}
+                                >
+                                  {wasText}
+                                </span>
+                              )}
+                              <span
+                                className={`whitespace-nowrap rounded-full px-2 py-0.5 font-bold ${
+                                  hasDiscount
+                                    ? "bg-gradient-to-br from-red-500 to-rose-600 text-white"
+                                    : "accent-gradient-text bg-muted"
+                                } ${sizeClass}`}
+                              >
+                                {priceText}
+                              </span>
                             </span>
                           );
                         })()}
@@ -498,6 +564,7 @@ export default function MenuClient({
                       )}
                     </div>
                   </article>
+                  </RevealOnScroll>
                 ))}
               </div>
             </section>
@@ -506,137 +573,127 @@ export default function MenuClient({
         </div>
 
         <footer className="mt-12 flex flex-col items-center gap-5 pb-4 text-center">
-          {(settings?.google_review_url ||
-            settings?.instagram_url ||
-            settings?.tiktok_url ||
-            settings?.x_url ||
-            settings?.facebook_url ||
-            settings?.contact_phone ||
-            settings?.contact_phone_2 ||
-            settings?.contact_address ||
-            settings?.location_url) && (
-            <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow duration-300 hover:shadow-[var(--shadow-glow)]">
-              {settings?.google_review_url && (
-                <a
-                  href={settings.google_review_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-full accent-gradient px-5 py-2.5 text-sm font-semibold text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03]"
-                >
-                  <Star size={15} />
-                  {t.reviewCta}
-                </a>
-              )}
+          {(() => {
+            const hasReview = isValidHttpUrl(settings?.google_review_url);
+            const hasInstagram = isValidHttpUrl(settings?.instagram_url);
+            const hasTiktok = isValidHttpUrl(settings?.tiktok_url);
+            const hasX = isValidHttpUrl(settings?.x_url);
+            const hasFacebook = isValidHttpUrl(settings?.facebook_url);
+            const hasSocial = hasInstagram || hasTiktok || hasX || hasFacebook;
+            const hasLocation = isValidHttpUrl(settings?.location_url);
+            const hasContact = !!settings?.contact_phone || !!settings?.contact_phone_2 || !!settings?.contact_address || hasLocation;
+            if (!hasReview && !hasSocial && !hasContact) return null;
+            return (
+              <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow duration-300 hover:shadow-[var(--shadow-glow)]">
+                {hasReview && (
+                  <a
+                    href={settings!.google_review_url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded-full accent-gradient px-5 py-2.5 text-sm font-semibold text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03]"
+                  >
+                    <Star size={15} />
+                    {t.reviewCta}
+                  </a>
+                )}
 
-              {(settings?.instagram_url || settings?.tiktok_url || settings?.x_url || settings?.facebook_url) && (
-                <div className="flex items-center justify-center gap-3">
-                  {settings?.instagram_url && (
-                    <a
-                      href={settings.instagram_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Instagram"
-                      className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
-                    >
-                      <BrandIcon name="instagram" />
-                    </a>
-                  )}
-                  {settings?.tiktok_url && (
-                    <a
-                      href={settings.tiktok_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="TikTok"
-                      className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
-                    >
-                      <BrandIcon name="tiktok" />
-                    </a>
-                  )}
-                  {settings?.x_url && (
-                    <a
-                      href={settings.x_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="X"
-                      className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
-                    >
-                      <BrandIcon name="x" />
-                    </a>
-                  )}
-                  {settings?.facebook_url && (
-                    <a
-                      href={settings.facebook_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Facebook"
-                      className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
-                    >
-                      <BrandIcon name="facebook" />
-                    </a>
-                  )}
-                </div>
-              )}
+                {hasSocial && (
+                  <div className="flex items-center justify-center gap-3">
+                    {hasInstagram && (
+                      <a
+                        href={settings!.instagram_url!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Instagram"
+                        className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
+                      >
+                        <BrandIcon name="instagram" />
+                      </a>
+                    )}
+                    {hasTiktok && (
+                      <a
+                        href={settings!.tiktok_url!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="TikTok"
+                        className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
+                      >
+                        <BrandIcon name="tiktok" />
+                      </a>
+                    )}
+                    {hasX && (
+                      <a
+                        href={settings!.x_url!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="X"
+                        className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
+                      >
+                        <BrandIcon name="x" />
+                      </a>
+                    )}
+                    {hasFacebook && (
+                      <a
+                        href={settings!.facebook_url!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Facebook"
+                        className="flex size-11 items-center justify-center rounded-full bg-muted text-foreground/80 transition-all hover:-translate-y-0.5 hover:text-accent hover:shadow-[var(--shadow-glow)]"
+                      >
+                        <BrandIcon name="facebook" />
+                      </a>
+                    )}
+                  </div>
+                )}
 
-              {(settings?.contact_phone ||
-                settings?.contact_phone_2 ||
-                settings?.contact_address ||
-                settings?.location_url) && (
-                <div
-                  className={`flex w-full flex-col gap-0.5 ${
-                    settings?.google_review_url ||
-                    settings?.instagram_url ||
-                    settings?.tiktok_url ||
-                    settings?.x_url ||
-                    settings?.facebook_url
-                      ? "border-t border-border pt-5"
-                      : ""
-                  }`}
-                >
-                  {settings?.contact_phone && (
-                    <a
-                      href={`tel:${settings.contact_phone}`}
-                      className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-sm font-medium transition-colors hover:bg-muted"
-                    >
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
-                        <Phone size={13} />
-                      </span>
-                      {settings.contact_phone}
-                    </a>
-                  )}
-                  {settings?.contact_phone_2 && (
-                    <a
-                      href={`tel:${settings.contact_phone_2}`}
-                      className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-sm font-medium transition-colors hover:bg-muted"
-                    >
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
-                        <Phone size={13} />
-                      </span>
-                      {settings.contact_phone_2}
-                    </a>
-                  )}
-                  {settings?.contact_address && (
-                    <div className="flex items-center gap-2.5 px-2 py-1 text-left text-sm text-muted-foreground">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
-                        <MapPin size={13} />
-                      </span>
-                      {settings.contact_address}
-                    </div>
-                  )}
-                  {settings?.location_url && (
-                    <a
-                      href={settings.location_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1.5 flex items-center justify-center gap-2 rounded-xl border border-accent/40 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
-                    >
-                      <MapPin size={15} />
-                      {t.directions}
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                {hasContact && (
+                  <div className={`flex w-full flex-col gap-0.5 ${hasReview || hasSocial ? "border-t border-border pt-5" : ""}`}>
+                    {settings?.contact_phone && (
+                      <a
+                        href={`tel:${settings.contact_phone}`}
+                        className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-sm font-medium transition-colors hover:bg-muted"
+                      >
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
+                          <Phone size={13} />
+                        </span>
+                        {settings.contact_phone}
+                      </a>
+                    )}
+                    {settings?.contact_phone_2 && (
+                      <a
+                        href={`tel:${settings.contact_phone_2}`}
+                        className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-sm font-medium transition-colors hover:bg-muted"
+                      >
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
+                          <Phone size={13} />
+                        </span>
+                        {settings.contact_phone_2}
+                      </a>
+                    )}
+                    {settings?.contact_address && (
+                      <div className="flex items-center gap-2.5 px-2 py-1 text-left text-sm text-muted-foreground">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
+                          <MapPin size={13} />
+                        </span>
+                        {settings.contact_address}
+                      </div>
+                    )}
+                    {hasLocation && (
+                      <a
+                        href={settings!.location_url!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1.5 flex items-center justify-center gap-2 rounded-xl border border-accent/40 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
+                      >
+                        <MapPin size={15} />
+                        {t.directions}
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Image src="/brand-logo.png" alt="" width={14} height={14} className="size-3.5 rounded-full object-cover" />

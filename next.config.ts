@@ -16,10 +16,6 @@ const nextConfig: NextConfig = {
         hostname: "xxmmmrmwsocgknnfiwmv.supabase.co",
         pathname: "/storage/v1/object/public/menu-images/**",
       },
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
     ],
   },
   async headers() {

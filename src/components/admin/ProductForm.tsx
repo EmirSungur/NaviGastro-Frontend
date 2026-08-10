@@ -11,6 +11,8 @@ import { useRestaurant } from "@/lib/restaurant-context";
 import { deleteMenuImage } from "@/lib/supabase/storage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { imageTooLarge } from "@/lib/upload-limits";
+import { discountPercent } from "@/lib/currency";
+import { useAdminLang } from "@/lib/admin-i18n";
 
 export default function ProductForm({
   product,
@@ -29,6 +31,7 @@ export default function ProductForm({
 }) {
   const supabase = createClient();
   const restaurant = useRestaurant();
+  const { t } = useAdminLang();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
@@ -54,6 +57,7 @@ export default function ProductForm({
   const [ingrRu, setIngrRu] = useState(product?.ingredients?.ru ?? "");
   const [ingrDe, setIngrDe] = useState(product?.ingredients?.de ?? "");
   const [price, setPrice] = useState(product?.price?.toString() ?? "");
+  const [discountPrice, setDiscountPrice] = useState(product?.discount_price?.toString() ?? "");
   const [calories, setCalories] = useState(product?.calories?.toString() ?? "");
   const [proteinG, setProteinG] = useState(product?.protein_g?.toString() ?? "");
   const [carbsG, setCarbsG] = useState(product?.carbs_g?.toString() ?? "");
@@ -89,7 +93,7 @@ export default function ProductForm({
     setRecropUrl(null);
 
     if (imageTooLarge(blob)) {
-      setError("Görsel 5 MB sınırını aşıyor. Lütfen daha küçük bir görsel seçin.");
+      setError(t("error_image_too_large"));
       return;
     }
 
@@ -103,7 +107,7 @@ export default function ProductForm({
     });
 
     if (uploadError) {
-      setError("Görsel yüklenemedi: " + uploadError.message);
+      setError(t("error_upload_failed") + ": " + uploadError.message);
       setUploading(false);
       return;
     }
@@ -118,7 +122,11 @@ export default function ProductForm({
 
   async function handleSave() {
     if (!nameTr.trim() || !price) {
-      setError("Ürün adı ve fiyat zorunludur.");
+      setError(t("error_name_price_required"));
+      return;
+    }
+    if (discountPrice.trim() && parseFloat(discountPrice) >= parseFloat(price)) {
+      setError(t("error_discount_too_high"));
       return;
     }
     setSaving(true);
@@ -153,6 +161,7 @@ export default function ProductForm({
       description: descriptionObj,
       ingredients: ingredientsObj,
       price: parseFloat(price),
+      discount_price: discountPrice.trim() ? parseFloat(discountPrice) : null,
       category_id: categoryId || null,
       tag_ids: tagIds,
       allergen_ids: allergenIds,
@@ -183,7 +192,7 @@ export default function ProductForm({
 
     setSaving(false);
     if (saveError) {
-      setError("Kaydedilemedi: " + saveError.message);
+      setError(t("error_save_failed") + ": " + saveError.message);
       return;
     }
     const previousUrl = product?.image_url;
@@ -200,12 +209,12 @@ export default function ProductForm({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={product ? "Ürünü Düzenle" : "Yeni Ürün"}
+        aria-label={product ? t("product_edit_title") : t("product_new_title")}
         className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-card outline-none sm:rounded-2xl"
       >
         <div className="flex items-center justify-between border-b border-border p-4">
-          <h2 className="text-lg font-bold">{product ? "Ürünü Düzenle" : "Yeni Ürün"}</h2>
-          <button onClick={onClose} aria-label="Kapat" className="text-muted-foreground">
+          <h2 className="text-lg font-bold">{product ? t("product_edit_title") : t("product_new_title")}</h2>
+          <button onClick={onClose} aria-label={t("common_cancel")} className="text-muted-foreground">
             <X size={20} />
           </button>
         </div>
@@ -213,10 +222,8 @@ export default function ProductForm({
         <div className="flex-1 overflow-y-auto p-4">
           <div className="flex flex-col gap-4">
             <div>
-              <p className="mb-2 text-sm font-medium">Görsel</p>
-              <p className="mb-2 text-xs text-muted-foreground">
-                Müşteri menüsünde ürünün yanında görünecek fotoğraf.
-              </p>
+              <p className="mb-2 text-sm font-medium">{t("common_image")}</p>
+              <p className="mb-2 text-xs text-muted-foreground">{t("product_image_hint")}</p>
               <div className="flex flex-wrap items-center gap-4">
                 {imageUrl ? (
                   <Image src={imageUrl} alt="" width={72} height={72} draggable={false} className="size-18 shrink-0 rounded-xl object-cover" />
@@ -232,7 +239,7 @@ export default function ProductForm({
                     className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50"
                   >
                     {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-                    {uploading ? "Yükleniyor..." : "Görsel Yükle"}
+                    {uploading ? t("common_uploading") : t("common_upload_image")}
                   </button>
                   {imageUrl && (
                     <div className="flex flex-wrap gap-2">
@@ -240,13 +247,13 @@ export default function ProductForm({
                         onClick={() => setViewingImage(true)}
                         className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                       >
-                        <Eye size={15} /> Görüntüle
+                        <Eye size={15} /> {t("common_view")}
                       </button>
                       <button
                         onClick={() => setRecropUrl(imageUrl)}
                         className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                       >
-                        <Crop size={15} /> Düzenle
+                        <Crop size={15} /> {t("common_edit")}
                       </button>
                     </div>
                   )}
@@ -257,7 +264,7 @@ export default function ProductForm({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Ürün adı (Türkçe) *</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_name_tr")}</label>
                 <input
                   value={nameTr}
                   onChange={(e) => setNameTr(e.target.value)}
@@ -266,7 +273,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Ürün adı (İngilizce)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_name_en")}</label>
                 <input
                   value={nameEn}
                   onChange={(e) => setNameEn(e.target.value)}
@@ -275,7 +282,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Ürün adı (Rusça)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_name_ru")}</label>
                 <input
                   value={nameRu}
                   onChange={(e) => setNameRu(e.target.value)}
@@ -284,7 +291,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Ürün adı (Almanca)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_name_de")}</label>
                 <input
                   value={nameDe}
                   onChange={(e) => setNameDe(e.target.value)}
@@ -295,10 +302,10 @@ export default function ProductForm({
             </div>
 
             <div>
-              <p className="mb-2 text-xs text-muted-foreground">Menüde isim altında görünür.</p>
+              <p className="mb-2 text-xs text-muted-foreground">{t("product_desc_hint")}</p>
               <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Açıklama (Türkçe)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_desc_tr")}</label>
                 <textarea
                   value={descTr}
                   onChange={(e) => setDescTr(e.target.value)}
@@ -308,7 +315,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Açıklama (İngilizce)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_desc_en")}</label>
                 <textarea
                   value={descEn}
                   onChange={(e) => setDescEn(e.target.value)}
@@ -318,7 +325,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Açıklama (Rusça)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_desc_ru")}</label>
                 <textarea
                   value={descRu}
                   onChange={(e) => setDescRu(e.target.value)}
@@ -328,7 +335,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Açıklama (Almanca)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_desc_de")}</label>
                 <textarea
                   value={descDe}
                   onChange={(e) => setDescDe(e.target.value)}
@@ -341,10 +348,10 @@ export default function ProductForm({
             </div>
 
             <div>
-              <p className="mb-2 text-xs text-muted-foreground">Malzeme listesi, detay ekranında ayrı gösterilir.</p>
+              <p className="mb-2 text-xs text-muted-foreground">{t("product_ingredients_hint")}</p>
               <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">İçindekiler (Türkçe)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_ingredients_tr")}</label>
                 <textarea
                   value={ingrTr}
                   onChange={(e) => setIngrTr(e.target.value)}
@@ -354,7 +361,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">İçindekiler (İngilizce)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_ingredients_en")}</label>
                 <textarea
                   value={ingrEn}
                   onChange={(e) => setIngrEn(e.target.value)}
@@ -364,7 +371,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">İçindekiler (Rusça)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_ingredients_ru")}</label>
                 <textarea
                   value={ingrRu}
                   onChange={(e) => setIngrRu(e.target.value)}
@@ -374,7 +381,7 @@ export default function ProductForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">İçindekiler (Almanca)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_ingredients_de")}</label>
                 <textarea
                   value={ingrDe}
                   onChange={(e) => setIngrDe(e.target.value)}
@@ -387,26 +394,51 @@ export default function ProductForm({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Fiyat *</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="0.00"
-                  className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
-                />
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-muted-foreground">{t("product_price")}</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-medium text-muted-foreground">{t("product_discount_price")}</label>
+                    {discountPrice.trim() &&
+                      price.trim() &&
+                      parseFloat(discountPrice) > 0 &&
+                      parseFloat(discountPrice) < parseFloat(price) && (
+                        <span className="rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-500">
+                          -%{discountPercent(parseFloat(price), parseFloat(discountPrice))}
+                        </span>
+                      )}
+                  </div>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={discountPrice}
+                    onChange={(e) => setDiscountPrice(e.target.value)}
+                    placeholder={t("product_discount_optional")}
+                    className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+                  />
+                  <p className="text-xs text-muted-foreground">{t("product_discount_hint")}</p>
+                </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">Kategori</label>
+                <label className="text-xs font-medium text-muted-foreground">{t("product_category")}</label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                   className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
                 >
-                  <option value="">Kategorisiz</option>
+                  <option value="">{t("common_uncategorized")}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name.tr}
@@ -417,13 +449,11 @@ export default function ProductForm({
             </div>
 
             <div>
-              <p className="mb-1 text-sm font-medium">Besin Değerleri</p>
-              <p className="mb-2 text-xs text-muted-foreground">
-                İsteğe bağlıdır; girilirse müşteri menüsünde ürünle birlikte gösterilir.
-              </p>
+              <p className="mb-1 text-sm font-medium">{t("product_nutrition_title")}</p>
+              <p className="mb-2 text-xs text-muted-foreground">{t("product_nutrition_hint")}</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground">Kalori (kcal)</label>
+                  <label className="text-xs font-medium text-muted-foreground">{t("product_calories")}</label>
                   <input
                     type="number"
                     step="1"
@@ -435,7 +465,7 @@ export default function ProductForm({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground">Protein (g)</label>
+                  <label className="text-xs font-medium text-muted-foreground">{t("product_protein")}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -447,7 +477,7 @@ export default function ProductForm({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground">Karbonhidrat (g)</label>
+                  <label className="text-xs font-medium text-muted-foreground">{t("product_carbs")}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -459,7 +489,7 @@ export default function ProductForm({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground">Yağ (g)</label>
+                  <label className="text-xs font-medium text-muted-foreground">{t("product_fat")}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -474,11 +504,8 @@ export default function ProductForm({
             </div>
 
             <div>
-              <p className="mb-1 text-sm font-medium">Etiketler</p>
-              <p className="mb-2 text-xs text-muted-foreground">
-                Müşterilere ürün hakkında hızlı bilgi verir (diyet/alerjen, öne çıkarma). Etiketleri
-                Etiketler sayfasından yönetebilirsiniz.
-              </p>
+              <p className="mb-1 text-sm font-medium">{t("product_tags_title")}</p>
+              <p className="mb-2 text-xs text-muted-foreground">{t("product_tags_hint")}</p>
               {tags.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {tags.map((tag) => {
@@ -501,16 +528,14 @@ export default function ProductForm({
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">Henüz etiket eklenmedi.</p>
+                <p className="text-sm text-muted-foreground">{t("product_tags_empty")}</p>
               )}
             </div>
 
             {allergens.length > 0 && (
               <div>
-                <p className="mb-1 text-sm font-medium">Alerjenler</p>
-                <p className="mb-2 text-xs text-muted-foreground">
-                  Bu üründe bulunan alerjenleri işaretleyin. Yönetimi Alerjenler sayfasından yapabilirsiniz.
-                </p>
+                <p className="mb-1 text-sm font-medium">{t("product_allergens_title")}</p>
+                <p className="mb-2 text-xs text-muted-foreground">{t("product_allergens_hint")}</p>
                 <div className="flex flex-wrap gap-2">
                   {allergens.map((a) => {
                     const active = allergenIds.includes(a.id);
@@ -544,10 +569,10 @@ export default function ProductForm({
             disabled={saving || uploading}
             className="flex-1 rounded-lg accent-gradient px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-50"
           >
-            {saving ? "Kaydediliyor..." : "Kaydet"}
+            {saving ? t("common_saving") : t("common_save")}
           </button>
           <button onClick={onClose} className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium">
-            Vazgeç
+            {t("common_cancel")}
           </button>
         </div>
       </div>

@@ -15,6 +15,7 @@ import { useRestaurant } from "@/lib/restaurant-context";
 import { deleteMenuImage } from "@/lib/supabase/storage";
 import { imageTooLarge } from "@/lib/upload-limits";
 import ColorWheelPicker from "./ColorWheelPicker";
+import { useAdminLang } from "@/lib/admin-i18n";
 
 const DEFAULT_CUSTOM_COLOR = "#10b981";
 const DEFAULT_BG_COLOR = "#0a0e0f";
@@ -28,12 +29,14 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const supabase = createClient();
   const router = useRouter();
   const restaurant = useRestaurant();
+  const { t } = useAdminLang();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(settings?.name ?? "");
   const [logoUrl, setLogoUrl] = useState(settings?.logo_url ?? "");
+  const [showLogoInMenu, setShowLogoInMenu] = useState(settings?.show_logo_in_menu ?? true);
   const [uploading, setUploading] = useState(false);
   const [coverImages, setCoverImages] = useState<string[]>(
     settings?.cover_images && settings.cover_images.length > 0
@@ -62,6 +65,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [uploadingBg, setUploadingBg] = useState(false);
   const [nameFont, setNameFont] = useState(settings?.name_font ?? "default");
   const activeNameFont = getNameFont(nameFont);
+  const [applyFontEverywhere, setApplyFontEverywhere] = useState(settings?.apply_font_everywhere ?? false);
   const [categoryCards, setCategoryCards] = useState(settings?.category_cards ?? false);
   const [googleReviewUrl, setGoogleReviewUrl] = useState(settings?.google_review_url ?? "");
   const [instagramUrl, setInstagramUrl] = useState(settings?.instagram_url ?? "");
@@ -190,7 +194,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     setError(null);
 
     if (imageTooLarge(blob)) {
-      setError("Görsel 5 MB sınırını aşıyor. Lütfen daha küçük bir görsel seçin.");
+      setError(t("error_image_too_large"));
       return;
     }
 
@@ -205,7 +209,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     });
 
     if (uploadError) {
-      setError("Görsel yüklenemedi: " + uploadError.message);
+      setError(t("error_upload_failed") + ": " + uploadError.message);
       setUploading(false);
       setUploadingCover(false);
       setUploadingBg(false);
@@ -230,14 +234,43 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     // Eski görsel burada silinmiyor — "Kaydet" başarılı olduktan sonra silinir.
   }
 
+  function isValidUrl(value: string): boolean {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+      const host = url.hostname;
+      if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(host)) return false;
+      return !/^[0-9]+$/.test(host.split(".").pop()!);
+    } catch {
+      return false;
+    }
+  }
+
   async function handleSave() {
-    setSaving(true);
     setError(null);
+
+    const urlFields: [string, string][] = [
+      [t("settings_google_review_link"), googleReviewUrl.trim()],
+      [t("settings_instagram_link"), instagramUrl.trim()],
+      [t("settings_tiktok_link"), tiktokUrl.trim()],
+      [t("settings_x_link"), xUrl.trim()],
+      [t("settings_facebook_link"), facebookUrl.trim()],
+      [t("settings_location_link"), locationUrl.trim()],
+    ];
+    for (const [label, value] of urlFields) {
+      if (value && !isValidUrl(value)) {
+        setError(`${label} ${t("error_url_invalid_suffix")}`);
+        return;
+      }
+    }
+
+    setSaving(true);
     setSaved(false);
 
     const payload = {
       name: name.trim() || "Restoran",
       logo_url: logoUrl || null,
+      show_logo_in_menu: showLogoInMenu,
       cover_image_url: coverImages[0] || null,
       cover_images: coverImages,
       cover_slide_seconds: coverSlideSeconds,
@@ -249,6 +282,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       menu_bg_color: bgColor,
       menu_bg_image_url: bgImageUrl || null,
       name_font: nameFont,
+      apply_font_everywhere: applyFontEverywhere,
       category_cards: categoryCards,
       google_review_url: googleReviewUrl.trim() || null,
       instagram_url: instagramUrl.trim() || null,
@@ -267,7 +301,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
 
     setSaving(false);
     if (saveError) {
-      setError("Kaydedilemedi: " + saveError.message);
+      setError(t("error_save_failed") + ": " + saveError.message);
       return;
     }
     if (settings?.logo_url && settings.logo_url !== payload.logo_url) {
@@ -296,27 +330,25 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     <div className="mx-auto max-w-md">
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Ayarlar</h1>
-          <p className="text-sm text-muted-foreground">Restoran bilgilerinizi düzenleyin</p>
+          <h1 className="text-2xl font-bold tracking-tight">{t("settings_title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("settings_subtitle")}</p>
         </div>
         <button
           onClick={() => setLocked((v) => !v)}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+          className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
             locked ? "border-border" : "border-accent/50 text-accent"
           }`}
-          title={locked ? "Düzenlemek için kilidi açın" : "Kilitle"}
+          title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
         >
           {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-          {locked ? "Kilitli" : "Kilit Açık"}
+          {locked ? t("common_locked") : t("common_unlocked")}
         </button>
       </div>
 
       <fieldset disabled={locked} className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6">
         <div>
-          <p className="mb-2 text-sm font-medium">Logo</p>
-          <p className="mb-2 text-xs text-muted-foreground">
-            Sayfa açılırken kısa süreliğine gösterilen yükleniyor ekranında kullanılır.
-          </p>
+          <p className="mb-2 text-sm font-medium">{t("common_image")}</p>
+          <p className="mb-2 text-xs text-muted-foreground">{t("settings_logo_hint")}</p>
           <div className="flex flex-wrap items-center gap-4">
             {logoUrl ? (
               <Image
@@ -339,7 +371,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                 className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50"
               >
                 {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-                {uploading ? "Yükleniyor..." : "Logo Yükle"}
+                {uploading ? t("common_uploading") : t("settings_upload_logo")}
               </button>
               {logoUrl && (
                 <div className="flex flex-wrap gap-2">
@@ -347,13 +379,13 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                     onClick={() => setViewingImage("logo")}
                     className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                   >
-                    <Eye size={15} /> Görüntüle
+                    <Eye size={15} /> {t("common_view")}
                   </button>
                   <button
                     onClick={() => openRecrop("logo")}
                     className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                   >
-                    <Crop size={15} /> Düzenle
+                    <Crop size={15} /> {t("common_edit")}
                   </button>
                 </div>
               )}
@@ -362,10 +394,27 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           </div>
         </div>
 
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+          <div>
+            <p className="text-sm font-medium">{t("settings_show_logo_in_menu")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings_show_logo_in_menu_hint")}</p>
+          </div>
+          <button
+            onClick={() => setShowLogoInMenu((v) => !v)}
+            role="switch"
+            aria-checked={showLogoInMenu}
+            className={`switch-track shrink-0 ${showLogoInMenu ? "switch-track-on" : ""}`}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
+
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-medium">Yükleniyor Ekranı Süresi</label>
-            <span className="text-sm text-muted-foreground">{(splashDurationMs / 1000).toFixed(1)} sn</span>
+            <label className="text-sm font-medium">{t("settings_splash_duration")}</label>
+            <span className="text-sm text-muted-foreground">
+              {(splashDurationMs / 1000).toFixed(1)} {t("settings_seconds_short")}
+            </span>
           </div>
           <input
             type="range"
@@ -376,17 +425,12 @@ export default function SettingsClient({ settings }: { settings: Settings | null
             onChange={(e) => setSplashDurationMs(Number(e.target.value))}
             className="w-full accent-[var(--accent)]"
           />
-          <p className="text-xs text-muted-foreground">
-            Sayfa açılırken logonun ne kadar süre ekranda kalacağını belirler.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("settings_splash_duration_hint")}</p>
         </div>
 
         <div>
-          <p className="mb-1 text-sm font-medium">Kapak Görselleri (Kayan Banner)</p>
-          <p className="mb-2 text-xs text-muted-foreground">
-            Birden fazla görsel ekleyin; müşteri menüsünde sırayla kayan bir banner olarak gösterilir. İlk sıradaki
-            görsel önce gösterilir. Sıralamayı değiştirmek için tutamaçtan sürükleyin.
-          </p>
+          <p className="mb-1 text-sm font-medium">{t("settings_cover_images_title")}</p>
+          <p className="mb-2 text-xs text-muted-foreground">{t("settings_cover_images_hint")}</p>
           <div className={`mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3 ${coverDragIndex !== null ? "select-none" : ""}`}>
             {coverImages.map((url, i) => (
               <div
@@ -409,7 +453,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                 </span>
                 <span
                   onPointerDown={() => startCoverDrag(i)}
-                  aria-label="Sürükleyerek sırala"
+                  aria-label={t("settings_drag_to_reorder")}
                   className="absolute right-1.5 top-1.5 z-10 flex size-5 cursor-grab touch-none items-center justify-center rounded-full bg-black/60 text-white active:cursor-grabbing"
                 >
                   <GripVertical size={13} />
@@ -417,21 +461,21 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                 <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/50 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                   <button
                     onClick={() => setViewingCoverIndex(i)}
-                    aria-label="Görüntüle"
+                    aria-label={t("common_view")}
                     className="rounded-lg bg-white/90 p-1.5 text-black"
                   >
                     <Eye size={14} />
                   </button>
                   <button
                     onClick={() => openCoverRecrop(i)}
-                    aria-label="Düzenle"
+                    aria-label={t("common_edit")}
                     className="rounded-lg bg-white/90 p-1.5 text-black"
                   >
                     <Crop size={14} />
                   </button>
                   <button
                     onClick={() => removeCoverImage(i)}
-                    aria-label="Kaldır"
+                    aria-label={t("settings_remove")}
                     className="rounded-lg bg-white/90 p-1.5 text-red-600"
                   >
                     <X size={14} />
@@ -445,7 +489,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-muted-foreground hover:border-accent/40 disabled:opacity-50"
             >
               {uploadingCover ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
-              <span className="text-xs font-medium">{uploadingCover ? "Yükleniyor..." : "Görsel Ekle"}</span>
+              <span className="text-xs font-medium">{uploadingCover ? t("common_uploading") : t("settings_add_image")}</span>
             </button>
           </div>
           <input ref={coverInputRef} type="file" accept="image/*" hidden onChange={handleCoverChange} />
@@ -462,8 +506,10 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         {coverImages.length > 1 && (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium">Banner Kayma Hızı</label>
-              <span className="text-sm text-muted-foreground">{coverSlideSeconds} sn</span>
+              <label className="text-sm font-medium">{t("settings_cover_slide_speed")}</label>
+              <span className="text-sm text-muted-foreground">
+                {coverSlideSeconds} {t("settings_seconds_short")}
+              </span>
             </div>
             <input
               type="range"
@@ -474,14 +520,12 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               onChange={(e) => setCoverSlideSeconds(Number(e.target.value))}
               className="w-full accent-[var(--accent)]"
             />
-            <p className="text-xs text-muted-foreground">
-              Her görselin banner&apos;da ne kadar süre gösterileceğini belirler.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("settings_cover_slide_speed_hint")}</p>
           </div>
         )}
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">Restoran Adı</label>
+          <label className="text-sm font-medium">{t("settings_restaurant_name")}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -490,7 +534,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">Restoran Adı Yazı Tipi</label>
+          <label className="text-sm font-medium">{t("settings_restaurant_name_font")}</label>
           <div className="flex items-center gap-3">
             <select
               value={nameFont}
@@ -503,22 +547,30 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                 </option>
               ))}
             </select>
-            <span
-              className="accent-gradient-text shrink-0 truncate text-lg"
-              style={{
-                fontFamily: activeNameFont.family,
-                fontWeight: activeNameFont.weight ?? "700",
-                fontStyle: activeNameFont.style ?? "normal",
-              }}
-            >
-              {name || "Restoran"}
+            <span className={`accent-gradient-text shrink-0 truncate text-lg ${activeNameFont.className}`}>
+              {name || t("settings_restaurant_name")}
             </span>
           </div>
         </div>
 
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+          <div>
+            <p className="text-sm font-medium">{t("settings_apply_font_everywhere")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings_apply_font_everywhere_hint")}</p>
+          </div>
+          <button
+            onClick={() => setApplyFontEverywhere((v) => !v)}
+            role="switch"
+            aria-checked={applyFontEverywhere}
+            className={`switch-track shrink-0 ${applyFontEverywhere ? "switch-track-on" : ""}`}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
+
         <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-          <label className="text-sm font-medium">Para Birimi</label>
-          <label className="text-sm font-medium">Varsayılan Dil</label>
+          <label className="text-sm font-medium">{t("settings_currency")}</label>
+          <label className="text-sm font-medium">{t("settings_default_language")}</label>
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
@@ -544,7 +596,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
 
         <div className="flex flex-col gap-3">
           <div>
-            <label className="mb-1 block text-sm font-medium">Google Değerlendirme Linki</label>
+            <label className="mb-1 block text-sm font-medium">{t("settings_google_review_link")}</label>
             <input
               value={googleReviewUrl}
               onChange={(e) => setGoogleReviewUrl(e.target.value)}
@@ -553,7 +605,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Instagram Linki</label>
+            <label className="mb-1 block text-sm font-medium">{t("settings_instagram_link")}</label>
             <input
               value={instagramUrl}
               onChange={(e) => setInstagramUrl(e.target.value)}
@@ -562,7 +614,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">TikTok Linki</label>
+            <label className="mb-1 block text-sm font-medium">{t("settings_tiktok_link")}</label>
             <input
               value={tiktokUrl}
               onChange={(e) => setTiktokUrl(e.target.value)}
@@ -571,7 +623,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">X (Twitter) Linki</label>
+            <label className="mb-1 block text-sm font-medium">{t("settings_x_link")}</label>
             <input
               value={xUrl}
               onChange={(e) => setXUrl(e.target.value)}
@@ -580,7 +632,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Facebook Linki</label>
+            <label className="mb-1 block text-sm font-medium">{t("settings_facebook_link")}</label>
             <input
               value={facebookUrl}
               onChange={(e) => setFacebookUrl(e.target.value)}
@@ -588,15 +640,13 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            Girilirse müşteri menüsünün en altında birer buton olarak gösterilir.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("settings_social_hint")}</p>
         </div>
 
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium">Telefon</label>
+              <label className="mb-1 block text-sm font-medium">{t("settings_phone")}</label>
               <input
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
@@ -605,7 +655,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">2. Telefon</label>
+              <label className="mb-1 block text-sm font-medium">{t("settings_phone2")}</label>
               <input
                 value={contactPhone2}
                 onChange={(e) => setContactPhone2(e.target.value)}
@@ -615,16 +665,16 @@ export default function SettingsClient({ settings }: { settings: Settings | null
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Adres</label>
+            <label className="mb-1 block text-sm font-medium">{t("settings_address")}</label>
             <input
               value={contactAddress}
               onChange={(e) => setContactAddress(e.target.value)}
-              placeholder="Mah. Sok. No: İlçe/Şehir"
+              placeholder={t("settings_address_placeholder")}
               className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Konum (Harita) Linki</label>
+            <label className="mb-1 block text-sm font-medium">{t("settings_location_link")}</label>
             <input
               value={locationUrl}
               onChange={(e) => setLocationUrl(e.target.value)}
@@ -632,33 +682,29 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            Girilirse müşteri menüsünün en altında iletişim bilgisi olarak gösterilir.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("settings_contact_hint")}</p>
         </div>
 
         <div>
-          <p className="mb-1 text-sm font-medium">Menü Teması</p>
-          <p className="mb-3 text-xs text-muted-foreground">
-            Müşteri menüsünün renk temasını seçin ve altındaki Kaydet butonuna basın.
-          </p>
+          <p className="mb-1 text-sm font-medium">{t("settings_theme_title")}</p>
+          <p className="mb-3 text-xs text-muted-foreground">{t("settings_theme_hint")}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {THEMES.map((t) => (
+            {THEMES.map((themeOpt) => (
               <button
-                key={t.id}
-                onClick={() => setTheme(t.id)}
-                title={t.description}
+                key={themeOpt.id}
+                onClick={() => setTheme(themeOpt.id)}
+                title={themeOpt.description}
                 className={`flex flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
-                  theme === t.id ? "border-accent bg-muted" : "border-border hover:border-accent/40"
+                  theme === themeOpt.id ? "border-accent bg-muted" : "border-border hover:border-accent/40"
                 }`}
               >
                 <span
                   className="h-8 w-full rounded-lg"
-                  style={{ background: `linear-gradient(120deg, ${t.accent}, ${t.accent2})` }}
+                  style={{ background: `linear-gradient(120deg, ${themeOpt.accent}, ${themeOpt.accent2})` }}
                 />
                 <span className="flex items-center gap-1 text-xs font-medium">
-                  {t.tech && <span>⚡</span>}
-                  {t.label}
+                  {themeOpt.tech && <span>⚡</span>}
+                  {themeOpt.label}
                 </span>
               </button>
             ))}
@@ -670,7 +716,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                   setTheme(CUSTOM_THEME_ID);
                   setPickingCustomColor(true);
                 }}
-                title="Kendi renginizi seçin"
+                title={t("settings_pick_custom_color")}
                 className={`flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
                   theme === CUSTOM_THEME_ID ? "border-accent bg-muted" : "border-border hover:border-accent/40"
                 }`}
@@ -679,7 +725,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                   className="h-8 w-full rounded-lg border border-border"
                   style={{ background: customColor }}
                 />
-                <span className="text-xs font-medium">Özel</span>
+                <span className="text-xs font-medium">{t("settings_custom")}</span>
               </button>
               {pickingCustomColor && (
                 <ColorWheelPicker
@@ -693,10 +739,8 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         </div>
 
         <div>
-          <p className="mb-1 text-sm font-medium">Menü Arka Planı</p>
-          <p className="mb-3 text-xs text-muted-foreground">
-            Arka plan rengini seçin; isterseniz üzerine bir arka plan görseli de ekleyebilirsiniz.
-          </p>
+          <p className="mb-1 text-sm font-medium">{t("settings_bg_title")}</p>
+          <p className="mb-3 text-xs text-muted-foreground">{t("settings_bg_hint")}</p>
           <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {BG_PRESETS.map((p) => (
               <button
@@ -716,13 +760,13 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               <button
                 type="button"
                 onClick={() => setPickingBgColor(true)}
-                title="Kendi renginizi seçin"
+                title={t("settings_pick_custom_color")}
                 className={`flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
                   !BG_PRESETS.some((p) => p.color === bgColor) ? "border-accent bg-muted" : "border-border hover:border-accent/40"
                 }`}
               >
                 <span className="h-8 w-full rounded-lg border border-border" style={{ background: bgColor }} />
-                <span className="text-xs font-medium">Özel</span>
+                <span className="text-xs font-medium">{t("settings_custom")}</span>
               </button>
               {pickingBgColor && (
                 <ColorWheelPicker value={bgColor} onChange={setBgColor} onClose={() => setPickingBgColor(false)} />
@@ -738,7 +782,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                 className="flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50"
               >
                 {uploadingBg ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-                {uploadingBg ? "Yükleniyor..." : bgImageUrl ? "Görseli Değiştir" : "Arka Plan Görseli Yükle"}
+                {uploadingBg ? t("common_uploading") : bgImageUrl ? t("settings_replace_image") : t("settings_upload_bg_image")}
               </button>
               {bgImageUrl && (
                 <div className="flex flex-wrap gap-2">
@@ -746,19 +790,19 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                     onClick={() => setViewingImage("bg")}
                     className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                   >
-                    <Eye size={15} /> Görüntüle
+                    <Eye size={15} /> {t("common_view")}
                   </button>
                   <button
                     onClick={() => openRecrop("bg")}
                     className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                   >
-                    <Crop size={15} /> Düzenle
+                    <Crop size={15} /> {t("common_edit")}
                   </button>
                   <button
                     onClick={() => setBgImageUrl("")}
                     className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-red-600"
                   >
-                    <X size={15} /> Kaldır
+                    <X size={15} /> {t("settings_remove")}
                   </button>
                 </div>
               )}
@@ -769,11 +813,8 @@ export default function SettingsClient({ settings }: { settings: Settings | null
 
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
           <div>
-            <p className="text-sm font-medium">Kategorileri kart olarak göster</p>
-            <p className="text-xs text-muted-foreground">
-              Açıkken müşteri önce kategori kartlarını görür, birine dokununca o kategorinin ürünlerine geçer.
-              Kapalıyken tüm ürünler tek sayfada kategori başlıklarıyla listelenir.
-            </p>
+            <p className="text-sm font-medium">{t("settings_category_cards")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings_category_cards_hint")}</p>
           </div>
           <button
             onClick={() => setCategoryCards((v) => !v)}
@@ -793,7 +834,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           className="flex items-center justify-center gap-2 rounded-lg accent-gradient px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-50"
         >
           {saved ? <Check size={16} /> : null}
-          {saving ? "Kaydediliyor..." : saved ? "Kaydedildi" : "Kaydet"}
+          {saving ? t("common_saving") : saved ? t("common_saved") : t("common_save")}
         </button>
       </fieldset>
 

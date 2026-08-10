@@ -1,21 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
-import { getRestaurantBySlugForAdmin } from "@/lib/restaurant-server";
-import type { Category } from "@/lib/types";
-import CategoriesClient from "@/components/admin/CategoriesClient";
+import { redirect } from "next/navigation";
 
-export const revalidate = 0;
-
-export default async function AdminCategoriesPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function AdminIndexPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const supabase = await createClient();
-  const restaurant = await getRestaurantBySlugForAdmin(supabase, slug);
-  if (!restaurant) return null;
-
-  const { data } = await supabase
-    .from("categories")
-    .select("*")
-    .eq("restaurant_id", restaurant.id)
-    .order("sort_order", { ascending: true });
-
-  return <CategoriesClient initialCategories={(data as Category[]) ?? []} />;
+  redirect(`/admin/${slug}/products`);
 }

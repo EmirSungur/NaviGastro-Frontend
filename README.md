@@ -90,27 +90,39 @@ Restoran kaydı **manuel**dir (self-servis kayıt yoktur):
 2. **Restoranı ve üyeliği ekleyin** — SQL Editor'de:
 
    ```sql
-   insert into public.restaurants (slug, name)
-   values ('yeni-restoran-slug', 'Yeni Restoran Adı')
-   returning id;
-   -- dönen id'yi kopyalayın
+   insert into public.restaurants (name)
+   values ('Yeni Restoran Adı')
+   returning id, slug;
+   -- slug rastgele "xxxx-xxxx" biçiminde otomatik atanır (restoran adıyla
+   -- ilgisi yoktur); dönen id'yi ve slug'ı kopyalayın. İsterseniz
+   -- insert into public.restaurants (slug, name) values ('kendi-slug''ınız', ...)
+   -- şeklinde slug'ı elle de belirleyebilirsiniz.
 
    insert into public.restaurant_admins (user_id, restaurant_id)
    select u.id, '<yukarıda kopyaladığınız id>'
    from auth.users u
    where u.email = 'yenirestoranin@epostasi.com';
+
+   -- İsteğe bağlı: admin e-posta yerine bir kullanıcı adıyla da giriş
+   -- yapabilsin isterseniz (kullanıcı adını admin kendisi seçmez, siz
+   -- atarsınız):
+   insert into public.admin_profiles (user_id, username)
+   select u.id, 'kullanici_adi'
+   from auth.users u
+   where u.email = 'yenirestoranin@epostasi.com';
    ```
 
-3. Yeni admin `/admin/login`'den giriş yapar; birden fazla restoranı yoksa
-   otomatik olarak `/admin/<slug>`'a yönlendirilir. Ayarlar (settings) satırı
-   ilk kez **Ayarlar** sayfasında "Kaydet"e basıldığında otomatik oluşur.
+3. Yeni admin `/admin/login`'den e-posta veya (atanmışsa) kullanıcı adıyla
+   giriş yapar; birden fazla restoranı yoksa otomatik olarak
+   `/admin/<slug>`'a yönlendirilir. Ayarlar (settings) satırı ilk kez
+   **Ayarlar** sayfasında "Kaydet"e basıldığında otomatik oluşur.
 
 Bir kullanıcı birden fazla restoranın admini olabilir — bu durumda `/admin`
 adresinde bir restoran seçim ekranı gösterilir.
 
 ## Seed script (demo veri)
 
-`scripts/seed.mjs`, `lezzet-sofrasi` slug'lı restoranı demo ürün/kategori/
+`scripts/seed.mjs`, `qir7-5imv` slug'lı restoranı demo ürün/kategori/
 alerjen verisiyle doldurur. **Yıkıcıdır** — çalıştığında o restorana ait tüm
 ürünleri siler ve yeniden ekler. Yanlışlıkla production verisini silmemek için
 açık bir onay bayrağı gerektirir:
@@ -121,7 +133,7 @@ SEED_EMAIL=... SEED_PASSWORD=... ALLOW_DESTRUCTIVE_SEED=true node scripts/seed.m
 
 `SEED_EMAIL`/`SEED_PASSWORD` zorunludur — script bunları ortam değişkeni
 olarak vermezseniz hata verip çalışmaz. Değerler, `restaurant_admins`
-tablosunda `lezzet-sofrasi` restoranına zaten yetkili olarak eklenmiş bir
+tablosunda `qir7-5imv` restoranına zaten yetkili olarak eklenmiş bir
 admin hesabına ait olmalıdır.
 
 ## Eski storage dosyalarını taşıma (tek seferlik)
@@ -151,6 +163,11 @@ raporlanır ama silinmez.
 - **QR token**: bir güvenlik sırrı değildir (menü zaten herkese açıktır) —
   sadece eski basılı QR kodlarını geçersiz kılmak için bir sürüm
   numarasıdır.
+- **Kullanıcı adıyla giriş**: `/admin/login`'de e-posta yerine `admin_profiles`
+  tablosunda tanımlı bir kullanıcı adı da girilebilir. Bu tablo `auth.users`
+  tablosuna erişimi olmayan anon rol için `get_email_by_username()` adlı dar
+  kapsamlı bir `security definer` RPC üzerinden e-postaya çevrilir; kullanıcı
+  adı bulunamazsa e-posta/şifre ile aynı genel hata mesajı gösterilir.
 - **Depolama (Storage)**: `menu-images` bucket'ında yeni yüklemeler
   `restaurants/<restaurant-id>/{products,categories,logo,cover,bg}/<uuid>.jpg`
   yapısını kullanır (max 5 MB); bir admin sadece kendi restoranının

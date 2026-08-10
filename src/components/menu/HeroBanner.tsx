@@ -1,10 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ImageWithSkeleton from "./ImageWithSkeleton";
 import ImageViewerModal from "@/components/shared/ImageViewerModal";
 
 const SWIPE_THRESHOLD = 40;
+
+function BgSlide({ src }: { src: string }) {
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const loaded = loadedSrc === src;
+
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setLoadedSrc(src);
+    img.src = src;
+    if (img.complete) queueMicrotask(() => setLoadedSrc(src));
+  }, [src]);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-3xl">
+      {!loaded && <div className="skeleton-shimmer absolute inset-0" />}
+      <div
+        className="h-full w-full bg-cover bg-center transition-opacity duration-500 [-webkit-touch-callout:none] [-webkit-user-drag:none]"
+        style={{ backgroundImage: `url(${src})`, opacity: loaded ? 1 : 0 }}
+      />
+    </div>
+  );
+}
 
 export default function HeroBanner({
   images,
@@ -43,7 +64,10 @@ export default function HeroBanner({
 
   function handlePointerMove(e: React.PointerEvent) {
     if (startX.current === null) return;
-    if (Math.abs(e.clientX - startX.current) > 10) swiped.current = true;
+    if (Math.abs(e.clientX - startX.current) > 10) {
+      swiped.current = true;
+      e.preventDefault();
+    }
   }
 
   function handlePointerUp(e: React.PointerEvent) {
@@ -79,18 +103,15 @@ export default function HeroBanner({
           aria-hidden={i !== index}
           tabIndex={i === index ? 0 : -1}
           onClick={() => handleSlideClick(src)}
-          className="absolute inset-0 block w-full cursor-zoom-in transition-opacity duration-1000"
-          style={{ opacity: i === index ? 1 : 0, pointerEvents: i === index ? "auto" : "none" }}
+          className="absolute inset-0 block w-full cursor-zoom-in rounded-3xl transition-opacity duration-1000 [-webkit-touch-callout:none] active:!scale-100"
+          style={{
+            opacity: i === index ? 1 : 0,
+            pointerEvents: i === index ? "auto" : "none",
+            WebkitUserSelect: "none",
+            userSelect: "none",
+          }}
         >
-          <ImageWithSkeleton
-            src={src}
-            alt=""
-            fill
-            priority={i === 0}
-            sizes="100vw"
-            wrapperClassName="h-full w-full"
-            className="object-cover"
-          />
+          <BgSlide src={src} />
         </button>
       ))}
       {images.length > 1 && (

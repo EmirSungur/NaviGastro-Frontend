@@ -12,6 +12,7 @@ export interface Settings {
   restaurant_id: string;
   name: string;
   logo_url: string | null;
+  show_logo_in_menu: boolean;
   cover_image_url: string | null;
   cover_images: string[];
   cover_slide_seconds: number;
@@ -24,6 +25,7 @@ export interface Settings {
   menu_bg_color: string | null;
   menu_bg_image_url: string | null;
   name_font: string;
+  apply_font_everywhere: boolean;
   category_cards: boolean;
   google_review_url: string | null;
   instagram_url: string | null;
@@ -71,6 +73,7 @@ export interface Product {
   description: LocalizedText | null;
   ingredients: LocalizedText | null;
   price: number;
+  discount_price: number | null;
   image_url: string | null;
   tag_ids: string[];
   allergen_ids: string[];

@@ -12,6 +12,7 @@ import {
   localizedTagName,
 } from "@/lib/types";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import { discountPercent } from "@/lib/currency";
 
 const LOCALE_MAP: Record<Lang, string> = { tr: "tr-TR", en: "en-US", ru: "ru-RU", de: "de-DE" };
 const INGREDIENTS_LABEL: Record<Lang, string> = {
@@ -62,10 +63,25 @@ export default function ProductDetailModal({
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
+
+    const scrollY = window.scrollY;
+    const { body, documentElement: html } = document;
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
+
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      body.style.position = "";
+      body.style.top = "";
+      body.style.left = "";
+      body.style.right = "";
+      body.style.overflow = "";
+      html.style.overflow = "";
+      window.scrollTo(0, scrollY);
     };
   }, [onClose]);
 
@@ -79,10 +95,13 @@ export default function ProductDetailModal({
     .map((id) => tags.find((tg) => tg.id === id))
     .filter((tg): tg is Tag => !!tg);
   const symbol = currency === "TRY" ? "₺" : currency;
-  const priceValue = product.price.toLocaleString(LOCALE_MAP[lang], {
-    minimumFractionDigits: product.price % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
+  const hasDiscount = product.discount_price != null && product.discount_price < product.price;
+  const formatAmount = (amount: number) =>
+    amount.toLocaleString(LOCALE_MAP[lang], {
+      minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  const priceValue = formatAmount(hasDiscount ? product.discount_price! : product.price);
 
   return (
     <div
@@ -96,9 +115,9 @@ export default function ProductDetailModal({
         role="dialog"
         aria-modal="true"
         aria-label={name}
-        className="animate-float-in flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[0_20px_50px_-16px_rgba(0,0,0,0.5)] outline-none"
+        className="animate-float-in flex max-h-[80dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[0_20px_50px_-16px_rgba(0,0,0,0.5)] outline-none [@media(max-height:500px)_and_(orientation:landscape)]:h-[92dvh] [@media(max-height:500px)_and_(orientation:landscape)]:max-h-[92dvh] [@media(max-height:500px)_and_(orientation:landscape)]:max-w-2xl [@media(max-height:500px)_and_(orientation:landscape)]:flex-row"
       >
-        <div className="relative h-64 w-full shrink-0 bg-muted">
+        <div className="relative h-64 w-full shrink-0 bg-muted [@media(max-height:500px)_and_(orientation:landscape)]:h-full [@media(max-height:500px)_and_(orientation:landscape)]:w-[42%]">
           {product.image_url ? (
             <Image src={product.image_url} alt={name} fill sizes="(max-width: 640px) 100vw, 512px" className="object-cover" />
           ) : (
@@ -107,20 +126,36 @@ export default function ProductDetailModal({
             </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+          {hasDiscount && (
+            <span className="animate-discount-pulse absolute left-3 top-3 rounded-full bg-gradient-to-br from-red-500 to-rose-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+              -%{discountPercent(product.price, product.discount_price!)}
+            </span>
+          )}
           <button
             onClick={onClose}
             aria-label="Kapat"
-            className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur"
+            className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full border border-accent/40 bg-black/40 text-white backdrop-blur"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-xl font-bold leading-snug">{name}</h2>
-            <span className="accent-gradient-text shrink-0 whitespace-nowrap text-lg font-bold">
-              {priceValue} {symbol}
+            <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+              {hasDiscount && (
+                <span className="price-was accent-gradient-text whitespace-nowrap rounded-full px-2.5 py-1 text-lg font-bold">
+                  {formatAmount(product.price)} {symbol}
+                </span>
+              )}
+              <span
+                className={`whitespace-nowrap rounded-full px-2.5 py-1 text-lg font-bold ${
+                  hasDiscount ? "bg-gradient-to-br from-red-500 to-rose-600 text-white" : "accent-gradient-text"
+                }`}
+              >
+                {priceValue} {symbol}
+              </span>
             </span>
           </div>
 

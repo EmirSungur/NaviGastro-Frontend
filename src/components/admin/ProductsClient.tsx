@@ -4,9 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import type { Allergen, Category, Product, Tag } from "@/lib/types";
+import { localizedName } from "@/lib/types";
 import { Plus, Pencil, Trash2, Eye, EyeOff, UtensilsCrossed, GripVertical, Search, Lock, LockOpen } from "lucide-react";
 import ProductForm from "./ProductForm";
 import { deleteMenuImage } from "@/lib/supabase/storage";
+import { discountPercent } from "@/lib/currency";
+import { useAdminLang } from "@/lib/admin-i18n";
 
 export default function ProductsClient({
   initialProducts,
@@ -20,6 +23,7 @@ export default function ProductsClient({
   tags: Tag[];
 }) {
   const supabase = createClient();
+  const { t, lang } = useAdminLang();
   const [products, setProducts] = useState(initialProducts);
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [editingProduct, setEditingProduct] = useState<Product | null | undefined>(undefined);
@@ -60,7 +64,7 @@ export default function ProductsClient({
     setError(null);
     const { error: err } = await supabase.from("products").update({ is_active: !p.is_active }).eq("id", p.id);
     if (err) {
-      setError("Güncellenemedi: " + err.message);
+      setError(t("error_update_failed") + ": " + err.message);
       return;
     }
     refresh();
@@ -73,11 +77,11 @@ export default function ProductsClient({
 
   async function remove(p: Product) {
     if (locked) return;
-    if (!confirm(`"${p.name.tr}" ürününü silmek istediğinize emin misiniz?`)) return;
+    if (!confirm(`"${localizedName(p, lang)}" ${t("products_delete_confirm_suffix")}`)) return;
     setError(null);
     const { error: err } = await supabase.from("products").delete().eq("id", p.id);
     if (err) {
-      setError("Silinemedi: " + err.message);
+      setError(t("error_delete_failed") + ": " + err.message);
       return;
     }
     deleteMenuImage(supabase, p.image_url);
@@ -104,7 +108,7 @@ export default function ProductsClient({
         ordered_ids: reorderedWithSort.map((p) => p.id),
       });
       if (rpcError) {
-        setError("Sıralama kaydedilemedi: " + rpcError.message);
+        setError(t("error_reorder_failed") + ": " + rpcError.message);
         await refresh();
       }
     } finally {
@@ -169,27 +173,27 @@ export default function ProductsClient({
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Ürünler</h1>
-          <p className="text-sm text-muted-foreground">Menü ürünlerinizi yönetin</p>
+          <h1 className="text-2xl font-bold tracking-tight">{t("products_title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("products_subtitle")}</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => setLocked((v) => !v)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
               locked ? "border-border" : "border-accent/50 text-accent"
             }`}
-            title={locked ? "İşlem yapmak için kilidi açın" : "Kilitle"}
+            title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
           >
             {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? "Kilitli" : "Kilit Açık"}
+            {locked ? t("common_locked") : t("common_unlocked")}
           </button>
           <button
             onClick={() => !locked && setEditingProduct(null)}
             disabled={locked}
-            title={locked ? "Eklemek için kilidi açın" : undefined}
+            title={locked ? t("unlock_to_add") : undefined}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg accent-gradient px-3.5 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Plus size={16} /> Yeni Ürün
+            <Plus size={16} /> {t("products_new")}
           </button>
         </div>
       </div>
@@ -204,14 +208,14 @@ export default function ProductsClient({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ürün adına göre ara..."
+          placeholder={t("products_search_placeholder")}
           className="h-10 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-sm outline-none transition-all placeholder:text-muted-foreground focus:border-accent/50 focus:ring-2 focus:ring-accent/25"
         />
       </div>
 
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
         <button onClick={() => setFilterCategory("all")} className={`chip ${filterCategory === "all" ? "chip-active" : ""}`}>
-          Tümü
+          {t("common_all")}
         </button>
         {categories.map((c) => (
           <button
@@ -219,22 +223,20 @@ export default function ProductsClient({
             onClick={() => setFilterCategory(c.id)}
             className={`chip ${filterCategory === c.id ? "chip-active" : ""}`}
           >
-            {c.name.tr}
+            {localizedName(c, lang)}
           </button>
         ))}
         <button onClick={() => setFilterCategory("none")} className={`chip ${filterCategory === "none" ? "chip-active" : ""}`}>
-          Kategorisiz
+          {t("common_uncategorized")}
         </button>
       </div>
 
       {reorderEnabled && filtered.length > 1 && (
-        <p className="mb-2 text-xs text-muted-foreground">
-          Sıralamayı değiştirmek için ürünleri sürükleyip bırakın.
-        </p>
+        <p className="mb-2 text-xs text-muted-foreground">{t("products_reorder_hint")}</p>
       )}
 
       {filtered.length === 0 ? (
-        <p className="py-16 text-center text-muted-foreground">Bu filtrede ürün bulunamadı.</p>
+        <p className="py-16 text-center text-muted-foreground">{t("products_no_results_filtered")}</p>
       ) : (
         <div className={`flex flex-col gap-2 ${dragIndex !== null ? "select-none" : ""}`}>
           {filtered.map((p, index) => (
@@ -265,16 +267,34 @@ export default function ProductsClient({
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{p.name.tr}</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate font-medium">{localizedName(p, lang)}</p>
+                  {p.discount_price != null && p.discount_price < p.price && (
+                    <span className="shrink-0 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-500">
+                      -%{discountPercent(p.price, p.discount_price)}
+                    </span>
+                  )}
+                </div>
                 <p className="truncate text-sm text-muted-foreground">
-                  {p.category_id ? categoryMap.get(p.category_id)?.name.tr ?? "—" : "Kategorisiz"} · {p.price} ₺
+                  {p.category_id
+                    ? (categoryMap.get(p.category_id) && localizedName(categoryMap.get(p.category_id)!, lang)) ?? "—"
+                    : t("common_uncategorized")}{" "}
+                  ·{" "}
+                  {p.discount_price != null && p.discount_price < p.price ? (
+                    <>
+                      <span className="price-was">{p.price} ₺</span>{" "}
+                      <span className="font-semibold text-accent">{p.discount_price} ₺</span>
+                    </>
+                  ) : (
+                    <>{p.price} ₺</>
+                  )}
                 </p>
               </div>
               <button
                 onClick={() => toggleActive(p)}
                 disabled={locked}
                 className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                title={locked ? "Değiştirmek için kilidi açın" : p.is_active ? "Gizle" : "Göster"}
+                title={locked ? t("unlock_to_toggle") : p.is_active ? t("products_hide") : t("products_show")}
               >
                 {p.is_active ? <Eye size={17} /> : <EyeOff size={17} />}
               </button>
@@ -282,7 +302,7 @@ export default function ProductsClient({
                 onClick={() => editGuarded(p)}
                 disabled={locked}
                 className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                title={locked ? "Düzenlemek için kilidi açın" : undefined}
+                title={locked ? t("unlock_to_edit") : undefined}
               >
                 <Pencil size={17} />
               </button>
@@ -290,7 +310,7 @@ export default function ProductsClient({
                 onClick={() => remove(p)}
                 disabled={locked}
                 className="text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
-                title={locked ? "Silmek için kilidi açın" : undefined}
+                title={locked ? t("unlock_to_delete") : undefined}
               >
                 <Trash2 size={17} />
               </button>
@@ -321,7 +341,7 @@ export default function ProductsClient({
               <UtensilsCrossed size={16} />
             </div>
           )}
-          <p className="truncate text-sm font-medium">{filtered[dragIndex].name.tr}</p>
+          <p className="truncate text-sm font-medium">{localizedName(filtered[dragIndex], lang)}</p>
         </div>
       )}
 

@@ -10,3 +10,7 @@ export function formatPrice(price: number, currency: string, lang: Lang): string
   });
   return `${value} ${symbol}`;
 }
+
+export function discountPercent(price: number, discountPrice: number): number {
+  return Math.round((1 - discountPrice / price) * 100);
+}

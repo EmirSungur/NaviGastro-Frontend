@@ -16,7 +16,7 @@ export default function ScrollToTopButton() {
 
   if (!visible) return null;
 
-  function smoothScrollToTop(durationMs = 700) {
+  function smoothScrollToTop(durationMs = 2000) {
     const start = window.scrollY;
     const startTime = performance.now();
     const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -34,7 +34,8 @@ export default function ScrollToTopButton() {
     <button
       onClick={() => smoothScrollToTop()}
       aria-label="Başa dön"
-      className="animate-fade-in fixed bottom-6 right-4 z-30 flex size-11 items-center justify-center rounded-full accent-gradient text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95"
+      style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
+      className="animate-fade-in fixed right-4 z-30 flex size-11 items-center justify-center rounded-full accent-gradient text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95"
     >
       <ArrowUp size={20} />
     </button>

@@ -24,6 +24,8 @@ import ImageViewerModal from "@/components/shared/ImageViewerModal";
 import { useRestaurant } from "@/lib/restaurant-context";
 import { deleteMenuImage } from "@/lib/supabase/storage";
 import { imageTooLarge } from "@/lib/upload-limits";
+import { useAdminLang } from "@/lib/admin-i18n";
+import { localizedName } from "@/lib/types";
 
 export default function CategoriesClient({
   initialCategories,
@@ -32,6 +34,7 @@ export default function CategoriesClient({
 }) {
   const supabase = createClient();
   const restaurant = useRestaurant();
+  const { t, lang } = useAdminLang();
   const [categories, setCategories] = useState(initialCategories);
   const [locked, setLocked] = useState(true);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -93,7 +96,7 @@ export default function CategoriesClient({
     setCropContext(null);
 
     if (imageTooLarge(blob)) {
-      setError("Görsel 5 MB sınırını aşıyor. Lütfen daha küçük bir görsel seçin.");
+      setError(t("error_image_too_large"));
       return;
     }
 
@@ -106,7 +109,7 @@ export default function CategoriesClient({
     });
     setBusy(false);
     if (uploadError) {
-      setError("Görsel yüklenemedi: " + uploadError.message);
+      setError(t("error_upload_failed") + ": " + uploadError.message);
       return;
     }
 
@@ -138,7 +141,7 @@ export default function CategoriesClient({
     });
     setBusy(false);
     if (err) {
-      setError("Kaydedilemedi: " + err.message);
+      setError(t("error_save_failed") + ": " + err.message);
       return;
     }
     setNewTr("");
@@ -178,7 +181,7 @@ export default function CategoriesClient({
       .eq("id", id);
     setBusy(false);
     if (err) {
-      setError("Kaydedilemedi: " + err.message);
+      setError(t("error_save_failed") + ": " + err.message);
       return;
     }
     if (editOriginalImageUrl && editOriginalImageUrl !== editImageUrl) {
@@ -193,7 +196,7 @@ export default function CategoriesClient({
     setError(null);
     const { error: err } = await supabase.from("categories").update({ is_active: !cat.is_active }).eq("id", cat.id);
     if (err) {
-      setError("Güncellenemedi: " + err.message);
+      setError(t("error_update_failed") + ": " + err.message);
       return;
     }
     refresh();
@@ -206,11 +209,11 @@ export default function CategoriesClient({
 
   async function remove(cat: Category) {
     if (locked) return;
-    if (!confirm(`"${cat.name.tr}" kategorisini silmek istediğinize emin misiniz? Bu kategorideki ürünler kategorisiz kalacak.`)) return;
+    if (!confirm(`"${localizedName(cat, lang)}" ${t("categories_delete_confirm")}`)) return;
     setError(null);
     const { error: err } = await supabase.from("categories").delete().eq("id", cat.id);
     if (err) {
-      setError("Silinemedi: " + err.message);
+      setError(t("error_delete_failed") + ": " + err.message);
       return;
     }
     deleteMenuImage(supabase, cat.image_url);
@@ -233,7 +236,7 @@ export default function CategoriesClient({
         ordered_ids: reorderedWithSort.map((c) => c.id),
       });
       if (rpcError) {
-        setError("Sıralama kaydedilemedi: " + rpcError.message);
+        setError(t("error_reorder_failed") + ": " + rpcError.message);
         await refresh();
       }
     } finally {
@@ -300,27 +303,27 @@ export default function CategoriesClient({
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Kategoriler</h1>
-          <p className="text-sm text-muted-foreground">Menü kategorilerinizi yönetin</p>
+          <h1 className="text-2xl font-bold tracking-tight">{t("categories_title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("categories_subtitle")}</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => setLocked((v) => !v)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
               locked ? "border-border" : "border-accent/50 text-accent"
             }`}
-            title={locked ? "Sıralamayı değiştirmek için kilidi açın" : "Kilitle"}
+            title={locked ? t("unlock_to_reorder") : t("common_lock_title_unlocked")}
           >
             {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? "Kilitli" : "Kilit Açık"}
+            {locked ? t("common_locked") : t("common_unlocked")}
           </button>
           <button
             onClick={() => !locked && setAdding((v) => !v)}
             disabled={locked}
-            title={locked ? "Eklemek için kilidi açın" : undefined}
+            title={locked ? t("unlock_to_add") : undefined}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg accent-gradient px-3.5 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Plus size={16} /> Yeni Kategori
+            <Plus size={16} /> {t("categories_new")}
           </button>
         </div>
       </div>
@@ -328,15 +331,13 @@ export default function CategoriesClient({
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
 
       {!locked && categories.length > 1 && (
-        <p className="mb-2 text-xs text-muted-foreground">
-          Sıralamayı değiştirmek için kategorileri sürükleyip bırakın.
-        </p>
+        <p className="mb-2 text-xs text-muted-foreground">{t("categories_reorder_hint")}</p>
       )}
 
       {adding && (
         <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
           <div>
-            <p className="mb-2 text-sm font-medium">Görsel</p>
+            <p className="mb-2 text-sm font-medium">{t("common_image")}</p>
             <div className="flex flex-wrap items-center gap-4">
               {newImageUrl ? (
                 <Image src={newImageUrl} alt="" width={56} height={56} draggable={false} className="size-14 shrink-0 rounded-lg object-cover" />
@@ -350,7 +351,7 @@ export default function CategoriesClient({
                   onClick={() => triggerUpload("new")}
                   className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                 >
-                  <Upload size={15} /> Görsel Yükle
+                  <Upload size={15} /> {t("common_upload_image")}
                 </button>
                 {newImageUrl && (
                   <div className="flex flex-wrap gap-2">
@@ -358,13 +359,13 @@ export default function CategoriesClient({
                       onClick={() => setViewingImage(newImageUrl)}
                       className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                     >
-                      <Eye size={15} /> Görüntüle
+                      <Eye size={15} /> {t("common_view")}
                     </button>
                     <button
                       onClick={() => triggerRecrop("new", newImageUrl)}
                       className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
                     >
-                      <Crop size={15} /> Düzenle
+                      <Crop size={15} /> {t("common_edit")}
                     </button>
                   </div>
                 )}
@@ -404,22 +405,20 @@ export default function CategoriesClient({
               onClick={handleAdd}
               className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50"
             >
-              Kaydet
+              {t("common_save")}
             </button>
             <button
               onClick={() => setAdding(false)}
               className="rounded-lg border border-border px-4 py-2 text-sm font-medium"
             >
-              Vazgeç
+              {t("common_cancel")}
             </button>
           </div>
         </div>
       )}
 
       {categories.length === 0 ? (
-        <p className="py-16 text-center text-muted-foreground">
-          Henüz kategori eklenmedi. Başlamak için &quot;Yeni Kategori&quot; butonuna tıklayın.
-        </p>
+        <p className="py-16 text-center text-muted-foreground">{t("categories_empty_cta")}</p>
       ) : (
         <div className={`flex flex-col gap-2 ${dragIndex !== null ? "select-none" : ""}`}>
           {categories.map((cat, i) => (
@@ -458,7 +457,7 @@ export default function CategoriesClient({
                         onClick={() => triggerUpload(cat.id)}
                         className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
                       >
-                        <Upload size={13} /> Görsel Yükle
+                        <Upload size={13} /> {t("common_upload_image")}
                       </button>
                       {editImageUrl && (
                         <>
@@ -466,13 +465,13 @@ export default function CategoriesClient({
                             onClick={() => setViewingImage(editImageUrl)}
                             className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
                           >
-                            <Eye size={13} /> Görüntüle
+                            <Eye size={13} /> {t("common_view")}
                           </button>
                           <button
                             onClick={() => triggerRecrop(cat.id, editImageUrl)}
                             className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
                           >
-                            <Crop size={13} /> Düzenle
+                            <Crop size={13} /> {t("common_edit")}
                           </button>
                         </>
                       )}
@@ -533,7 +532,7 @@ export default function CategoriesClient({
                     onClick={() => toggleActive(cat)}
                     disabled={locked}
                     className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? "Değiştirmek için kilidi açın" : cat.is_active ? "Gizle" : "Göster"}
+                    title={locked ? t("unlock_to_toggle") : cat.is_active ? t("products_hide") : t("products_show")}
                   >
                     {cat.is_active ? <Eye size={17} /> : <EyeOff size={17} />}
                   </button>
@@ -541,7 +540,7 @@ export default function CategoriesClient({
                     onClick={() => startEditGuarded(cat)}
                     disabled={locked}
                     className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? "Düzenlemek için kilidi açın" : undefined}
+                    title={locked ? t("unlock_to_edit") : undefined}
                   >
                     <Pencil size={17} />
                   </button>
@@ -549,7 +548,7 @@ export default function CategoriesClient({
                     onClick={() => remove(cat)}
                     disabled={locked}
                     className="text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? "Silmek için kilidi açın" : undefined}
+                    title={locked ? t("unlock_to_delete") : undefined}
                   >
                     <Trash2 size={17} />
                   </button>

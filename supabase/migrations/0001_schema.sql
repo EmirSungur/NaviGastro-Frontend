@@ -19,6 +19,36 @@ create table if not exists public.restaurants (
 
 alter table public.restaurants enable row level security;
 
+-- Slug, restoran adından tamamen bağımsızdır: her yeni restoran
+-- oluşturulduğunda rastgele "xxxx-xxxx" (küçük harf + rakam) bir slug
+-- otomatik atanır. Bu hem URL'lerde markayı doğrudan ifşa etmez hem de
+-- veritabanında restoranı bulmayı kolaylaştırır. İstenirse insert
+-- sırasında slug açıkça verilerek bu varsayılan geçersiz kılınabilir.
+create or replace function public.generate_restaurant_slug()
+returns text
+language plpgsql
+as $$
+declare
+  chars text := 'abcdefghijklmnopqrstuvwxyz0123456789';
+  candidate text;
+  i int;
+  attempt int := 0;
+begin
+  loop
+    candidate := '';
+    for i in 1..8 loop
+      candidate := candidate || substr(chars, floor(random() * length(chars))::int + 1, 1);
+    end loop;
+    candidate := substr(candidate, 1, 4) || '-' || substr(candidate, 5, 4);
+    attempt := attempt + 1;
+    exit when attempt > 20 or not exists (select 1 from public.restaurants where slug = candidate);
+  end loop;
+  return candidate;
+end;
+$$;
+
+alter table public.restaurants alter column slug set default public.generate_restaurant_slug();
+
 create table if not exists public.restaurant_admins (
   user_id uuid not null references auth.users(id) on delete cascade,
   restaurant_id uuid not null references public.restaurants(id) on delete cascade,
@@ -28,6 +58,55 @@ create table if not exists public.restaurant_admins (
 alter table public.restaurant_admins enable row level security;
 revoke all on public.restaurant_admins from anon, authenticated;
 grant select on public.restaurant_admins to authenticated;
+
+-- =========================================================
+-- 1b. Admin kullanıcı adları (e-posta yerine/yanında giriş için)
+-- =========================================================
+create table if not exists public.admin_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  username text unique,
+  created_at timestamptz not null default now(),
+  constraint admin_profiles_username_format check (username is null or username ~ '^[a-zA-Z0-9_.]{3,32}$')
+);
+
+alter table public.admin_profiles enable row level security;
+revoke all on public.admin_profiles from anon, authenticated;
+
+drop policy if exists "read own profile" on public.admin_profiles;
+create policy "read own profile" on public.admin_profiles for select
+  to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "upsert own profile" on public.admin_profiles;
+create policy "upsert own profile" on public.admin_profiles for insert
+  to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "update own profile" on public.admin_profiles;
+create policy "update own profile" on public.admin_profiles for update
+  to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+-- Login ekranı henüz oturum açmadığı için (anon), kullanıcı adından
+-- e-postayı bulmak amacıyla dar kapsamlı bir RPC gerekir. Kullanıcı adı
+-- bulunamazsa null döner; e-posta enumeration riskini azaltmak için
+-- giriş ekranında hep aynı genel hata mesajı gösterilir.
+create or replace function public.get_email_by_username(p_username text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.email
+  from public.admin_profiles p
+  join auth.users u on u.id = p.user_id
+  where p.username = p_username;
+$$;
+
+revoke all on function public.get_email_by_username(text) from public;
+grant execute on function public.get_email_by_username(text) to anon, authenticated;
 
 create or replace function public.is_admin_of(rid uuid)
 returns boolean
@@ -133,6 +212,9 @@ drop trigger if exists settings_set_updated_at on public.settings;
 create trigger settings_set_updated_at
 before update on public.settings
 for each row execute function public.set_updated_at();
+
+alter table public.settings add column if not exists show_logo_in_menu boolean not null default true;
+alter table public.settings add column if not exists apply_font_everywhere boolean not null default false;
 
 -- =========================================================
 -- 3. Kategoriler
@@ -322,6 +404,8 @@ for each row execute function public.cleanup_deleted_allergen();
 create or replace function public.sync_product_allergens()
 returns trigger
 language plpgsql
+security definer
+set search_path = ''
 as $$
 begin
   delete from public.product_allergens where product_id = new.id;
@@ -407,22 +491,35 @@ where not exists (
 -- products.tags (text[]) -> products.tag_ids (uuid[]), gerçek foreign key ile
 alter table public.products add column if not exists tag_ids uuid[] not null default '{}';
 
-with legacy(key, name_tr) as (
-  values
-    ('vegan', 'Vegan'), ('vejetaryen', 'Vejetaryen'), ('acili', 'Acılı'),
-    ('glutensiz', 'Glutensiz'), ('populer', 'Popüler'), ('yeni', 'Yeni')
-)
-update public.products p
-set tag_ids = coalesce((
-  select array_agg(t.id)
-  from unnest(p.tags) as pk(key)
-  join legacy l on l.key = pk.key
-  join public.tags t on t.restaurant_id = p.restaurant_id and t.name->>'tr' = l.name_tr
-), '{}'::uuid[])
-where p.tags is not null and array_length(p.tags, 1) > 0;
+alter table public.products add column if not exists discount_price numeric(10,2);
+alter table public.products drop constraint if exists products_discount_price_valid;
+alter table public.products add constraint products_discount_price_valid
+  check (discount_price is null or (discount_price >= 0 and discount_price < price));
 
-alter table public.products drop constraint if exists products_tags_valid;
-alter table public.products drop column if exists tags;
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'products' and column_name = 'tags'
+  ) then
+    with legacy(key, name_tr) as (
+      values
+        ('vegan', 'Vegan'), ('vejetaryen', 'Vejetaryen'), ('acili', 'Acılı'),
+        ('glutensiz', 'Glutensiz'), ('populer', 'Popüler'), ('yeni', 'Yeni')
+    )
+    update public.products p
+    set tag_ids = coalesce((
+      select array_agg(t.id)
+      from unnest(p.tags) as pk(key)
+      join legacy l on l.key = pk.key
+      join public.tags t on t.restaurant_id = p.restaurant_id and t.name->>'tr' = l.name_tr
+    ), '{}'::uuid[])
+    where p.tags is not null and array_length(p.tags, 1) > 0;
+
+    alter table public.products drop constraint if exists products_tags_valid;
+    alter table public.products drop column if exists tags;
+  end if;
+end $$;
 
 create table if not exists public.product_tags (
   product_id uuid not null,
@@ -495,6 +592,8 @@ for each row execute function public.cleanup_deleted_tag();
 create or replace function public.sync_product_tags()
 returns trigger
 language plpgsql
+security definer
+set search_path = ''
 as $$
 begin
   delete from public.product_tags where product_id = new.id;
@@ -592,6 +691,7 @@ begin
       select jsonb_build_object(
         'name', s.name,
         'logo_url', s.logo_url,
+        'show_logo_in_menu', s.show_logo_in_menu,
         'cover_image_url', s.cover_image_url,
         'cover_images', s.cover_images,
         'cover_slide_seconds', s.cover_slide_seconds,
@@ -603,6 +703,7 @@ begin
         'menu_bg_color', s.menu_bg_color,
         'menu_bg_image_url', s.menu_bg_image_url,
         'name_font', s.name_font,
+        'apply_font_everywhere', s.apply_font_everywhere,
         'category_cards', s.category_cards,
         'google_review_url', s.google_review_url,
         'instagram_url', s.instagram_url,
@@ -637,6 +738,7 @@ begin
         'description', p.description,
         'ingredients', p.ingredients,
         'price', p.price,
+        'discount_price', p.discount_price,
         'image_url', p.image_url,
         'tag_ids', p.tag_ids,
         'allergen_ids', p.allergen_ids,

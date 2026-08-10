@@ -603,10 +603,10 @@ async function main() {
   const { data: restaurant, error: restaurantError } = await supabase
     .from("restaurants")
     .select("id")
-    .eq("slug", "lezzet-sofrasi")
+    .eq("slug", "qir7-5imv")
     .maybeSingle();
   if (restaurantError || !restaurant) {
-    console.error("Restaurant 'lezzet-sofrasi' not found. Run migration_multi_tenant.sql first.");
+    console.error("Restaurant 'qir7-5imv' not found. Run migration_multi_tenant.sql first.");
     process.exit(1);
   }
   const restaurantId = restaurant.id;

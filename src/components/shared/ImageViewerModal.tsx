@@ -39,7 +39,7 @@ export default function ImageViewerModal({ src, onClose }: { src: string; onClos
         <button
           onClick={onClose}
           aria-label="Kapat"
-          className="flex size-9 items-center justify-center self-end rounded-full border border-white/20 bg-black/40 text-white backdrop-blur"
+          className="flex size-9 items-center justify-center self-end rounded-full border border-accent/40 bg-black/40 text-white backdrop-blur"
         >
           <X size={18} />
         </button>

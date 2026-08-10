@@ -6,6 +6,7 @@ import type { Tag } from "@/lib/types";
 import { Plus, Pencil, Trash2, X, Check, Lock, LockOpen } from "lucide-react";
 import { useRestaurant } from "@/lib/restaurant-context";
 import ColorWheelPicker from "./ColorWheelPicker";
+import { useAdminLang } from "@/lib/admin-i18n";
 
 const DEFAULT_COLOR = "#64748b";
 const DEFAULT_EMOJI = "🏷️";
@@ -13,6 +14,7 @@ const DEFAULT_EMOJI = "🏷️";
 export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
   const supabase = createClient();
   const restaurant = useRestaurant();
+  const { t: tt } = useAdminLang();
   const [tags, setTags] = useState(initialTags);
   const [locked, setLocked] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -61,7 +63,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     });
     setBusy(false);
     if (err) {
-      setError("Kaydedilemedi: " + err.message);
+      setError(tt("error_save_failed") + ": " + err.message);
       return;
     }
     setNewTr("");
@@ -107,7 +109,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
       .eq("id", id);
     setBusy(false);
     if (err) {
-      setError("Kaydedilemedi: " + err.message);
+      setError(tt("error_save_failed") + ": " + err.message);
       return;
     }
     setEditingId(null);
@@ -116,11 +118,11 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
 
   async function remove(t: Tag) {
     if (locked) return;
-    if (!confirm(`"${t.name.tr}" etiketini silmek istediğinize emin misiniz? Ürünlerden de kaldırılacaktır.`)) return;
+    if (!confirm(`"${t.name.tr}" ${tt("tags_delete_confirm")}`)) return;
     setError(null);
     const { error: err } = await supabase.from("tags").delete().eq("id", t.id);
     if (err) {
-      setError("Silinemedi: " + err.message);
+      setError(tt("error_delete_failed") + ": " + err.message);
       return;
     }
     refresh();
@@ -130,29 +132,27 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Etiketler</h1>
-          <p className="text-sm text-muted-foreground">
-            Ürünlerde kullanabileceğiniz etiketleri yönetin. İstediğinizi menüde hızlı filtre olarak gösterebilirsiniz.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{tt("tags_title")}</h1>
+          <p className="text-sm text-muted-foreground">{tt("tags_subtitle")}</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => setLocked((v) => !v)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
               locked ? "border-border" : "border-accent/50 text-accent"
             }`}
-            title={locked ? "İşlem yapmak için kilidi açın" : "Kilitle"}
+            title={locked ? tt("common_lock_title_locked") : tt("common_lock_title_unlocked")}
           >
             {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? "Kilitli" : "Kilit Açık"}
+            {locked ? tt("common_locked") : tt("common_unlocked")}
           </button>
           <button
             onClick={() => !locked && setAdding((v) => !v)}
             disabled={locked}
-            title={locked ? "Eklemek için kilidi açın" : undefined}
+            title={locked ? tt("unlock_to_add") : undefined}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg accent-gradient px-3.5 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Plus size={16} /> Yeni Etiket
+            <Plus size={16} /> {tt("tags_new")}
           </button>
         </div>
       </div>
@@ -169,7 +169,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                 className="size-12 cursor-pointer rounded-lg border border-border"
                 style={{ background: newColor }}
               />
-              <span className="text-xs text-muted-foreground">Renk</span>
+              <span className="text-xs text-muted-foreground">{tt("allergens_color")}</span>
               {pickingNewColor && (
                 <ColorWheelPicker value={newColor} onChange={setNewColor} onClose={() => setPickingNewColor(false)} />
               )}
@@ -220,12 +220,9 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
               >
                 <span className="switch-knob" />
               </button>
-              Menüde hızlı filtre olarak göster
+              {tt("tags_show_as_quick_filter")}
             </label>
-            <p className="mt-1 pl-[3.25rem] text-xs text-muted-foreground">
-              Açıkken bu etiket, müşteri menüsünde arama çubuğunun altında dokunulabilir bir filtre
-              olarak görünür (Popüler/Yeni gibi).
-            </p>
+            <p className="mt-1 pl-[3.25rem] text-xs text-muted-foreground">{tt("tags_quick_filter_hint")}</p>
           </div>
           <div className="flex gap-2">
             <button
@@ -233,19 +230,17 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
               onClick={handleAdd}
               className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50"
             >
-              Kaydet
+              {tt("common_save")}
             </button>
             <button onClick={() => setAdding(false)} className="rounded-lg border border-border px-4 py-2 text-sm font-medium">
-              Vazgeç
+              {tt("common_cancel")}
             </button>
           </div>
         </div>
       )}
 
       {tags.length === 0 ? (
-        <p className="py-16 text-center text-muted-foreground">
-          Henüz etiket eklenmedi. Başlamak için &quot;Yeni Etiket&quot; butonuna tıklayın.
-        </p>
+        <p className="py-16 text-center text-muted-foreground">{tt("tags_empty_cta")}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {tags.map((t) => (
@@ -278,7 +273,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                     onClick={() => setEditQuickFilter((v) => !v)}
                     role="switch"
                     aria-checked={editQuickFilter}
-                    title="Açıkken bu etiket, müşteri menüsünde arama çubuğunun altında dokunulabilir bir filtre olarak görünür (Popüler/Yeni gibi)."
+                    title={tt("tags_quick_filter_hint")}
                     className={`flex shrink-0 flex-col items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium ${
                       editQuickFilter ? "border-accent/50 text-accent" : "border-border text-muted-foreground"
                     }`}
@@ -286,7 +281,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                     <span className={`switch-track ${editQuickFilter ? "switch-track-on" : ""}`}>
                       <span className="switch-knob" />
                     </span>
-                    Hızlı filtre
+                    {tt("tags_quick_filter")}
                   </button>
                   <div className="grid min-w-[180px] flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
@@ -337,7 +332,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                       {t.name.tr}
                       {t.is_quick_filter && (
                         <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          Hızlı filtre
+                          {tt("tags_quick_filter")}
                         </span>
                       )}
                     </p>
@@ -349,7 +344,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                     onClick={() => startEdit(t)}
                     disabled={locked}
                     className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? "Düzenlemek için kilidi açın" : undefined}
+                    title={locked ? tt("unlock_to_edit") : undefined}
                   >
                     <Pencil size={17} />
                   </button>
@@ -357,7 +352,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                     onClick={() => remove(t)}
                     disabled={locked}
                     className="text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? "Silmek için kilidi açın" : undefined}
+                    title={locked ? tt("unlock_to_delete") : undefined}
                   >
                     <Trash2 size={17} />
                   </button>
