@@ -1,6 +1,17 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-# Repo-wide ignores. Project-specific ignores (navigastro-frontend/.gitignore,
-# navigastro-backend/.gitignore) live inside each project's own folder.
+# Bu repo yalnızca frontend'i barındırır; ignore kuralları için
+# navigastro-frontend/.gitignore dosyasına da bakın.
+
+# Backend artık ayrı bir repoda (NaviGastro-Backend). Kolaylık olsun diye
+# klasörü burada tutuyoruz ama kendi git deposu olduğu için bu repo onu
+# tamamen yok saymalı — aksi halde yanlışlıkla bozuk bir submodule
+# referansı olarak commit'lenebilir.
+/navigastro-backend/
+
+# Supabase'den alınan ham veri/görsel dosyaları — Flyway migration'ına
+# dönüştürüldükten sonra bu repoda tutulmalarına gerek yok.
+/dump-postgres-*.sql
+/menu-images-final/
 
 # misc
 .DS_Store
