@@ -1,28 +1,48 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-# Bu repo yalnızca frontend'i barındırır; ignore kuralları için
-# navigastro-frontend/.gitignore dosyasına da bakın.
 
-# Backend artık ayrı bir repoda (NaviGastro-Backend). Kolaylık olsun diye
-# klasörü burada tutuyoruz ama kendi git deposu olduğu için bu repo onu
-# tamamen yok saymalı — aksi halde yanlışlıkla bozuk bir submodule
-# referansı olarak commit'lenebilir.
-/navigastro-backend/
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
-# Supabase'den alınan ham veri/görsel dosyaları — Flyway migration'ına
-# dönüştürüldükten sonra bu repoda tutulmalarına gerek yok.
-/dump-postgres-*.sql
-/menu-images-final/
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# env files (can opt-in for committing if needed)
+.env*
 
 # misc
 .DS_Store
 *.pem
 
-# env files (can opt-in for committing if needed)
-.env*
+# IDE (machine-specific workspace state, not needed by other contributors)
+.idea/
 
 # local AI-assistant config (machine-specific paths, not needed by other contributors)
 .claude/
 CLAUDE.md
-
-# IDE (machine-specific workspace state, not needed by other contributors)
-.idea/
