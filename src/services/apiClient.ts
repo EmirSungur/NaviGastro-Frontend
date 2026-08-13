@@ -1,4 +1,11 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
+// NEXT_PUBLIC_API_URL tarayıcıdan erişilebilir olmalı (build-time'da inline edilir).
+// Sunucu tarafında (Server Component/SSR) çalışırken bu adres konteynerin kendisine
+// değil, backend'e ulaşmalı — bu yüzden yalnızca sunucuda okunan API_INTERNAL_URL
+// (Docker ağındaki backend servis adı gibi) varsa onu tercih ediyoruz.
+const API_URL =
+  (typeof window === "undefined" ? process.env.API_INTERNAL_URL : undefined) ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  "http://localhost:8080/api";
 const TOKEN_COOKIE = "navigastro_token";
 const TOKEN_MAX_AGE_SECONDS = 60 * 60 * 12; // 12 saat — backend JWT süresine yakın
 

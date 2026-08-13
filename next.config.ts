@@ -23,7 +23,14 @@ const nextConfig: NextConfig = {
   output: "standalone",
   images: {
     remotePatterns: [new URL("/uploads/**", apiOrigin.origin)],
-    ...(isLocalApi ? { dangerouslyAllowLocalIP: true } : {}),
+    // next/image optimizasyonu sunucu tarafında (SSR) görseli fetch eder. API
+    // adresi yerelse (localhost/127.0.0.1) bu adres tarayıcı için doğru olsa
+    // bile, Docker gibi ortamlarda sunucu sürecinin kendisi için farklı bir
+    // ağ konumunu işaret edebilir (ör. backend ayrı bir konteynerde). Bu
+    // durumda optimizasyonu kapatıp tarayıcının orijinal URL'i doğrudan
+    // çekmesine izin veriyoruz. Sunucuda NEXT_PUBLIC_API_URL gerçek bir alan
+    // adı olacağından optimizasyon kendiliğinden yeniden devreye girer.
+    ...(isLocalApi ? { dangerouslyAllowLocalIP: true, unoptimized: true } : {}),
   },
   async headers() {
     return [

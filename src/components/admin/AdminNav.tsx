@@ -25,10 +25,10 @@ const links: { href: string; labelKey: AdminDictKey; icon: typeof UtensilsCrosse
   { href: "/settings", labelKey: "nav_settings", icon: SettingsIcon },
 ];
 
-function LangSwitcher({ compact = false }: { compact?: boolean }) {
+function LangSwitcher() {
   const { lang, setLang } = useAdminLang();
   return (
-    <div className={`flex rounded-full border border-border bg-card p-0.5 shadow-sm ${compact ? "" : "self-start"}`}>
+    <div className="inline-flex rounded-full border border-border bg-card p-0.5 shadow-sm">
       {(["tr", "en", "ru", "de"] as const).map((l) => (
         <button
           key={l}
@@ -103,7 +103,7 @@ export default function AdminNav() {
           <span className="font-bold tracking-tight">NaviGastro</span>
         </div>
         <div className="flex items-center gap-2">
-          <LangSwitcher compact />
+          <LangSwitcher />
           <button onClick={handleLogout} aria-label={t("nav_logout")} className="text-red-500">
             <LogOut size={19} />
           </button>
