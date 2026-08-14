@@ -24,6 +24,7 @@ export function toUpdateBody(payload: SettingsUpdatePayload) {
     nameFont: payload.name_font,
     applyFontEverywhere: payload.apply_font_everywhere,
     categoryCards: payload.category_cards,
+    cardGlow: payload.card_glow,
     googleReviewUrl: payload.google_review_url,
     instagramUrl: payload.instagram_url,
     tiktokUrl: payload.tiktok_url,
@@ -34,11 +35,6 @@ export function toUpdateBody(payload: SettingsUpdatePayload) {
     contactAddress: payload.contact_address,
     locationUrl: payload.location_url,
   };
-}
-
-export async function getForAdmin(slug: string): Promise<Settings | null> {
-  const dto = await apiFetch<SettingsAdminDto | null>(`/admin/${slug}/settings`);
-  return dto ? mapSettingsAdmin(dto) : null;
 }
 
 export async function update(slug: string, payload: SettingsUpdatePayload): Promise<Settings> {

@@ -104,7 +104,9 @@ export const ADMIN_DICT = {
 
     product_edit_title: "Ürünü Düzenle",
     product_new_title: "Yeni Ürün",
-    product_image_hint: "Müşteri menüsünde ürünün yanında görünecek fotoğraf.",
+    product_image_hint:
+      "İlk sıradaki görsel ana fotoğraf olarak kullanılır. Diğerleri ürün detayında kaydırmalı galeri olarak gösterilir. Sıralamayı değiştirmek için tutamaçtan sürükleyin.",
+    common_add_photo: "Fotoğraf Ekle",
     product_name_tr: "Ürün adı (Türkçe) *",
     product_name_en: "Ürün adı (İngilizce)",
     product_name_ru: "Ürün adı (Rusça)",
@@ -180,6 +182,8 @@ export const ADMIN_DICT = {
     settings_upload_bg_image: "Arka Plan Görseli Yükle",
     settings_category_cards: "Kategorileri kart olarak göster",
     settings_category_cards_hint: "Açıkken müşteri önce kategori kartlarını görür, birine dokununca o kategorinin ürünlerine geçer. Kapalıyken tüm ürünler tek sayfada kategori başlıklarıyla listelenir.",
+    settings_card_glow: "Kart kenarlıklarında parlama efekti",
+    settings_card_glow_hint: "Açıkken kategori ve ürün kartlarının kenarlığı hafifçe parlar. Kapalıyken kartlar sade kalır.",
     error_url_invalid_suffix: "geçerli bir adres değil (https:// ile başlamalı).",
   },
   en: {
@@ -280,7 +284,9 @@ export const ADMIN_DICT = {
 
     product_edit_title: "Edit Product",
     product_new_title: "New Product",
-    product_image_hint: "Photo shown next to the product on the customer menu.",
+    product_image_hint:
+      "The first photo is used as the main image. The rest are shown as a swipeable gallery in the product detail. Drag the handle to reorder.",
+    common_add_photo: "Add Photo",
     product_name_tr: "Product name (Turkish) *",
     product_name_en: "Product name (English)",
     product_name_ru: "Product name (Russian)",
@@ -356,6 +362,8 @@ export const ADMIN_DICT = {
     settings_upload_bg_image: "Upload Background Image",
     settings_category_cards: "Show categories as cards",
     settings_category_cards_hint: "When on, customers first see category cards; tapping one shows that category's products. When off, all products are listed on one page under category headings.",
+    settings_card_glow: "Glow effect on card borders",
+    settings_card_glow_hint: "When on, category and product card borders glow softly. When off, cards stay plain.",
     error_url_invalid_suffix: "is not a valid address (must start with https://).",
   },
   ru: {
@@ -456,7 +464,9 @@ export const ADMIN_DICT = {
 
     product_edit_title: "Редактировать товар",
     product_new_title: "Новый товар",
-    product_image_hint: "Фото, которое отображается рядом с товаром в меню клиента.",
+    product_image_hint:
+      "Первое фото используется как основное изображение. Остальные показываются в виде галереи в деталях товара. Перетащите за ручку, чтобы изменить порядок.",
+    common_add_photo: "Добавить фото",
     product_name_tr: "Название товара (турецкий) *",
     product_name_en: "Название товара (английский)",
     product_name_ru: "Название товара (русский)",
@@ -532,6 +542,8 @@ export const ADMIN_DICT = {
     settings_upload_bg_image: "Загрузить фоновое изображение",
     settings_category_cards: "Показывать категории как карточки",
     settings_category_cards_hint: "Если включено, клиенты сначала видят карточки категорий; при нажатии на одну открываются товары этой категории. Если выключено, все товары перечислены на одной странице под заголовками категорий.",
+    settings_card_glow: "Свечение по краям карточек",
+    settings_card_glow_hint: "Если включено, края карточек категорий и товаров слегка светятся. Если выключено, карточки остаются простыми.",
     error_url_invalid_suffix: "не является действительным адресом (должен начинаться с https://).",
   },
   de: {
@@ -633,7 +645,9 @@ export const ADMIN_DICT = {
 
     product_edit_title: "Produkt bearbeiten",
     product_new_title: "Neues Produkt",
-    product_image_hint: "Foto, das im Kundenmenü neben dem Produkt angezeigt wird.",
+    product_image_hint:
+      "Das erste Foto wird als Hauptbild verwendet. Die übrigen werden in der Produktdetailansicht als Galerie angezeigt. Zum Sortieren am Griff ziehen.",
+    common_add_photo: "Foto hinzufügen",
     product_name_tr: "Produktname (Türkisch) *",
     product_name_en: "Produktname (Englisch)",
     product_name_ru: "Produktname (Russisch)",
@@ -709,6 +723,8 @@ export const ADMIN_DICT = {
     settings_upload_bg_image: "Hintergrundbild hochladen",
     settings_category_cards: "Kategorien als Karten anzeigen",
     settings_category_cards_hint: "Wenn aktiviert, sehen Kunden zuerst Kategoriekarten; das Antippen einer Karte zeigt die Produkte dieser Kategorie. Wenn deaktiviert, werden alle Produkte auf einer Seite unter Kategorieüberschriften aufgelistet.",
+    settings_card_glow: "Leuchteffekt an Kartenrändern",
+    settings_card_glow_hint: "Wenn aktiviert, leuchten die Ränder von Kategorie- und Produktkarten sanft. Wenn deaktiviert, bleiben die Karten schlicht.",
     error_url_invalid_suffix: "ist keine gültige Adresse (muss mit https:// beginnen).",
   },
 } as const;
@@ -729,8 +745,7 @@ export function AdminLangProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "tr" || stored === "en" || stored === "ru" || stored === "de") {
-      // Reads a client-only persisted value after mount; matches server-rendered
-      // default ("tr") on first paint to avoid a hydration mismatch.
+      // Client-only değer, hydration mismatch olmasın diye mount sonrası okunuyor.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLangState(stored);
     }

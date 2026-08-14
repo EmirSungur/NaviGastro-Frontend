@@ -9,11 +9,14 @@ const MAX_CONTAINER_W = 320;
 export default function ImageCropModal({
   source,
   aspect,
+  roundedClassName = "rounded-xl",
   onCancel,
   onCropped,
 }: {
   source: File | string;
   aspect: number;
+  /** Önizlemenin köşe yuvarlaklığı — görselin son kullanılacağı yerdekiyle eşleşmeli. */
+  roundedClassName?: string;
   onCancel: () => void;
   onCropped: (blob: Blob) => void;
 }) {
@@ -174,7 +177,7 @@ export default function ImageCropModal({
 
         <div ref={wrapRef} className="w-full" style={{ maxWidth: MAX_CONTAINER_W }}>
         <div
-          className="relative mx-auto touch-none select-none overflow-hidden rounded-xl border border-border bg-muted"
+          className={`relative mx-auto touch-none select-none overflow-hidden border border-border bg-muted ${roundedClassName}`}
           style={{ width: CONTAINER_W, height: containerH }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}

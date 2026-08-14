@@ -10,6 +10,7 @@ import ProductDetailModal from "./ProductDetailModal";
 import ImageWithSkeleton from "./ImageWithSkeleton";
 import RevealOnScroll from "./RevealOnScroll";
 import HeroBanner from "./HeroBanner";
+import { useGlowDelay } from "@/lib/useGlowDelay";
 import ScrollToTopButton from "./ScrollToTopButton";
 import SplashScreen from "./SplashScreen";
 import FlagIcon from "./FlagIcon";
@@ -100,6 +101,7 @@ export default function MenuClient({
   tags: Tag[];
 }) {
   const [lang, setLang] = useState<Lang>(settings?.default_language ?? "tr");
+  const glowDelay = useGlowDelay();
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -228,7 +230,12 @@ export default function MenuClient({
       {theme.tech && <div className="tech-scanlines" />}
       {/* Language switcher, centered above the banner so it never blocks the image */}
       <div className="flex justify-center px-4 pt-4">
-        <div className="flex rounded-full border border-border bg-card p-0.5 shadow-sm">
+        <div
+          className={`flex rounded-full border border-border bg-card p-0.5 shadow-sm ${
+            settings?.card_glow ? "animate-border-glow" : ""
+          }`}
+          style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+        >
           {(["tr", "en", "ru", "de"] as const).map((l) => (
             <button
               key={l}
@@ -244,7 +251,12 @@ export default function MenuClient({
 
       {/* Hero */}
       <div className="px-4 pt-4">
-        <div className="relative mx-auto h-52 w-full max-w-2xl overflow-hidden rounded-3xl bg-background shadow-[0_16px_36px_-14px_rgba(0,0,0,0.45)] sm:h-64">
+        <div
+          className={`relative mx-auto h-52 w-full max-w-2xl overflow-hidden rounded-3xl bg-background shadow-[0_16px_36px_-14px_rgba(0,0,0,0.45)] sm:h-64 ${
+            settings?.card_glow ? "animate-border-glow" : ""
+          }`}
+          style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+        >
           <HeroBanner
             images={
               settings?.cover_images && settings.cover_images.length > 0
@@ -254,6 +266,7 @@ export default function MenuClient({
                   : []
             }
             slideSeconds={settings?.cover_slide_seconds}
+            cardGlow={settings?.card_glow}
           />
           {/* Faint bottom scrim, just enough for the slide dots to stay legible */}
           <div
@@ -269,13 +282,16 @@ export default function MenuClient({
           <Image
             src={settings.logo_url}
             alt=""
-            width={64}
-            height={64}
-            className="size-16 rounded-3xl object-cover shadow-[var(--shadow-glow)]"
+            width={80}
+            height={80}
+            className={`size-20 rounded-3xl border border-transparent object-cover shadow-[var(--shadow-glow)] ${
+              settings?.card_glow ? "animate-border-glow" : ""
+            }`}
+            style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
           />
         )}
         <h1
-          className={`text-2xl tracking-tight accent-gradient-text ${nameFont.className} ${theme.tech ? "tech-flicker" : ""}`}
+          className={`text-3xl tracking-tight accent-gradient-text ${nameFont.className} ${theme.tech ? "tech-flicker" : ""}`}
         >
           {settings?.name ?? "Menü"}
         </h1>
@@ -295,7 +311,10 @@ export default function MenuClient({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
                 aria-label={t.searchPlaceholder}
-                className="h-11 w-full rounded-2xl border border-border bg-card pl-10 pr-4 text-sm text-foreground shadow-sm outline-none transition-all placeholder:text-muted-foreground focus:border-accent/50 focus:ring-2 focus:ring-accent/25"
+                className={`h-11 w-full rounded-2xl border border-border bg-card pl-10 pr-4 text-sm text-foreground shadow-sm outline-none transition-all placeholder:text-muted-foreground focus:border-accent/50 focus:ring-2 focus:ring-accent/25 ${
+                  settings?.card_glow ? "animate-border-glow" : ""
+                }`}
+                style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
               />
             </div>
           </div>
@@ -306,8 +325,19 @@ export default function MenuClient({
                 <button
                   key={`${tg.id}-${quickFilter === tg.id}`}
                   onClick={() => toggleQuickFilter(tg.id)}
-                  style={{ animationDelay: `${idx * 40}ms` }}
-                  className={`chip animate-float-in ${quickFilter === tg.id ? "chip-active animate-chip-pop" : ""}`}
+                  style={{
+                    animationDelay:
+                      settings?.card_glow && quickFilter !== tg.id
+                        ? `${idx * 40}ms, ${glowDelay ?? "0ms"}`
+                        : `${idx * 40}ms`,
+                  }}
+                  className={`chip animate-float-in ${
+                    quickFilter === tg.id
+                      ? "chip-active animate-chip-pop"
+                      : settings?.card_glow
+                        ? "animate-border-glow"
+                        : ""
+                  }`}
                 >
                   {tg.emoji}{" "}
                   <span className={quickFilter === tg.id ? "" : "accent-gradient-text"}>
@@ -320,7 +350,11 @@ export default function MenuClient({
 
           {!showGrid && cardsEnabled && !query.trim() && !quickFilter && enteredCategoryObj ? (
             <div className="flex items-center gap-2.5 px-4 pb-3">
-              <button onClick={() => setEnteredCategory(null)} className="chip">
+              <button
+                onClick={() => setEnteredCategory(null)}
+                className={`chip ${settings?.card_glow ? "animate-border-glow" : ""}`}
+                style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+              >
                 <ArrowLeft size={15} className="text-accent" />{" "}
                 <span className="accent-gradient-text">{t.categories}</span>
               </button>
@@ -334,8 +368,19 @@ export default function MenuClient({
                   <button
                     key={`${cat.id}-${activeCategory === cat.id}`}
                     onClick={() => scrollToCategory(cat.id)}
-                    style={{ animationDelay: `${idx * 40}ms` }}
-                    className={`chip animate-float-in ${activeCategory === cat.id ? "chip-active animate-chip-pop" : ""}`}
+                    style={{
+                      animationDelay:
+                        settings?.card_glow && activeCategory !== cat.id
+                          ? `${idx * 40}ms, ${glowDelay ?? "0ms"}`
+                          : `${idx * 40}ms`,
+                    }}
+                    className={`chip animate-float-in ${
+                      activeCategory === cat.id
+                        ? "chip-active animate-chip-pop"
+                        : settings?.card_glow
+                          ? "animate-border-glow"
+                          : ""
+                    }`}
                   >
                     <span className={activeCategory === cat.id ? "" : "accent-gradient-text"}>
                       {localizedName(cat, lang)}
@@ -384,9 +429,19 @@ export default function MenuClient({
             {visibleCategories.map((cat, idx) => (
               <button
                 key={cat.id}
-                onClick={() => setEnteredCategory(cat.id)}
-                style={{ animationDelay: `${idx * 40}ms` }}
-                className="animate-float-in group relative flex min-h-36 flex-col items-start justify-end gap-2 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-[var(--shadow-glow)]"
+                onClick={() => {
+                  navigator.vibrate?.(12);
+                  setEnteredCategory(cat.id);
+                }}
+                onTouchStart={() => {}}
+                style={{
+                  animationDelay: settings?.card_glow
+                    ? `${idx * 40}ms, ${glowDelay ?? "0ms"}`
+                    : `${idx * 40}ms`,
+                }}
+                className={`animate-float-in group relative flex min-h-36 flex-col items-start justify-end gap-2 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-[var(--shadow-glow)] active:scale-95 ${
+                  settings?.card_glow ? "animate-border-glow" : ""
+                }`}
               >
                 {cat.image_url && (
                   <div className="absolute inset-0 overflow-hidden">
@@ -462,7 +517,11 @@ export default function MenuClient({
                         setSelectedProduct(p);
                       }
                     }}
-                    className="group flex cursor-pointer gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-card-hover hover:shadow-[var(--shadow-glow)] focus-visible:outline-2 focus-visible:outline-accent"
+                    onTouchStart={() => {}}
+                    style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+                    className={`group flex cursor-pointer gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-card-hover hover:shadow-[var(--shadow-glow)] focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.98] ${
+                      settings?.card_glow ? "animate-border-glow" : ""
+                    }`}
                   >
                     <div className="relative shrink-0">
                       {p.image_url ? (
@@ -584,7 +643,12 @@ export default function MenuClient({
             const hasContact = !!settings?.contact_phone || !!settings?.contact_phone_2 || !!settings?.contact_address || hasLocation;
             if (!hasReview && !hasSocial && !hasContact) return null;
             return (
-              <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow duration-300 hover:shadow-[var(--shadow-glow)]">
+              <div
+                className={`flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow duration-300 hover:shadow-[var(--shadow-glow)] ${
+                  settings?.card_glow ? "animate-border-glow" : ""
+                }`}
+                style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+              >
                 {hasReview && (
                   <a
                     href={settings!.google_review_url!}
@@ -695,8 +759,8 @@ export default function MenuClient({
             );
           })()}
 
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Image src="/brand-logo.png" alt="" width={14} height={14} className="size-3.5 rounded-full object-cover" />
+          <span className="flex items-center gap-2 text-base text-muted-foreground">
+            <Image src="/brand-logo.png" alt="" width={20} height={20} className="size-5 rounded-full object-cover" />
             {t.poweredBy}
           </span>
         </footer>
@@ -709,6 +773,7 @@ export default function MenuClient({
           currency={currency}
           allergens={allergens}
           tags={tags}
+          cardGlow={settings?.card_glow}
           onClose={() => setSelectedProduct(null)}
         />
       )}
@@ -719,6 +784,7 @@ export default function MenuClient({
         name={settings?.name ?? "Menü"}
         logoUrl={settings?.logo_url ?? null}
         durationMs={settings?.splash_duration_ms}
+        nameFontClassName={nameFont.className}
       />
     </div>
   );

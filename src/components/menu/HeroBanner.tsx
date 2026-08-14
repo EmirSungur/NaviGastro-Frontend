@@ -30,9 +30,11 @@ function BgSlide({ src }: { src: string }) {
 export default function HeroBanner({
   images,
   slideSeconds = 5,
+  cardGlow = false,
 }: {
   images: string[];
   slideSeconds?: number;
+  cardGlow?: boolean;
 }) {
   const intervalMs = Math.max(2, slideSeconds) * 1000;
   const [index, setIndex] = useState(0);
@@ -124,7 +126,7 @@ export default function HeroBanner({
           ))}
         </div>
       )}
-      {viewingSrc && <ImageViewerModal src={viewingSrc} onClose={() => setViewingSrc(null)} />}
+      {viewingSrc && <ImageViewerModal src={viewingSrc} onClose={() => setViewingSrc(null)} glow={cardGlow} />}
     </div>
   );
 }

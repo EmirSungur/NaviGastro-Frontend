@@ -5,7 +5,7 @@ import Image from "next/image";
 import * as productService from "@/services/productService";
 import * as uploadService from "@/services/uploadService";
 import type { Allergen, Category, Product, Tag } from "@/lib/types";
-import { X, Upload, Loader2, Eye, Crop } from "lucide-react";
+import { X, Upload, Loader2, Eye, Crop, GripVertical } from "lucide-react";
 import ImageCropModal from "./ImageCropModal";
 import ImageViewerModal from "@/components/shared/ImageViewerModal";
 import { useRestaurant } from "@/lib/restaurant-context";
@@ -33,7 +33,6 @@ export default function ProductForm({
 }) {
   const restaurant = useRestaurant();
   const { t } = useAdminLang();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
 
@@ -66,13 +65,22 @@ export default function ProductForm({
   const [categoryId, setCategoryId] = useState(product?.category_id ?? categories[0]?.id ?? "");
   const [tagIds, setTagIds] = useState<string[]>(product?.tag_ids ?? []);
   const [allergenIds, setAllergenIds] = useState<string[]>(product?.allergen_ids ?? []);
-  const [imageUrl, setImageUrl] = useState(product?.image_url ?? "");
-  const [uploading, setUploading] = useState(false);
+  // images[0] ana görsel (image_url), geri kalanı galeri (gallery_urls) — Ayarlar'daki kapak görselleriyle aynı mantık.
+  const [images, setImages] = useState<string[]>(
+    [product?.image_url, ...(product?.gallery_urls ?? [])].filter((u): u is string => !!u),
+  );
+  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [viewingIndex, setViewingIndex] = useState<number | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
+  const tileRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [recropUrl, setRecropUrl] = useState<string | null>(null);
-  const [viewingImage, setViewingImage] = useState(false);
 
   function toggleTag(id: string) {
     setTagIds((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
@@ -82,12 +90,80 @@ export default function ProductForm({
     setAllergenIds((prev) => (prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]));
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleAddImageClick() {
+    setEditIndex(null);
+    imageInputRef.current?.click();
+  }
+
+  function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setCropFile(file);
-    e.target.value = "";
   }
+
+  function openRecrop(index: number) {
+    setEditIndex(index);
+    setRecropUrl(images[index]);
+  }
+
+  function removeImage(index: number) {
+    setImages((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function reorderImages(sourceIndex: number, targetIndex: number) {
+    if (sourceIndex === targetIndex) return;
+    setImages((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, moved);
+      return next;
+    });
+  }
+
+  function startDrag(index: number) {
+    setDragIndex(index);
+    setOverIndex(index);
+  }
+
+  useEffect(() => {
+    if (dragIndex === null) return;
+
+    function indexAtPoint(x: number, y: number): number | null {
+      for (let i = 0; i < tileRefs.current.length; i++) {
+        const el = tileRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return i;
+      }
+      return null;
+    }
+
+    function onMove(e: PointerEvent) {
+      setGhostPos({ x: e.clientX, y: e.clientY });
+      const hit = indexAtPoint(e.clientX, e.clientY);
+      if (hit !== null) setOverIndex(hit);
+    }
+
+    function onUp(e: PointerEvent) {
+      const hit = indexAtPoint(e.clientX, e.clientY);
+      const target = hit ?? overIndex;
+      if (dragIndex !== null && target !== null) {
+        reorderImages(dragIndex, target);
+      }
+      setDragIndex(null);
+      setOverIndex(null);
+      setGhostPos(null);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragIndex]);
 
   async function handleCropped(blob: Blob) {
     setCropFile(null);
@@ -98,21 +174,20 @@ export default function ProductForm({
       return;
     }
 
-    setUploading(true);
+    setUploadingImage(true);
     setError(null);
-
     try {
       const url = await uploadService.upload(restaurant.slug, "products", blob);
-      setImageUrl(url);
+      setImages((prev) => {
+        if (editIndex === null) return [...prev, url];
+        return prev.map((u, i) => (i === editIndex ? url : u));
+      });
     } catch (err) {
       setError(t("error_upload_failed") + ": " + (err instanceof Error ? err.message : String(err)));
-      setUploading(false);
-      return;
     }
-    setUploading(false);
-    // Eski görsel burada silinmiyor — kayıt (handleSave) başarılı olana kadar
-    // form iptal edilebilir, o yüzden silme işlemi kayıt başarılı olduktan
-    // sonra yapılıyor (bkz. handleSave).
+    setEditIndex(null);
+    setUploadingImage(false);
+    // Eski görsel burada silinmiyor — form iptal edilebilir, silme handleSave başarılı olunca yapılır.
   }
 
   async function handleSave() {
@@ -160,7 +235,8 @@ export default function ProductForm({
       category_id: categoryId || null,
       tag_ids: tagIds,
       allergen_ids: allergenIds,
-      image_url: imageUrl || null,
+      image_url: images[0] ?? null,
+      gallery_urls: images.slice(1),
       calories: calories.trim() ? parseInt(calories, 10) : null,
       protein_g: proteinG.trim() ? parseFloat(proteinG) : null,
       carbs_g: carbsG.trim() ? parseFloat(carbsG) : null,
@@ -182,10 +258,8 @@ export default function ProductForm({
     }
 
     setSaving(false);
-    const previousUrl = product?.image_url;
-    if (previousUrl && previousUrl !== payload.image_url) {
-      uploadService.remove(restaurant.slug, previousUrl);
-    }
+    const originalImages = [product?.image_url, ...(product?.gallery_urls ?? [])].filter((u): u is string => !!u);
+    originalImages.filter((url) => !images.includes(url)).forEach((url) => uploadService.remove(restaurant.slug, url));
     onSaved();
   }
 
@@ -209,44 +283,78 @@ export default function ProductForm({
         <div className="flex-1 overflow-y-auto p-4">
           <div className="flex flex-col gap-4">
             <div>
-              <p className="mb-2 text-sm font-medium">{t("common_image")}</p>
+              <p className="mb-1 text-sm font-medium">{t("common_image")}</p>
               <p className="mb-2 text-xs text-muted-foreground">{t("product_image_hint")}</p>
-              <div className="flex flex-wrap items-center gap-4">
-                {imageUrl ? (
-                  <Image src={imageUrl} alt="" width={72} height={72} draggable={false} className="size-18 shrink-0 rounded-xl object-cover" />
-                ) : (
-                  <div className="flex size-18 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                    <Upload size={20} />
-                  </div>
-                )}
-                <div className="flex flex-col gap-2">
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50"
+              <div className={`mb-2 grid grid-cols-3 gap-2 sm:grid-cols-4 ${dragIndex !== null ? "select-none" : ""}`}>
+                {images.map((url, i) => (
+                  <div
+                    key={url + i}
+                    ref={(el) => {
+                      tileRefs.current[i] = el;
+                    }}
+                    className={`group relative aspect-square overflow-hidden rounded-xl border transition-opacity ${
+                      dragIndex === i
+                        ? "opacity-40"
+                        : dragIndex !== null && overIndex === i
+                          ? "border-accent shadow-[var(--shadow-glow)]"
+                          : "border-border"
+                    }`}
+                    style={{ touchAction: dragIndex !== null ? "none" : undefined }}
                   >
-                    {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-                    {uploading ? t("common_uploading") : t("common_upload_image")}
-                  </button>
-                  {imageUrl && (
-                    <div className="flex flex-wrap gap-2">
+                    <Image src={url} alt="" fill sizes="120px" className="object-cover" />
+                    <span className="absolute left-1.5 top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-black/60 text-[11px] font-semibold text-white">
+                      {i + 1}
+                    </span>
+                    <span
+                      onPointerDown={() => startDrag(i)}
+                      aria-label={t("settings_drag_to_reorder")}
+                      className="absolute right-1.5 top-1.5 z-10 flex size-5 cursor-grab touch-none items-center justify-center rounded-full bg-black/60 text-white active:cursor-grabbing"
+                    >
+                      <GripVertical size={13} />
+                    </span>
+                    <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/50 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                       <button
-                        onClick={() => setViewingImage(true)}
-                        className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+                        onClick={() => setViewingIndex(i)}
+                        aria-label={t("common_view")}
+                        className="rounded-lg bg-white/90 p-1.5 text-black"
                       >
-                        <Eye size={15} /> {t("common_view")}
+                        <Eye size={14} />
                       </button>
                       <button
-                        onClick={() => setRecropUrl(imageUrl)}
-                        className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+                        onClick={() => openRecrop(i)}
+                        aria-label={t("common_edit")}
+                        className="rounded-lg bg-white/90 p-1.5 text-black"
                       >
-                        <Crop size={15} /> {t("common_edit")}
+                        <Crop size={14} />
+                      </button>
+                      <button
+                        onClick={() => removeImage(i)}
+                        aria-label={t("settings_remove")}
+                        className="rounded-lg bg-white/90 p-1.5 text-red-600"
+                      >
+                        <X size={14} />
                       </button>
                     </div>
-                  )}
-                </div>
-                <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFileChange} />
+                  </div>
+                ))}
+                <button
+                  onClick={handleAddImageClick}
+                  disabled={uploadingImage}
+                  className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-muted-foreground hover:border-accent/40 disabled:opacity-50"
+                >
+                  {uploadingImage ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
+                  <span className="text-xs font-medium">{uploadingImage ? t("common_uploading") : t("common_add_photo")}</span>
+                </button>
               </div>
+              <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={handleImageFileChange} />
+              {dragIndex !== null && ghostPos && images[dragIndex] && (
+                <div
+                  className="pointer-events-none fixed z-50 h-16 w-16 overflow-hidden rounded-xl border border-accent/50 opacity-90 shadow-[var(--shadow-glow)]"
+                  style={{ left: ghostPos.x + 16, top: ghostPos.y - 24 }}
+                >
+                  <Image src={images[dragIndex]} alt="" fill sizes="64px" className="object-cover" />
+                </div>
+              )}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -553,7 +661,7 @@ export default function ProductForm({
         <div className="flex gap-2 border-t border-border p-4">
           <button
             onClick={handleSave}
-            disabled={saving || uploading}
+            disabled={saving || uploadingImage}
             className="flex-1 rounded-lg accent-gradient px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-50"
           >
             {saving ? t("common_saving") : t("common_save")}
@@ -571,13 +679,14 @@ export default function ProductForm({
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);
+            setEditIndex(null);
           }}
           onCropped={handleCropped}
         />
       )}
 
-      {viewingImage && imageUrl && (
-        <ImageViewerModal src={imageUrl} onClose={() => setViewingImage(false)} />
+      {viewingIndex !== null && images[viewingIndex] && (
+        <ImageViewerModal src={images[viewingIndex]} onClose={() => setViewingIndex(null)} />
       )}
     </div>
   );

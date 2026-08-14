@@ -3,12 +3,7 @@ import { apiFetch } from "./apiClient";
 import type { ProductDto } from "./backendTypes";
 import { mapProduct } from "./mappers";
 
-/**
- * Backend'in ProductService.apply()'ı name/description/price/category/allergen/tag
- * alanlarını KOŞULSUZ üzerine yazıyor (PUT = tam güncelleme). Bu yüzden is_active gibi
- * tek bir alanı değiştiren çağrılarda bile (bkz. ProductsClient.toggleActive) ürünün
- * tüm mevcut verisi gönderilmeli — aksi halde kategori/alerjen/etiket sıfırlanır.
- */
+/** PUT tüm alanları koşulsuz yazar — is_active gibi tek bir alanı değiştirirken bile ürünün tüm verisi gönderilmeli. */
 export interface ProductWritePayload {
   name: LocalizedText;
   description: LocalizedText | null;
@@ -19,6 +14,7 @@ export interface ProductWritePayload {
   tag_ids: string[];
   allergen_ids: string[];
   image_url: string | null;
+  gallery_urls: string[];
   calories: number | null;
   protein_g: number | null;
   carbs_g: number | null;
@@ -36,6 +32,7 @@ function toRequestBody(payload: ProductWritePayload) {
     price: payload.price,
     discountPrice: payload.discount_price,
     imageUrl: payload.image_url,
+    galleryUrls: payload.gallery_urls,
     allergenIds: payload.allergen_ids,
     tagIds: payload.tag_ids,
     isActive: payload.is_active,

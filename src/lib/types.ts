@@ -27,6 +27,7 @@ export interface Settings {
   name_font: string;
   apply_font_everywhere: boolean;
   category_cards: boolean;
+  card_glow: boolean;
   google_review_url: string | null;
   instagram_url: string | null;
   tiktok_url: string | null;
@@ -75,6 +76,7 @@ export interface Product {
   price: number;
   discount_price: number | null;
   image_url: string | null;
+  gallery_urls: string[];
   tag_ids: string[];
   allergen_ids: string[];
   is_active: boolean;

@@ -64,9 +64,7 @@ export default function ProductsClient({
     if (locked) return;
     setError(null);
     try {
-      // Backend'in PUT'u name/description/price/category/allergen/tag alanlarını
-      // koşulsuz üzerine yazıyor, bu yüzden sadece is_active değişse de ürünün
-      // tüm mevcut verisi birlikte gönderilmeli (bkz. productService.ts).
+      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece is_active değişse de ürünün tüm verisi gönderilmeli.
       await productService.update(restaurant.slug, p.id, {
         name: p.name,
         description: p.description,
@@ -77,6 +75,7 @@ export default function ProductsClient({
         tag_ids: p.tag_ids,
         allergen_ids: p.allergen_ids,
         image_url: p.image_url,
+        gallery_urls: p.gallery_urls,
         calories: p.calories,
         protein_g: p.protein_g,
         carbs_g: p.carbs_g,

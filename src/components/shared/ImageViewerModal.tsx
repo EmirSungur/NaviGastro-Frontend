@@ -4,10 +4,20 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import { useGlowDelay } from "@/lib/useGlowDelay";
 
-export default function ImageViewerModal({ src, onClose }: { src: string; onClose: () => void }) {
+export default function ImageViewerModal({
+  src,
+  onClose,
+  glow = false,
+}: {
+  src: string;
+  onClose: () => void;
+  glow?: boolean;
+}) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
+  const glowDelay = useGlowDelay();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -39,7 +49,7 @@ export default function ImageViewerModal({ src, onClose }: { src: string; onClos
         <button
           onClick={onClose}
           aria-label="Kapat"
-          className="flex size-9 items-center justify-center self-end rounded-full border border-accent/40 bg-black/40 text-white backdrop-blur"
+          className="flex size-9 items-center justify-center self-end rounded-full border border-white/30 bg-black/40 text-white backdrop-blur"
         >
           <X size={18} />
         </button>
@@ -47,7 +57,10 @@ export default function ImageViewerModal({ src, onClose }: { src: string; onClos
         <img
           src={src}
           alt=""
-          className="max-h-[calc(85vh-3.5rem)] w-full rounded-2xl object-contain shadow-[var(--shadow-glow)]"
+          className={`max-h-[calc(85vh-3.5rem)] w-full rounded-2xl border border-transparent object-contain ${
+            glow ? "shadow-[var(--shadow-glow)] animate-border-glow" : "shadow-lg"
+          }`}
+          style={glow ? { animationDelay: glowDelay } : undefined}
         />
       </div>
     </div>,

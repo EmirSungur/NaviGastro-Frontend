@@ -274,14 +274,16 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                     role="switch"
                     aria-checked={editQuickFilter}
                     title={tt("tags_quick_filter_hint")}
-                    className={`flex shrink-0 flex-col items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium ${
-                      editQuickFilter ? "border-accent/50 text-accent" : "border-border text-muted-foreground"
-                    }`}
+                    className="flex shrink-0 items-center gap-2"
                   >
-                    <span className={`switch-track ${editQuickFilter ? "switch-track-on" : ""}`}>
+                    <span className={`switch-track shrink-0 ${editQuickFilter ? "switch-track-on" : ""}`}>
                       <span className="switch-knob" />
                     </span>
-                    {tt("tags_quick_filter")}
+                    <span
+                      className={`text-xs font-medium whitespace-nowrap ${editQuickFilter ? "text-accent" : "text-muted-foreground"}`}
+                    >
+                      {tt("tags_quick_filter")}
+                    </span>
                   </button>
                   <div className="grid min-w-[180px] flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
                     <input

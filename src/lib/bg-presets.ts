@@ -4,9 +4,7 @@ export interface BgPreset {
   color: string;
 }
 
-// Belirgin renkli, zengin görünen (aşırı koyu/siyaha yakın olmayan) arka
-// plan seçenekleri — her biri bir temanın rengiyle uyumlu ama gözle
-// ayırt edilebilir tonda.
+// Zengin görünen (siyaha yakın olmayan), her biri bir temayla uyumlu arka plan seçenekleri.
 export const BG_PRESETS: BgPreset[] = [
   { id: "emerald", label: "Zümrüt Gece", color: "#123a2c" },
   { id: "gold", label: "Altın Gece", color: "#3a2712" },

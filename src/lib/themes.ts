@@ -155,10 +155,7 @@ function mixHex(a: string, b: string, t: number): string {
   return rgbToHex(ca.r + (cb.r - ca.r) * t, ca.g + (cb.g - ca.g) * t, ca.b + (cb.b - ca.b) * t);
 }
 
-// Özel bir arka plan rengi seçildiğinde, kart/kenar/ikincil metin gibi yüzey
-// renklerini de o rengin açık/koyu olmasına göre otomatik türetir — böylece
-// arama çubuğu, chip'ler ve kartlar hep arka planla uyumlu kalır (sabit koyu
-// renklerde takılı kalmaz).
+// Özel arka plan renginden kart/kenar/metin gibi yüzey renklerini otomatik türetir, hep uyumlu kalsın diye.
 export function surfaceTokensFromBackground(hex: string): React.CSSProperties {
   const isLight = relativeLuminance(hex) > 0.5;
   const foreground = isLight ? "#18181b" : "#eef5f2";
@@ -181,6 +178,8 @@ export function themeCssVars(theme: ThemeDef): React.CSSProperties {
     ["--accent" as string]: theme.accent,
     ["--accent-2" as string]: theme.accent2,
     ["--accent-foreground" as string]: theme.accentForeground,
+    ["--accent-rgb" as string]: `${ar}, ${ag}, ${ab}`,
+    ["--accent-2-rgb" as string]: `${br}, ${bg}, ${bb}`,
     ["--shadow-glow" as string]: `0 0 0 1px rgba(${ar}, ${ag}, ${ab}, 0.18), 0 8px 30px -8px rgba(${br}, ${bg}, ${bb}, 0.35)`,
     ...(theme.background ? { ["--background" as string]: theme.background } : {}),
     ...(theme.foreground ? { ["--foreground" as string]: theme.foreground } : {}),

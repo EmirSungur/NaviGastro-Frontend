@@ -1,6 +1,4 @@
-// Backend (Spring Boot) DTO şekilleri — Java record'ların camelCase JSON karşılığı.
-// Bunlar sadece services/ katmanı içinde kullanılır; component'ler hâlâ
-// src/lib/types.ts'teki snake_case tipleri görür (mapper'lar bkz. ./mappers.ts).
+// Backend DTO şekilleri (camelCase); component'ler bunları görmez, mapper'lar src/lib/types.ts'e çevirir.
 
 export interface BackendLocalizedText {
   tr: string;
@@ -40,6 +38,7 @@ export interface SettingsAdminDto {
   nameFont: string;
   applyFontEverywhere: boolean;
   categoryCards: boolean;
+  cardGlow: boolean;
   googleReviewUrl: string | null;
   instagramUrl: string | null;
   tiktokUrl: string | null;
@@ -89,6 +88,7 @@ export interface ProductDto {
   price: number;
   discountPrice: number | null;
   imageUrl: string | null;
+  galleryUrls: string[];
   allergenIds: string[];
   tagIds: string[];
   isActive: boolean;

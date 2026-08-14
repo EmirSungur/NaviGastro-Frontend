@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X, UtensilsCrossed } from "lucide-react";
 import type { Allergen, Lang, Product, Tag } from "@/lib/types";
@@ -13,6 +13,7 @@ import {
 } from "@/lib/types";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { discountPercent } from "@/lib/currency";
+import { useGlowDelay } from "@/lib/useGlowDelay";
 
 const LOCALE_MAP: Record<Lang, string> = { tr: "tr-TR", en: "en-US", ru: "ru-RU", de: "de-DE" };
 const INGREDIENTS_LABEL: Record<Lang, string> = {
@@ -46,6 +47,7 @@ export default function ProductDetailModal({
   currency,
   allergens,
   tags,
+  cardGlow,
   onClose,
 }: {
   product: Product;
@@ -53,10 +55,28 @@ export default function ProductDetailModal({
   currency: string;
   allergens: Allergen[];
   tags: Tag[];
+  cardGlow?: boolean;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const galleryRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
+  const glowDelay = useGlowDelay();
+
+  const images = [product.image_url, ...product.gallery_urls].filter((url): url is string => !!url);
+  const [activeImage, setActiveImage] = useState(0);
+
+  function scrollToImage(index: number) {
+    const el = galleryRef.current;
+    if (!el) return;
+    el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
+  }
+
+  function handleGalleryScroll() {
+    const el = galleryRef.current;
+    if (!el || el.clientWidth === 0) return;
+    setActiveImage(Math.round(el.scrollLeft / el.clientWidth));
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,17 +135,50 @@ export default function ProductDetailModal({
         role="dialog"
         aria-modal="true"
         aria-label={name}
-        className="animate-float-in flex max-h-[80dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[0_20px_50px_-16px_rgba(0,0,0,0.5)] outline-none [@media(max-height:500px)_and_(orientation:landscape)]:h-[92dvh] [@media(max-height:500px)_and_(orientation:landscape)]:max-h-[92dvh] [@media(max-height:500px)_and_(orientation:landscape)]:max-w-2xl [@media(max-height:500px)_and_(orientation:landscape)]:flex-row"
+        className={`animate-float-in flex max-h-[80dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[0_20px_50px_-16px_rgba(0,0,0,0.5)] outline-none [@media(max-height:500px)_and_(orientation:landscape)]:h-[92dvh] [@media(max-height:500px)_and_(orientation:landscape)]:max-h-[92dvh] [@media(max-height:500px)_and_(orientation:landscape)]:max-w-2xl [@media(max-height:500px)_and_(orientation:landscape)]:flex-row ${
+          cardGlow ? "animate-border-glow" : ""
+        }`}
+        style={cardGlow ? { animationDelay: `0ms, ${glowDelay ?? "0ms"}` } : undefined}
       >
         <div className="relative h-64 w-full shrink-0 bg-muted [@media(max-height:500px)_and_(orientation:landscape)]:h-full [@media(max-height:500px)_and_(orientation:landscape)]:w-[42%]">
-          {product.image_url ? (
-            <Image src={product.image_url} alt={name} fill sizes="(max-width: 640px) 100vw, 512px" className="object-cover" />
+          {images.length > 0 ? (
+            <div
+              ref={galleryRef}
+              onScroll={handleGalleryScroll}
+              className="scrollbar-none flex h-full w-full snap-x snap-mandatory overflow-x-auto"
+            >
+              {images.map((url, i) => (
+                <div key={url} className="relative h-full w-full shrink-0 snap-center">
+                  <Image
+                    src={url}
+                    alt={i === 0 ? name : ""}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 512px"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
               <UtensilsCrossed size={40} />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+          {images.length > 1 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+              {images.map((url, i) => (
+                <button
+                  key={url}
+                  onClick={() => scrollToImage(i)}
+                  aria-label={`${i + 1}`}
+                  className={`pointer-events-auto h-1.5 rounded-full transition-all ${
+                    i === activeImage ? "w-4 bg-white" : "w-1.5 bg-white/50"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
           {hasDiscount && (
             <span className="animate-discount-pulse absolute left-3 top-3 rounded-full bg-gradient-to-br from-red-500 to-rose-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
               -%{discountPercent(product.price, product.discount_price!)}

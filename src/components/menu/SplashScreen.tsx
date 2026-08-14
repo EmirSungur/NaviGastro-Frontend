@@ -11,10 +11,12 @@ export default function SplashScreen({
   name,
   logoUrl,
   durationMs = 800,
+  nameFontClassName = "",
 }: {
   name: string;
   logoUrl: string | null;
   durationMs?: number;
+  nameFontClassName?: string;
 }) {
   const [fading, setFading] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -44,29 +46,35 @@ export default function SplashScreen({
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
+      <span className="animate-splash-ambient pointer-events-none absolute inset-0 accent-gradient opacity-[0.08] blur-3xl" />
+
       <div className="relative flex items-center justify-center">
-        <span className="animate-splash-glow absolute size-32 rounded-3xl accent-gradient blur-2xl" />
+        <span className="animate-splash-glow absolute size-44 rounded-full accent-gradient blur-3xl" />
         <div className="animate-splash-pop relative">
           {logoUrl ? (
             <Image
               src={logoUrl}
               alt={name}
-              width={96}
-              height={96}
-              className="size-24 rounded-3xl object-cover shadow-[var(--shadow-glow)]"
+              width={144}
+              height={144}
+              className="size-36 rounded-[2rem] object-cover shadow-[var(--shadow-glow)]"
             />
           ) : (
-            <div className="flex size-24 items-center justify-center rounded-3xl accent-gradient text-accent-foreground shadow-[var(--shadow-glow)]">
-              <UtensilsCrossed size={40} />
+            <div className="flex size-36 items-center justify-center rounded-[2rem] accent-gradient text-accent-foreground shadow-[var(--shadow-glow)]">
+              <UtensilsCrossed size={56} />
             </div>
           )}
         </div>
       </div>
-      <h1 className="animate-splash-title text-xl font-bold tracking-tight">{name}</h1>
-      <div className="animate-splash-fade-in flex gap-1.5">
-        <span className="animate-splash-dot size-1.5 rounded-full bg-accent [animation-delay:-0.3s]" />
-        <span className="animate-splash-dot size-1.5 rounded-full bg-accent [animation-delay:-0.15s]" />
-        <span className="animate-splash-dot size-1.5 rounded-full bg-accent" />
+      <h1
+        className={`animate-splash-title accent-gradient-text px-6 text-center text-4xl font-bold tracking-tight ${nameFontClassName}`}
+      >
+        {name}
+      </h1>
+      <div className="animate-splash-fade-in flex gap-2">
+        <span className="animate-splash-dot size-2 rounded-full bg-accent [animation-delay:-0.3s]" />
+        <span className="animate-splash-dot size-2 rounded-full bg-accent [animation-delay:-0.15s]" />
+        <span className="animate-splash-dot size-2 rounded-full bg-accent" />
       </div>
     </div>
   );

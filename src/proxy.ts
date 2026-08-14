@@ -2,11 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const TOKEN_COOKIE = "navigastro_token";
 
-/**
- * JWT'nin süresi dolmuş mu diye bakmak için payload'ı imza doğrulamadan çözer —
- * bu sadece bir UX kısayolu (gereksiz yere login'e düşmemek/düşürmek). Gerçek
- * yetkilendirme her istekte backend'de (Spring Security JWT filtresi) yapılır.
- */
+/** Sadece UX kısayolu (gereksiz login'e düşürmemek); gerçek yetkilendirme her istekte backend'de yapılır. */
 function isTokenExpired(token: string): boolean {
   try {
     const payloadB64 = token.split(".")[1];

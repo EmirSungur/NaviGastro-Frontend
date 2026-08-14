@@ -113,8 +113,7 @@ export default function CategoriesClient({
     } else if (context) {
       setEditImageUrl(url);
     }
-    // Eski görsel burada silinmiyor — kayıt başarılı olduktan sonra
-    // (handleAdd/saveEdit) siliniyor, form iptal edilirse dosya korunur.
+    // Eski görsel burada silinmiyor — kayıt başarılı olunca handleAdd/saveEdit siler.
   }
 
   async function handleAdd() {
@@ -189,8 +188,7 @@ export default function CategoriesClient({
     if (locked) return;
     setError(null);
     try {
-      // name/image_url her PUT'ta koşulsuz yazıldığı için (bkz. backend CategoryService.apply),
-      // sadece is_active değişse de mevcut değerleri birlikte göndermek gerekiyor.
+      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece is_active değişse de mevcut değerler gönderilmeli.
       await categoryService.update(restaurant.slug, cat.id, {
         name: cat.name,
         image_url: cat.image_url,

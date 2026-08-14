@@ -8,9 +8,7 @@ import type {
   TagDto,
 } from "./backendTypes";
 
-// Backend'in camelCase DTO'larını, component'lerin beklediği src/lib/types.ts
-// (snake_case, Postgres/Supabase döneminden kalma) şekline çevirir. Bu sayede
-// component'lerin hiçbiri değişmeden çalışmaya devam eder.
+// Backend'in camelCase DTO'larını component'lerin beklediği snake_case src/lib/types.ts şekline çevirir.
 
 function mapSettingsCommon(dto: SettingsPublicDto) {
   return {
@@ -30,6 +28,7 @@ function mapSettingsCommon(dto: SettingsPublicDto) {
     name_font: dto.nameFont,
     apply_font_everywhere: dto.applyFontEverywhere,
     category_cards: dto.categoryCards,
+    card_glow: dto.cardGlow,
     google_review_url: dto.googleReviewUrl,
     instagram_url: dto.instagramUrl,
     tiktok_url: dto.tiktokUrl,
@@ -105,6 +104,7 @@ export function mapProduct(dto: ProductDto): Product {
     price: dto.price,
     discount_price: dto.discountPrice,
     image_url: dto.imageUrl,
+    gallery_urls: dto.galleryUrls ?? [],
     tag_ids: dto.tagIds,
     allergen_ids: dto.allergenIds,
     is_active: dto.isActive,

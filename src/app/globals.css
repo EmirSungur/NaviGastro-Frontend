@@ -89,8 +89,14 @@ body {
   top: 48%;
   height: 1.5px;
   background: var(--muted-foreground);
-  transform: rotate(-14deg);
   border-radius: 1px;
+  transform: rotate(-14deg);
+  animation: price-strike 0.45s 0.15s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes price-strike {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0% 0 0); }
 }
 
 @keyframes discount-pulse {
@@ -99,6 +105,20 @@ body {
 }
 .animate-discount-pulse {
   animation: discount-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes border-glow-pulse {
+  0%, 100% {
+    border-color: rgba(var(--accent-rgb), 0.18);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.12), 0 8px 24px -10px rgba(var(--accent-2-rgb), 0.2);
+  }
+  50% {
+    border-color: rgba(var(--accent-rgb), 0.6);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.4), 0 8px 30px -8px rgba(var(--accent-2-rgb), 0.5);
+  }
+}
+.animate-border-glow {
+  animation: border-glow-pulse 2.6s ease-in-out infinite;
 }
 
 @keyframes name-reveal {
@@ -145,6 +165,14 @@ body {
 }
 .animate-float-in {
   animation: float-in 0.45s ease both;
+}
+/* animate-float-in ile animate-border-glow aynı elementte birlikte kullanıldığında
+   ikisi de "animation" kısayolunu set ettiği için biri diğerini komple eziyor —
+   bu yüzden ikisini tek bir bileşik kural altında birleştiriyoruz. */
+.animate-float-in.animate-border-glow {
+  animation:
+    float-in 0.45s ease both,
+    border-glow-pulse 2.6s ease-in-out infinite;
 }
 
 @keyframes fade-in {
@@ -239,6 +267,14 @@ button:active {
   transform: translateX(1.25rem);
 }
 
+@keyframes splash-ambient-pulse {
+  0%, 100% { opacity: 0.05; }
+  50% { opacity: 0.14; }
+}
+.animate-splash-ambient {
+  animation: splash-ambient-pulse 3.4s ease-in-out infinite;
+}
+
 @keyframes splash-pop {
   0% { opacity: 0; transform: scale(0.6); }
   60% { opacity: 1; transform: scale(1.06); }
@@ -304,6 +340,15 @@ button:active {
 }
 .tech-flicker {
   animation: tech-flicker 6s ease-in-out infinite;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 .skeleton-shimmer {

@@ -1,7 +1,4 @@
-// NEXT_PUBLIC_API_URL tarayıcıdan erişilebilir olmalı (build-time'da inline edilir).
-// Sunucu tarafında (Server Component/SSR) çalışırken bu adres konteynerin kendisine
-// değil, backend'e ulaşmalı — bu yüzden yalnızca sunucuda okunan API_INTERNAL_URL
-// (Docker ağındaki backend servis adı gibi) varsa onu tercih ediyoruz.
+// SSR sunucu tarafı Docker ağındaki backend'e (API_INTERNAL_URL) ulaşmalı, NEXT_PUBLIC_API_URL kendi konteynerine bakar.
 const API_URL =
   (typeof window === "undefined" ? process.env.API_INTERNAL_URL : undefined) ??
   process.env.NEXT_PUBLIC_API_URL ??
@@ -18,10 +15,7 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Token cookie (document.cookie) üzerinden saklanır — sadece tarayıcıda çalışır.
- * Server Component'ler token'ı next/headers cookies() ile okur (bkz. apiServer.ts).
- */
+/** Token cookie üzerinden saklanır, sadece tarayıcıda çalışır — Server Component'ler apiServer.ts'i kullanır. */
 export function getStoredToken(): string | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(new RegExp(`(?:^|; )${TOKEN_COOKIE}=([^;]*)`));

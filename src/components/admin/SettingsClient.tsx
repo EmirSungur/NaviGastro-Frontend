@@ -66,6 +66,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const activeNameFont = getNameFont(nameFont);
   const [applyFontEverywhere, setApplyFontEverywhere] = useState(settings?.apply_font_everywhere ?? false);
   const [categoryCards, setCategoryCards] = useState(settings?.category_cards ?? false);
+  const [cardGlow, setCardGlow] = useState(settings?.card_glow ?? true);
   const [googleReviewUrl, setGoogleReviewUrl] = useState(settings?.google_review_url ?? "");
   const [instagramUrl, setInstagramUrl] = useState(settings?.instagram_url ?? "");
   const [tiktokUrl, setTiktokUrl] = useState(settings?.tiktok_url ?? "");
@@ -279,6 +280,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       name_font: nameFont,
       apply_font_everywhere: applyFontEverywhere,
       category_cards: categoryCards,
+      card_glow: cardGlow,
       google_review_url: googleReviewUrl.trim() || null,
       instagram_url: instagramUrl.trim() || null,
       tiktok_url: tiktokUrl.trim() || null,
@@ -352,10 +354,10 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                 width={64}
                 height={64}
                 draggable={false}
-                className="size-16 shrink-0 rounded-full border border-border object-cover"
+                className="size-16 shrink-0 rounded-3xl border border-border object-cover"
               />
             ) : (
-              <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <div className="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-muted text-muted-foreground">
                 <UtensilsCrossed size={24} />
               </div>
             )}
@@ -821,6 +823,21 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           </button>
         </div>
 
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+          <div>
+            <p className="text-sm font-medium">{t("settings_card_glow")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings_card_glow_hint")}</p>
+          </div>
+          <button
+            onClick={() => setCardGlow((v) => !v)}
+            role="switch"
+            aria-checked={cardGlow}
+            className={`switch-track shrink-0 ${cardGlow ? "switch-track-on" : ""}`}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
+
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button
@@ -837,6 +854,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         <ImageCropModal
           source={cropFile ?? recropUrl!}
           aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 2.5 : 9 / 16}
+          roundedClassName={cropTarget === "logo" ? "rounded-3xl" : cropTarget === "cover" ? "rounded-3xl" : "rounded-xl"}
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);

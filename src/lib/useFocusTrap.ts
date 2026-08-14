@@ -3,11 +3,7 @@ import { useEffect, type RefObject } from "react";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/**
- * Traps Tab/Shift+Tab focus within the given container while it is mounted,
- * focuses the first focusable element on mount, and restores focus to the
- * previously focused element on unmount.
- */
+/** Traps Tab focus in the container, autofocuses the first element on mount, restores focus on unmount. */
 export function useFocusTrap(containerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const container = containerRef.current;

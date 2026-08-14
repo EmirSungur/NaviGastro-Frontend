@@ -2,7 +2,7 @@ import { apiFetch } from "./apiClient";
 
 export type UploadContext = "products" | "categories" | "logo" | "cover" | "bg";
 
-/** Kırpılmış görseli backend'e yükler, herkese açık URL döner (eski Supabase Storage upload'ının karşılığı). */
+/** Kırpılmış görseli backend'e yükler, herkese açık URL döner. */
 export async function upload(slug: string, context: UploadContext, blob: Blob): Promise<string> {
   const formData = new FormData();
   formData.append("file", blob, "image.jpg");
@@ -13,7 +13,7 @@ export async function upload(slug: string, context: UploadContext, blob: Blob): 
   return result.url;
 }
 
-/** Eski görseli sessizce siler — orijinal deleteMenuImage gibi "best effort", çağıran await etmek zorunda değil. */
+/** Eski görseli "best effort" siler — çağıran await etmek zorunda değil. */
 export function remove(slug: string, url: string | null | undefined): void {
   if (!url) return;
   apiFetch<void>(`/admin/${slug}/uploads`, {
