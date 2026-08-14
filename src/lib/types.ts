@@ -64,6 +64,7 @@ export interface Category {
   image_url: string | null;
   sort_order: number;
   is_active: boolean;
+  is_wide: boolean;
   created_at: string;
 }
 

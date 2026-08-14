@@ -49,12 +49,14 @@ export default function CategoriesClient({
   const [newRu, setNewRu] = useState("");
   const [newDe, setNewDe] = useState("");
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [newWide, setNewWide] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTr, setEditTr] = useState("");
   const [editEn, setEditEn] = useState("");
   const [editRu, setEditRu] = useState("");
   const [editDe, setEditDe] = useState("");
   const [editImageUrl, setEditImageUrl] = useState("");
+  const [editWide, setEditWide] = useState(false);
   const [editOriginalImageUrl, setEditOriginalImageUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -132,6 +134,7 @@ export default function CategoriesClient({
         },
         image_url: newImageUrl || null,
         sort_order: maxSort + 1,
+        is_wide: newWide,
       });
     } catch (err) {
       setBusy(false);
@@ -144,6 +147,7 @@ export default function CategoriesClient({
     setNewRu("");
     setNewDe("");
     setNewImageUrl("");
+    setNewWide(false);
     setAdding(false);
     refresh();
   }
@@ -156,6 +160,7 @@ export default function CategoriesClient({
     setEditDe(cat.name.de ?? "");
     setEditImageUrl(cat.image_url ?? "");
     setEditOriginalImageUrl(cat.image_url ?? "");
+    setEditWide(cat.is_wide);
   }
 
   async function saveEdit(id: string) {
@@ -171,6 +176,7 @@ export default function CategoriesClient({
           de: editDe.trim() || null,
         },
         image_url: editImageUrl || null,
+        is_wide: editWide,
       });
     } catch (err) {
       setBusy(false);
@@ -194,6 +200,7 @@ export default function CategoriesClient({
         name: cat.name,
         image_url: cat.image_url,
         is_active: !cat.is_active,
+        is_wide: cat.is_wide,
       });
     } catch (err) {
       setError(t("error_update_failed") + ": " + (err instanceof Error ? err.message : String(err)));
@@ -402,6 +409,21 @@ export default function CategoriesClient({
               className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
             />
           </div>
+          <label className="flex items-center gap-2.5 text-sm">
+            <button
+              type="button"
+              onClick={() => setNewWide((v) => !v)}
+              role="switch"
+              aria-checked={newWide}
+              className={`switch-track shrink-0 ${newWide ? "switch-track-on" : ""}`}
+            >
+              <span className="switch-knob" />
+            </button>
+            <span>
+              {t("categories_wide")}
+              <span className="block text-xs font-normal text-muted-foreground">{t("categories_wide_hint")}</span>
+            </span>
+          </label>
           <div className="flex gap-2">
             <button
               disabled={busy || !newTr.trim()}
@@ -506,6 +528,18 @@ export default function CategoriesClient({
                       placeholder="DE"
                       className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
                     />
+                    <label className="col-span-1 flex items-center gap-2 text-xs sm:col-span-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditWide((v) => !v)}
+                        role="switch"
+                        aria-checked={editWide}
+                        className={`switch-track shrink-0 ${editWide ? "switch-track-on" : ""}`}
+                      >
+                        <span className="switch-knob" />
+                      </button>
+                      {t("categories_wide")}
+                    </label>
                     <div className="col-span-1 flex gap-1 sm:col-span-2">
                       <button onClick={() => saveEdit(cat.id)} className="rounded-lg accent-gradient p-1.5 text-accent-foreground">
                         <Check size={16} />

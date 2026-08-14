@@ -45,3 +45,10 @@ export async function update(slug: string, id: string, payload: TagWritePayload)
 export async function remove(slug: string, id: string): Promise<void> {
   await apiFetch<void>(`/admin/${slug}/tags/${id}`, { method: "DELETE" });
 }
+
+export async function reorder(slug: string, orderedIds: string[]): Promise<void> {
+  await apiFetch<void>(`/admin/${slug}/tags/reorder`, {
+    method: "POST",
+    body: JSON.stringify({ orderedIds }),
+  });
+}

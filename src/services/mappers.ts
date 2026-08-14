@@ -68,6 +68,7 @@ export function mapCategory(dto: CategoryDto): Category {
     image_url: dto.imageUrl,
     sort_order: dto.sortOrder,
     is_active: dto.isActive,
+    is_wide: dto.isWide,
     created_at: dto.createdAt,
   };
 }

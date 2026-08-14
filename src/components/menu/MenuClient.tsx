@@ -84,6 +84,7 @@ const UNCATEGORIZED_CATEGORY: Category = {
   image_url: null,
   sort_order: Number.MAX_SAFE_INTEGER,
   is_active: true,
+  is_wide: false,
   created_at: "",
 };
 
@@ -440,8 +441,8 @@ export default function MenuClient({
                     : `${idx * 40}ms`,
                 }}
                 className={`animate-float-in group relative flex min-h-36 flex-col items-start justify-end gap-2 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-[var(--shadow-glow)] active:scale-95 ${
-                  settings?.card_glow ? "animate-border-glow" : ""
-                }`}
+                  cat.is_wide ? "col-span-2" : ""
+                } ${settings?.card_glow ? "animate-border-glow" : ""}`}
               >
                 {cat.image_url && (
                   <div className="absolute inset-0 overflow-hidden">

@@ -85,6 +85,7 @@ export interface CategoryDto {
   imageUrl: string | null;
   sortOrder: number;
   isActive: boolean;
+  isWide: boolean;
   createdAt: string;
 }
 

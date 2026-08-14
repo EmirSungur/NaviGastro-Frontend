@@ -78,6 +78,8 @@ export const ADMIN_DICT = {
     error_image_too_large: "Görsel 5 MB sınırını aşıyor. Lütfen daha küçük bir görsel seçin.",
 
     categories_reorder_hint: "Sıralamayı değiştirmek için kategorileri sürükleyip bırakın.",
+    categories_wide: "Menüde 2 kart genişliğinde göster",
+    categories_wide_hint: "Kampanya gibi öne çıkarmak istediğiniz kategoriler için — kart menüde iki katı yer kaplar.",
     categories_empty_cta: 'Henüz kategori eklenmedi. Başlamak için "Yeni Kategori" butonuna tıklayın.',
     categories_delete_confirm: "kategorisini silmek istediğinize emin misiniz? Bu kategorideki ürünler kategorisiz kalacak.",
     unlock_to_reorder: "Sıralamayı değiştirmek için kilidi açın",
@@ -258,6 +260,8 @@ export const ADMIN_DICT = {
     error_image_too_large: "Image exceeds the 5 MB limit. Please choose a smaller image.",
 
     categories_reorder_hint: "Drag and drop categories to reorder them.",
+    categories_wide: "Show as 2 cards wide in the menu",
+    categories_wide_hint: "For categories you want to feature, like promotions — the card takes up double the space.",
     categories_empty_cta: 'No categories added yet. Click "New Category" to get started.',
     categories_delete_confirm: "Are you sure you want to delete this category? Products in it will become uncategorized.",
     unlock_to_reorder: "Unlock to reorder",
@@ -438,6 +442,8 @@ export const ADMIN_DICT = {
     error_image_too_large: "Изображение превышает лимит в 5 МБ. Выберите файл поменьше.",
 
     categories_reorder_hint: "Перетаскивайте категории, чтобы изменить порядок.",
+    categories_wide: "Показывать в 2 карточки шириной",
+    categories_wide_hint: "Для категорий, которые хотите выделить, например акций — карточка занимает вдвое больше места.",
     categories_empty_cta: 'Категории ещё не добавлены. Нажмите «Новая категория», чтобы начать.',
     categories_delete_confirm: "Вы уверены, что хотите удалить эту категорию? Товары в ней останутся без категории.",
     unlock_to_reorder: "Разблокируйте для изменения порядка",
@@ -618,6 +624,8 @@ export const ADMIN_DICT = {
     error_image_too_large: "Das Bild überschreitet das 5-MB-Limit. Bitte wählen Sie ein kleineres Bild.",
 
     categories_reorder_hint: "Ziehen Sie Kategorien, um die Reihenfolge zu ändern.",
+    categories_wide: "Im Menü 2 Karten breit anzeigen",
+    categories_wide_hint: "Für Kategorien, die Sie hervorheben möchten, z. B. Aktionen — die Karte nimmt doppelt so viel Platz ein.",
     categories_empty_cta: 'Noch keine Kategorien hinzugefügt. Klicken Sie auf „Neue Kategorie“, um zu beginnen.',
     categories_delete_confirm:
       "Möchten Sie diese Kategorie wirklich löschen? Produkte darin werden unkategorisiert.",

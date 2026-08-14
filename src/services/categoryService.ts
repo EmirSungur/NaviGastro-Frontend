@@ -8,6 +8,7 @@ export interface CategoryWritePayload {
   image_url?: string | null;
   sort_order?: number;
   is_active?: boolean;
+  is_wide?: boolean;
 }
 
 export function toRequestBody(payload: CategoryWritePayload) {
@@ -16,6 +17,7 @@ export function toRequestBody(payload: CategoryWritePayload) {
     imageUrl: payload.image_url,
     sortOrder: payload.sort_order,
     isActive: payload.is_active,
+    isWide: payload.is_wide,
   };
 }
 
