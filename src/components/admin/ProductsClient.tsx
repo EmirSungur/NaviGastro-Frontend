@@ -106,6 +106,7 @@ export default function ProductsClient({
       return;
     }
     uploadService.remove(restaurant.slug, p.image_url);
+    p.gallery_urls.forEach((url) => uploadService.remove(restaurant.slug, url));
     refresh();
   }
 

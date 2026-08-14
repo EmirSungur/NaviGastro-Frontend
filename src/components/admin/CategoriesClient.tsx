@@ -281,6 +281,10 @@ export default function CategoriesClient({
         setOverIndex(hit.index);
         setDropPosition(hit.position);
       }
+      // Ekran kenarına yaklaşınca otomatik kaydır, uzun listelerde alt/üst satırlara erişilebilsin.
+      const EDGE = 80;
+      if (e.clientY < EDGE) window.scrollBy(0, -14);
+      else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 14);
     }
 
     function onUp(e: PointerEvent) {
@@ -381,6 +385,21 @@ export default function CategoriesClient({
                 )}
               </div>
             </div>
+            <label className="mt-3 flex items-center gap-2.5 text-sm">
+              <button
+                type="button"
+                onClick={() => setNewWide((v) => !v)}
+                role="switch"
+                aria-checked={newWide}
+                className={`switch-track shrink-0 ${newWide ? "switch-track-on" : ""}`}
+              >
+                <span className="switch-knob" />
+              </button>
+              <span>
+                {t("categories_wide")}
+                <span className="block text-xs font-normal text-muted-foreground">{t("categories_wide_hint")}</span>
+              </span>
+            </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <input
@@ -409,21 +428,6 @@ export default function CategoriesClient({
               className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
             />
           </div>
-          <label className="flex items-center gap-2.5 text-sm">
-            <button
-              type="button"
-              onClick={() => setNewWide((v) => !v)}
-              role="switch"
-              aria-checked={newWide}
-              className={`switch-track shrink-0 ${newWide ? "switch-track-on" : ""}`}
-            >
-              <span className="switch-knob" />
-            </button>
-            <span>
-              {t("categories_wide")}
-              <span className="block text-xs font-normal text-muted-foreground">{t("categories_wide_hint")}</span>
-            </span>
-          </label>
           <div className="flex gap-2">
             <button
               disabled={busy || !newTr.trim()}
@@ -433,7 +437,11 @@ export default function CategoriesClient({
               {t("common_save")}
             </button>
             <button
-              onClick={() => setAdding(false)}
+              onClick={() => {
+                if (newImageUrl) uploadService.remove(restaurant.slug, newImageUrl);
+                setNewImageUrl("");
+                setAdding(false);
+              }}
               className="rounded-lg border border-border px-4 py-2 text-sm font-medium"
             >
               {t("common_cancel")}
@@ -502,6 +510,18 @@ export default function CategoriesClient({
                       )}
                     </div>
                   </div>
+                  <label className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setEditWide((v) => !v)}
+                      role="switch"
+                      aria-checked={editWide}
+                      className={`switch-track shrink-0 ${editWide ? "switch-track-on" : ""}`}
+                    >
+                      <span className="switch-knob" />
+                    </button>
+                    {t("categories_wide")}
+                  </label>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
                       autoFocus
@@ -528,23 +548,19 @@ export default function CategoriesClient({
                       placeholder="DE"
                       className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
                     />
-                    <label className="col-span-1 flex items-center gap-2 text-xs sm:col-span-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditWide((v) => !v)}
-                        role="switch"
-                        aria-checked={editWide}
-                        className={`switch-track shrink-0 ${editWide ? "switch-track-on" : ""}`}
-                      >
-                        <span className="switch-knob" />
-                      </button>
-                      {t("categories_wide")}
-                    </label>
                     <div className="col-span-1 flex gap-1 sm:col-span-2">
                       <button onClick={() => saveEdit(cat.id)} className="rounded-lg accent-gradient p-1.5 text-accent-foreground">
                         <Check size={16} />
                       </button>
-                      <button onClick={() => setEditingId(null)} className="rounded-lg border border-border p-1.5">
+                      <button
+                        onClick={() => {
+                          if (editImageUrl && editImageUrl !== editOriginalImageUrl) {
+                            uploadService.remove(restaurant.slug, editImageUrl);
+                          }
+                          setEditingId(null);
+                        }}
+                        className="rounded-lg border border-border p-1.5"
+                      >
                         <X size={16} />
                       </button>
                     </div>
@@ -603,7 +619,9 @@ export default function CategoriesClient({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          aspect={1}
+          // Menüdeki kategori kartı kare değil, yaklaşık 4:3 — kırpma buna göre.
+          aspect={4 / 3}
+          roundedClassName="rounded-2xl"
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);
@@ -613,7 +631,9 @@ export default function CategoriesClient({
         />
       )}
 
-      {viewingImage && <ImageViewerModal src={viewingImage} onClose={() => setViewingImage(null)} />}
+      {viewingImage && (
+        <ImageViewerModal src={viewingImage} onClose={() => setViewingImage(null)} closeLabel={t("common_close")} />
+      )}
 
       {dragIndex !== null && ghostPos && categories[dragIndex] && (
         <div

@@ -10,10 +10,12 @@ export default function ImageViewerModal({
   src,
   onClose,
   glow = false,
+  closeLabel = "Close",
 }: {
   src: string;
   onClose: () => void;
   glow?: boolean;
+  closeLabel?: string;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
@@ -48,7 +50,7 @@ export default function ImageViewerModal({
       >
         <button
           onClick={onClose}
-          aria-label="Kapat"
+          aria-label={closeLabel}
           className="flex size-9 items-center justify-center self-end rounded-full border border-white/30 bg-black/40 text-white backdrop-blur"
         >
           <X size={18} />

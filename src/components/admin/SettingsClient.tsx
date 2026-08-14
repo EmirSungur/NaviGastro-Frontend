@@ -856,7 +856,8 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       {(cropFile || recropUrl) && cropTarget && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 2.5 : 9 / 16}
+          // Banner çoğunlukla mobilde görülüyor, oran mobil görünüme yakın olsun diye 2.5'ten 2'ye düşürüldü.
+          aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 2 : 9 / 16}
           roundedClassName={cropTarget === "logo" ? "rounded-3xl" : cropTarget === "cover" ? "rounded-3xl" : "rounded-xl"}
           onCancel={() => {
             setCropFile(null);
@@ -872,11 +873,16 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         <ImageViewerModal
           src={viewingImage === "logo" ? logoUrl : bgImageUrl}
           onClose={() => setViewingImage(null)}
+          closeLabel={t("common_close")}
         />
       )}
 
       {viewingCoverIndex !== null && (
-        <ImageViewerModal src={coverImages[viewingCoverIndex]} onClose={() => setViewingCoverIndex(null)} />
+        <ImageViewerModal
+          src={coverImages[viewingCoverIndex]}
+          onClose={() => setViewingCoverIndex(null)}
+          closeLabel={t("common_close")}
+        />
       )}
     </div>
   );

@@ -31,10 +31,14 @@ export default function HeroBanner({
   images,
   slideSeconds = 5,
   cardGlow = false,
+  enlargeLabel = "Enlarge image",
+  closeLabel = "Close",
 }: {
   images: string[];
   slideSeconds?: number;
   cardGlow?: boolean;
+  enlargeLabel?: string;
+  closeLabel?: string;
 }) {
   const intervalMs = Math.max(2, slideSeconds) * 1000;
   const [index, setIndex] = useState(0);
@@ -101,7 +105,7 @@ export default function HeroBanner({
         <button
           key={src + i}
           type="button"
-          aria-label="Görseli büyüt"
+          aria-label={enlargeLabel}
           aria-hidden={i !== index}
           tabIndex={i === index ? 0 : -1}
           onClick={() => handleSlideClick(src)}
@@ -126,7 +130,9 @@ export default function HeroBanner({
           ))}
         </div>
       )}
-      {viewingSrc && <ImageViewerModal src={viewingSrc} onClose={() => setViewingSrc(null)} glow={cardGlow} />}
+      {viewingSrc && (
+        <ImageViewerModal src={viewingSrc} onClose={() => setViewingSrc(null)} glow={cardGlow} closeLabel={closeLabel} />
+      )}
     </div>
   );
 }

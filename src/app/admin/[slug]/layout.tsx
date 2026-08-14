@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import AdminNav from "@/components/admin/AdminNav";
 import SuperAdminViewBanner from "@/components/admin/SuperAdminViewBanner";
+import AccessDeniedMessage from "@/components/admin/AccessDeniedMessage";
 import { getTheme, themeCssVars, surfaceTokensFromBackground } from "@/lib/themes";
 import { EditLockProvider } from "@/lib/edit-lock";
 import { RestaurantProvider } from "@/lib/restaurant-context";
@@ -27,14 +28,7 @@ export default async function AdminRestaurantLayout({
   });
 
   if (!restaurant) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background px-6 text-center">
-        <h1 className="text-xl font-bold">Bu restorana erişiminiz yok</h1>
-        <p className="max-w-xs text-sm text-muted-foreground">
-          Bu restoran bulunamadı veya hesabınız bu restoranın yöneticisi olarak tanımlanmamış.
-        </p>
-      </div>
-    );
+    return <AccessDeniedMessage />;
   }
 
   const settings = await settingsService.getForAdminServer(slug).catch((err) => {

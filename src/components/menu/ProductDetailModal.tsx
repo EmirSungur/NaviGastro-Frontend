@@ -34,6 +34,12 @@ const TAGS_LABEL: Record<Lang, string> = {
   ru: "Теги",
   de: "Etiketten",
 };
+const CLOSE_LABEL: Record<Lang, string> = {
+  tr: "Kapat",
+  en: "Close",
+  ru: "Закрыть",
+  de: "Schließen",
+};
 const NUTRITION_LABELS = {
   calories: { tr: "Kalori", en: "Calories", ru: "Калории", de: "Kalorien" },
   protein: { tr: "Protein", en: "Protein", ru: "Белки", de: "Eiweiß" },
@@ -186,7 +192,7 @@ export default function ProductDetailModal({
           )}
           <button
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={CLOSE_LABEL[lang]}
             className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full border border-accent/40 bg-black/40 text-white backdrop-blur"
           >
             <X size={18} />

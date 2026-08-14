@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, Lock, LockOpen, ShieldCheck } from "lucide-react";
 import { useEditLockBanner } from "@/lib/edit-lock";
+import { useAdminLang } from "@/lib/admin-i18n";
 
 /**
  * Süper admin başkasının restoranını görüntülerken panelin üstünde çıkar.
@@ -10,6 +11,7 @@ import { useEditLockBanner } from "@/lib/edit-lock";
  */
 export default function SuperAdminViewBanner({ restaurantName }: { restaurantName: string }) {
   const { superAdminView, editingEnabled, setEditingEnabled } = useEditLockBanner();
+  const { t } = useAdminLang();
 
   if (!superAdminView) return null;
 
@@ -29,12 +31,11 @@ export default function SuperAdminViewBanner({ restaurantName }: { restaurantNam
 
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">
-          Süper admin olarak <span className="text-accent">{restaurantName}</span> restoranını görüntülüyorsunuz
+          {t("superadmin_viewing_prefix")} <span className="text-accent">{restaurantName}</span>{" "}
+          {t("superadmin_viewing_suffix")}
         </p>
         <p className="text-xs text-muted-foreground">
-          {editingEnabled
-            ? "Düzenleme açık — yaptığınız değişiklikler müşterinin menüsüne doğrudan yansır."
-            : "Salt okunur moddasınız. Değişiklik yapmak için düzenlemeyi açın."}
+          {editingEnabled ? t("superadmin_editing_on_hint") : t("superadmin_editing_off_hint")}
         </p>
       </div>
 
@@ -44,17 +45,17 @@ export default function SuperAdminViewBanner({ restaurantName }: { restaurantNam
           className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
         >
           <ArrowLeft size={15} />
-          Panele dön
+          {t("superadmin_back_to_panel")}
         </Link>
         <button
           onClick={() => setEditingEnabled(!editingEnabled)}
           className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
             editingEnabled ? "border-red-500/50 text-red-500" : "border-accent/50 text-accent"
           }`}
-          title={editingEnabled ? "Salt okunur moda dön" : "Değişiklik yapmak için kilidi aç"}
+          title={editingEnabled ? t("superadmin_switch_to_readonly") : t("superadmin_unlock_to_edit")}
         >
           {editingEnabled ? <LockOpen size={15} /> : <Lock size={15} />}
-          {editingEnabled ? "Düzenleme açık" : "Salt okunur"}
+          {editingEnabled ? t("superadmin_editing_on") : t("superadmin_readonly")}
         </button>
       </div>
     </div>

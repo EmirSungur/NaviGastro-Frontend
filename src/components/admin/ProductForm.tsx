@@ -36,14 +36,6 @@ export default function ProductForm({
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const [nameTr, setNameTr] = useState(product?.name.tr ?? "");
   const [nameEn, setNameEn] = useState(product?.name.en ?? "");
   const [nameRu, setNameRu] = useState(product?.name.ru ?? "");
@@ -81,6 +73,23 @@ export default function ProductForm({
   const [error, setError] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [recropUrl, setRecropUrl] = useState<string | null>(null);
+
+  function handleClose() {
+    // Kaydetmeden vazgeçilirse, bu oturumda yüklenip henüz kaydedilmemiş
+    // (ürünün orijinal listesinde olmayan) görseller depoda yetim kalmasın diye silinir.
+    const originalImages = [product?.image_url, ...(product?.gallery_urls ?? [])].filter((u): u is string => !!u);
+    images.filter((url) => !originalImages.includes(url)).forEach((url) => uploadService.remove(restaurant.slug, url));
+    onClose();
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [images]);
 
   function toggleTag(id: string) {
     setTagIds((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
@@ -275,7 +284,7 @@ export default function ProductForm({
       >
         <div className="flex items-center justify-between border-b border-border p-4">
           <h2 className="text-lg font-bold">{product ? t("product_edit_title") : t("product_new_title")}</h2>
-          <button onClick={onClose} aria-label={t("common_cancel")} className="text-muted-foreground">
+          <button onClick={handleClose} aria-label={t("common_cancel")} className="text-muted-foreground">
             <X size={20} />
           </button>
         </div>
@@ -666,7 +675,7 @@ export default function ProductForm({
           >
             {saving ? t("common_saving") : t("common_save")}
           </button>
-          <button onClick={onClose} className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium">
+          <button onClick={handleClose} className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium">
             {t("common_cancel")}
           </button>
         </div>
@@ -675,7 +684,9 @@ export default function ProductForm({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          aspect={1}
+          // Liste görünümünde kare, ama ürün detayında yatay bir alanda gösteriliyor —
+          // ikisi arasında bir orta değer, tamamen kare kırpmaktan daha gerçekçi.
+          aspect={5 / 4}
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);
@@ -686,7 +697,7 @@ export default function ProductForm({
       )}
 
       {viewingIndex !== null && images[viewingIndex] && (
-        <ImageViewerModal src={images[viewingIndex]} onClose={() => setViewingIndex(null)} />
+        <ImageViewerModal src={images[viewingIndex]} onClose={() => setViewingIndex(null)} closeLabel={t("common_close")} />
       )}
     </div>
   );

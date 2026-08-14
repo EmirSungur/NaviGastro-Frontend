@@ -42,6 +42,10 @@ const T = {
     reviewCta: "Bizi Değerlendirin",
     directions: "Yol Tarifi Al",
     poweredBy: "NaviGastro ile hazırlandı",
+    menuFallbackName: "Menü",
+    closeLabel: "Kapat",
+    enlargeImage: "Görseli büyüt",
+    backToTop: "Başa dön",
   },
   en: {
     searchPlaceholder: "What are you craving?",
@@ -52,6 +56,10 @@ const T = {
     reviewCta: "Rate Us",
     directions: "Get Directions",
     poweredBy: "Made with NaviGastro",
+    menuFallbackName: "Menu",
+    closeLabel: "Close",
+    enlargeImage: "Enlarge image",
+    backToTop: "Back to top",
   },
   ru: {
     searchPlaceholder: "Что вам хочется?",
@@ -62,6 +70,10 @@ const T = {
     reviewCta: "Оцените нас",
     directions: "Проложить маршрут",
     poweredBy: "Создано с NaviGastro",
+    menuFallbackName: "Меню",
+    closeLabel: "Закрыть",
+    enlargeImage: "Увеличить изображение",
+    backToTop: "Наверх",
   },
   de: {
     searchPlaceholder: "Worauf haben Sie Lust?",
@@ -72,6 +84,10 @@ const T = {
     reviewCta: "Bewerten Sie uns",
     directions: "Route anzeigen",
     poweredBy: "Erstellt mit NaviGastro",
+    menuFallbackName: "Menü",
+    closeLabel: "Schließen",
+    enlargeImage: "Bild vergrößern",
+    backToTop: "Nach oben",
   },
 } as const;
 
@@ -268,6 +284,8 @@ export default function MenuClient({
             }
             slideSeconds={settings?.cover_slide_seconds}
             cardGlow={settings?.card_glow}
+            enlargeLabel={t.enlargeImage}
+            closeLabel={t.closeLabel}
           />
           {/* Faint bottom scrim, just enough for the slide dots to stay legible */}
           <div
@@ -294,7 +312,7 @@ export default function MenuClient({
         <h1
           className={`text-3xl tracking-tight accent-gradient-text ${nameFont.className} ${theme.tech ? "tech-flicker" : ""}`}
         >
-          {settings?.name ?? "Menü"}
+          {settings?.name ?? t.menuFallbackName}
         </h1>
       </div>
 
@@ -779,10 +797,10 @@ export default function MenuClient({
         />
       )}
 
-      <ScrollToTopButton />
+      <ScrollToTopButton label={t.backToTop} />
 
       <SplashScreen
-        name={settings?.name ?? "Menü"}
+        name={settings?.name ?? t.menuFallbackName}
         logoUrl={settings?.logo_url ?? null}
         durationMs={settings?.splash_duration_ms}
         nameFontClassName={nameFont.className}
