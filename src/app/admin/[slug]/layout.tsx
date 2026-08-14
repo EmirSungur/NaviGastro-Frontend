@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import AdminNav from "@/components/admin/AdminNav";
+import SuperAdminViewBanner from "@/components/admin/SuperAdminViewBanner";
 import { getTheme, themeCssVars, surfaceTokensFromBackground } from "@/lib/themes";
+import { EditLockProvider } from "@/lib/edit-lock";
 import { RestaurantProvider } from "@/lib/restaurant-context";
 import * as restaurantService from "@/services/restaurantService.server";
 import * as settingsService from "@/services/settingsService.server";
@@ -17,8 +19,12 @@ export default async function AdminRestaurantLayout({
 }) {
   const { slug } = await params;
 
-  const restaurants = await restaurantService.listMineServer().catch(() => []);
-  const restaurant = restaurants.find((r) => r.slug === slug) ?? null;
+  // Erişim kontrolü backend'de: kendi restoranı olabilir ya da süper admin olarak
+  // görüntülüyor olabilir. Yetki yoksa 403 gelir.
+  const restaurant = await restaurantService.getAccessServer(slug).catch((err) => {
+    if (err instanceof ApiError) return null;
+    throw err;
+  });
 
   if (!restaurant) {
     return (
@@ -53,12 +59,17 @@ export default async function AdminRestaurantLayout({
 
   return (
     <RestaurantProvider restaurant={restaurant}>
-      <div className="min-h-screen bg-background text-foreground" style={bgStyle}>
-        <AdminNav />
-        <main className="px-4 pb-24 pt-[68px] md:px-8 md:pb-8 md:pl-64 md:pt-8">
-          <div className="mx-auto max-w-4xl">{children}</div>
-        </main>
-      </div>
+      <EditLockProvider superAdminView={restaurant.superAdminView}>
+        <div className="min-h-screen bg-background text-foreground" style={bgStyle}>
+          <AdminNav />
+          <main className="px-4 pb-24 pt-[68px] md:px-8 md:pb-8 md:pl-64 md:pt-8">
+            <div className="mx-auto max-w-4xl">
+              <SuperAdminViewBanner restaurantName={restaurant.name} />
+              {children}
+            </div>
+          </main>
+        </div>
+      </EditLockProvider>
     </RestaurantProvider>
   );
 }

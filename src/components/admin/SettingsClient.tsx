@@ -16,6 +16,7 @@ import { useRestaurant } from "@/lib/restaurant-context";
 import { imageTooLarge } from "@/lib/upload-limits";
 import ColorWheelPicker from "./ColorWheelPicker";
 import { useAdminLang } from "@/lib/admin-i18n";
+import { useEditLock } from "@/lib/edit-lock";
 
 const DEFAULT_CUSTOM_COLOR = "#10b981";
 const DEFAULT_BG_COLOR = "#0a0e0f";
@@ -76,7 +77,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [contactPhone2, setContactPhone2] = useState(settings?.contact_phone_2 ?? "");
   const [contactAddress, setContactAddress] = useState(settings?.contact_address ?? "");
   const [locationUrl, setLocationUrl] = useState(settings?.location_url ?? "");
-  const [locked, setLocked] = useState(true);
+  const { locked, setLocked, showLockButton } = useEditLock();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -330,16 +331,18 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           <h1 className="text-2xl font-bold tracking-tight">{t("settings_title")}</h1>
           <p className="text-sm text-muted-foreground">{t("settings_subtitle")}</p>
         </div>
-        <button
-          onClick={() => setLocked((v) => !v)}
-          className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
-            locked ? "border-border" : "border-accent/50 text-accent"
-          }`}
-          title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
-        >
-          {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-          {locked ? t("common_locked") : t("common_unlocked")}
-        </button>
+        {showLockButton && (
+          <button
+            onClick={() => setLocked((v) => !v)}
+            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+              locked ? "border-border" : "border-accent/50 text-accent"
+            }`}
+            title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
+          >
+            {locked ? <Lock size={15} /> : <LockOpen size={15} />}
+            {locked ? t("common_locked") : t("common_unlocked")}
+          </button>
+        )}
       </div>
 
       <fieldset disabled={locked} className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6">

@@ -26,6 +26,7 @@ import { useRestaurant } from "@/lib/restaurant-context";
 import { imageTooLarge } from "@/lib/upload-limits";
 import { useAdminLang } from "@/lib/admin-i18n";
 import { localizedName } from "@/lib/types";
+import { useEditLock } from "@/lib/edit-lock";
 
 export default function CategoriesClient({
   initialCategories,
@@ -35,7 +36,7 @@ export default function CategoriesClient({
   const restaurant = useRestaurant();
   const { t, lang } = useAdminLang();
   const [categories, setCategories] = useState(initialCategories);
-  const [locked, setLocked] = useState(true);
+  const { locked, setLocked, showLockButton } = useEditLock();
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
@@ -307,16 +308,18 @@ export default function CategoriesClient({
           <p className="text-sm text-muted-foreground">{t("categories_subtitle")}</p>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={() => setLocked((v) => !v)}
-            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
-              locked ? "border-border" : "border-accent/50 text-accent"
-            }`}
-            title={locked ? t("unlock_to_reorder") : t("common_lock_title_unlocked")}
-          >
-            {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? t("common_locked") : t("common_unlocked")}
-          </button>
+          {showLockButton && (
+            <button
+              onClick={() => setLocked((v) => !v)}
+              className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+                locked ? "border-border" : "border-accent/50 text-accent"
+              }`}
+              title={locked ? t("unlock_to_reorder") : t("common_lock_title_unlocked")}
+            >
+              {locked ? <Lock size={15} /> : <LockOpen size={15} />}
+              {locked ? t("common_locked") : t("common_unlocked")}
+            </button>
+          )}
           <button
             onClick={() => !locked && setAdding((v) => !v)}
             disabled={locked}
