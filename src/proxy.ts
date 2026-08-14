@@ -21,8 +21,10 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(TOKEN_COOKIE)?.value ?? null;
   const isAuthenticated = !!token && !isTokenExpired(token);
 
-  const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
-  const isLoginRoute = request.nextUrl.pathname === "/admin/login";
+  const path = request.nextUrl.pathname;
+  // Süper admin paneli de aynı token ile korunur; rol kontrolü backend'de yapılır.
+  const isAdminRoute = path.startsWith("/admin") || path.startsWith("/superadmin");
+  const isLoginRoute = path === "/admin/login";
 
   if (isAdminRoute && !isLoginRoute && !isAuthenticated) {
     const url = request.nextUrl.clone();
@@ -42,5 +44,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/superadmin/:path*"],
 };

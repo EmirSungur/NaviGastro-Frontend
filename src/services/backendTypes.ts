@@ -7,16 +7,43 @@ export interface BackendLocalizedText {
   de?: string | null;
 }
 
+/** RESTAURANT_ADMIN kendi restoranının menüsünü yönetir; SUPER_ADMIN platformun kullanıcılarını yönetir. */
+export type UserRoleDto = "RESTAURANT_ADMIN" | "SUPER_ADMIN";
+
 export interface LoginResponseDto {
   token: string;
   userId: string;
   email: string;
+  role: UserRoleDto;
 }
 
 export interface RestaurantSummaryDto {
   id: string;
   slug: string;
   name: string;
+}
+
+export interface RestaurantAccessDto extends RestaurantSummaryDto {
+  /** Kullanıcı bu restoranın yöneticisi değil; süper admin olduğu için görüntülüyor. */
+  superAdminView: boolean;
+}
+
+export interface SuperAdminUserDto {
+  id: string;
+  email: string;
+  username: string | null;
+  role: UserRoleDto;
+  createdAt: string;
+  restaurants: RestaurantSummaryDto[];
+}
+
+export interface SuperAdminUserRequestDto {
+  email: string;
+  username: string | null;
+  /** Oluştururken zorunlu; düzenlerken boş bırakılırsa mevcut şifre korunur. */
+  password: string | null;
+  role: UserRoleDto;
+  restaurantIds: string[];
 }
 
 export interface SettingsAdminDto {

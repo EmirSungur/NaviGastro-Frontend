@@ -20,8 +20,9 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError(null);
 
+    let role;
     try {
-      await authService.login(identifier.trim(), password);
+      ({ role } = await authService.login(identifier.trim(), password));
     } catch {
       setLoading(false);
       setError(t("login_error"));
@@ -29,7 +30,8 @@ export default function AdminLoginPage() {
     }
 
     setLoading(false);
-    router.push("/admin");
+    // Süper adminin restoran paneliyle işi yok; doğrudan kendi paneline gider.
+    router.push(role === "SUPER_ADMIN" ? "/superadmin" : "/admin");
     router.refresh();
   }
 
