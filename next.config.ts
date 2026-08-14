@@ -21,6 +21,10 @@ const isLocalApi = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(apiOrigin
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Geliştirmede sol altta çıkan Next.js rozeti kapatıldı. (Zaten yalnızca
+  // `next dev` sırasında görünür, production build'e hiç dahil edilmez.)
+  // Derleme/çalışma zamanı hataları bu ayardan etkilenmez, gösterilmeye devam eder.
+  devIndicators: false,
   images: {
     remotePatterns: [new URL("/uploads/**", apiOrigin.origin)],
     // next/image optimizasyonu sunucu tarafında (SSR) görseli fetch eder. API
