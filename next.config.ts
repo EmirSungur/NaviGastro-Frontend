@@ -1,0 +1,45 @@
+import type { NextConfig } from "next";
+
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
+// Yüklenen görseller artık Supabase Storage yerine backend'in /uploads/** statik
+// dosya sunucusundan geliyor — next/image için izinli origin, API URL'inden türetilir.
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
+const apiOrigin = new URL(apiUrl);
+
+// Next 16, görsel optimizasyonunda özel/yerel IP'lere giden istekleri SSRF
+// koruması olarak engelliyor. Geliştirmede backend localhost'ta olduğu için bu
+// koruma menü görsellerini bloke ediyor; bu yüzden yalnızca API adresi gerçekten
+// yerelse devre dışı bırakıyoruz. Sunucuda NEXT_PUBLIC_API_URL gerçek bir alan
+// adı olacağından koruma kendiliğinden yeniden devreye girer.
+const isLocalApi = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(apiOrigin.hostname);
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  images: {
+    remotePatterns: [new URL("/uploads/**", apiOrigin.origin)],
+    // next/image optimizasyonu sunucu tarafında (SSR) görseli fetch eder. API
+    // adresi yerelse (localhost/127.0.0.1) bu adres tarayıcı için doğru olsa
+    // bile, Docker gibi ortamlarda sunucu sürecinin kendisi için farklı bir
+    // ağ konumunu işaret edebilir (ör. backend ayrı bir konteynerde). Bu
+    // durumda optimizasyonu kapatıp tarayıcının orijinal URL'i doğrudan
+    // çekmesine izin veriyoruz. Sunucuda NEXT_PUBLIC_API_URL gerçek bir alan
+    // adı olacağından optimizasyon kendiliğinden yeniden devreye girer.
+    ...(isLocalApi ? { dangerouslyAllowLocalIP: true, unoptimized: true } : {}),
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
+    ];
+  },
+};
+
+export default nextConfig;
