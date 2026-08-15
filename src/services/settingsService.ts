@@ -4,7 +4,10 @@ import type { SettingsAdminDto } from "./backendTypes";
 import { mapSettingsAdmin } from "./mappers";
 
 /** SettingsClient'ın zaten kurduğu (snake_case) payload şekli — burada backend'in camelCase body'sine çevrilir. */
-export type SettingsUpdatePayload = Omit<Settings, "id" | "restaurant_id" | "qr_token" | "updated_at">;
+export type SettingsUpdatePayload = Omit<
+  Settings,
+  "id" | "restaurant_id" | "qr_token" | "qr_regenerated_at" | "updated_at"
+>;
 
 export function toUpdateBody(payload: SettingsUpdatePayload) {
   return {
@@ -45,9 +48,10 @@ export async function update(slug: string, payload: SettingsUpdatePayload): Prom
   return mapSettingsAdmin(dto);
 }
 
-export async function regenerateQrToken(slug: string): Promise<Settings> {
+export async function regenerateQrToken(slug: string, password: string): Promise<Settings> {
   const dto = await apiFetch<SettingsAdminDto>(`/admin/${slug}/settings/qr-token/regenerate`, {
     method: "POST",
+    body: JSON.stringify({ password }),
   });
   return mapSettingsAdmin(dto);
 }

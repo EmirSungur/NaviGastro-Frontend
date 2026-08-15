@@ -46,6 +46,7 @@ export function mapSettingsAdmin(dto: SettingsAdminDto): Settings {
     id: 0,
     restaurant_id: dto.restaurantId,
     qr_token: dto.qrToken,
+    qr_regenerated_at: dto.qrRegeneratedAt,
     updated_at: "",
     ...mapSettingsCommon(dto),
   };
@@ -56,6 +57,7 @@ export function mapSettingsPublic(dto: SettingsPublicDto): Settings {
     id: 0,
     restaurant_id: "",
     qr_token: null,
+    qr_regenerated_at: null,
     updated_at: "",
     ...mapSettingsCommon(dto),
   };

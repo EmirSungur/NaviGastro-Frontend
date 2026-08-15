@@ -20,6 +20,7 @@ export interface Settings {
   currency: string;
   default_language: Lang;
   qr_token: string | null;
+  qr_regenerated_at: string | null;
   theme: string;
   theme_custom_color: string | null;
   menu_bg_color: string | null;

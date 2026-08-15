@@ -58,6 +58,7 @@ export interface SettingsAdminDto {
   currency: string;
   defaultLanguage: string;
   qrToken: string | null;
+  qrRegeneratedAt: string | null;
   theme: string;
   themeCustomColor: string | null;
   menuBgColor: string | null;
