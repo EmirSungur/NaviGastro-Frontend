@@ -13,6 +13,7 @@ import HeroBanner from "./HeroBanner";
 import { useGlowDelay } from "@/lib/useGlowDelay";
 import ScrollToTopButton from "./ScrollToTopButton";
 import SplashScreen from "./SplashScreen";
+import WelcomeBannerModal from "./WelcomeBannerModal";
 import FlagIcon from "./FlagIcon";
 import { getTheme, themeCssVars, surfaceTokensFromBackground } from "@/lib/themes";
 import { getNameFont } from "@/lib/fonts";
@@ -804,6 +805,13 @@ export default function MenuClient({
         logoUrl={settings?.logo_url ?? null}
         durationMs={settings?.splash_duration_ms}
         nameFontClassName={nameFont.className}
+      />
+
+      <WelcomeBannerModal
+        images={settings?.welcome_images ?? []}
+        slideSeconds={settings?.welcome_slide_seconds}
+        showAfterMs={(settings?.splash_duration_ms ?? 800) + 300}
+        closeLabel={t.closeLabel}
       />
     </div>
   );

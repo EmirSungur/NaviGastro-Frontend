@@ -12,12 +12,14 @@ import {
   LogOut,
   ShieldAlert,
   Tag,
+  Tags,
 } from "lucide-react";
 import { useAdminLang, type AdminDictKey } from "@/lib/admin-i18n";
 import FlagIcon from "@/components/menu/FlagIcon";
 
 const links: { href: string; labelKey: AdminDictKey; icon: typeof UtensilsCrossed }[] = [
   { href: "/products", labelKey: "nav_products", icon: UtensilsCrossed },
+  { href: "/prices", labelKey: "nav_prices", icon: Tags },
   { href: "/categories", labelKey: "nav_categories", icon: LayoutGrid },
   { href: "/allergens", labelKey: "nav_allergens", icon: ShieldAlert },
   { href: "/tags", labelKey: "nav_tags", icon: Tag },

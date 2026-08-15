@@ -76,6 +76,8 @@ export interface SettingsAdminDto {
   contactPhone2: string | null;
   contactAddress: string | null;
   locationUrl: string | null;
+  welcomeImages: string[];
+  welcomeSlideSeconds: number;
 }
 
 export type SettingsPublicDto = Omit<SettingsAdminDto, "restaurantId" | "qrToken">;

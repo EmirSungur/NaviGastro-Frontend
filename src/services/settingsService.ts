@@ -2,6 +2,7 @@ import type { Settings } from "@/lib/types";
 import { apiFetch } from "./apiClient";
 import type { SettingsAdminDto } from "./backendTypes";
 import { mapSettingsAdmin } from "./mappers";
+import { revalidateMenu } from "./revalidateMenu";
 
 /** SettingsClient'ın zaten kurduğu (snake_case) payload şekli — burada backend'in camelCase body'sine çevrilir. */
 export type SettingsUpdatePayload = Omit<
@@ -37,6 +38,8 @@ export function toUpdateBody(payload: SettingsUpdatePayload) {
     contactPhone2: payload.contact_phone_2,
     contactAddress: payload.contact_address,
     locationUrl: payload.location_url,
+    welcomeImages: payload.welcome_images,
+    welcomeSlideSeconds: payload.welcome_slide_seconds,
   };
 }
 
@@ -45,6 +48,7 @@ export async function update(slug: string, payload: SettingsUpdatePayload): Prom
     method: "PUT",
     body: JSON.stringify(toUpdateBody(payload)),
   });
+  await revalidateMenu(slug);
   return mapSettingsAdmin(dto);
 }
 
@@ -53,5 +57,6 @@ export async function regenerateQrToken(slug: string, password: string): Promise
     method: "POST",
     body: JSON.stringify({ password }),
   });
+  await revalidateMenu(slug);
   return mapSettingsAdmin(dto);
 }

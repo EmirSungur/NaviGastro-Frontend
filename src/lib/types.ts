@@ -38,6 +38,8 @@ export interface Settings {
   contact_phone_2: string | null;
   contact_address: string | null;
   location_url: string | null;
+  welcome_images: string[];
+  welcome_slide_seconds: number;
   updated_at: string;
 }
 

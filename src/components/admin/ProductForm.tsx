@@ -684,8 +684,9 @@ export default function ProductForm({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          // Liste görünümünde kare, ama ürün detayında yatay bir alanda gösteriliyor —
-          // ikisi arasında bir orta değer, tamamen kare kırpmaktan daha gerçekçi.
+          // Liste görünümünde kare (1:1, 72x72), ürün detayında ise daha yatay bir şeritte
+          // (canlı ölçüldü: ~1.43) gösteriliyor — ikisi arasında bir orta değer kullanılıyor,
+          // tek bir kırpma her iki bağlama da birebir uyamaz.
           aspect={5 / 4}
           onCancel={() => {
             setCropFile(null);

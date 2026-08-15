@@ -38,6 +38,8 @@ function mapSettingsCommon(dto: SettingsPublicDto) {
     contact_phone_2: dto.contactPhone2,
     contact_address: dto.contactAddress,
     location_url: dto.locationUrl,
+    welcome_images: dto.welcomeImages,
+    welcome_slide_seconds: dto.welcomeSlideSeconds,
   };
 }
 

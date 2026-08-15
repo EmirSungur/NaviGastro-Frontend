@@ -2,6 +2,7 @@ import type { LocalizedText, Tag } from "@/lib/types";
 import { apiFetch } from "./apiClient";
 import type { TagDto } from "./backendTypes";
 import { mapTag } from "./mappers";
+import { revalidateMenu } from "./revalidateMenu";
 
 export interface TagWritePayload {
   name: LocalizedText;
@@ -31,6 +32,7 @@ export async function create(slug: string, payload: TagWritePayload): Promise<Ta
     method: "POST",
     body: JSON.stringify(toRequestBody(payload)),
   });
+  await revalidateMenu(slug);
   return mapTag(dto);
 }
 
@@ -39,11 +41,13 @@ export async function update(slug: string, id: string, payload: TagWritePayload)
     method: "PUT",
     body: JSON.stringify(toRequestBody(payload)),
   });
+  await revalidateMenu(slug);
   return mapTag(dto);
 }
 
 export async function remove(slug: string, id: string): Promise<void> {
   await apiFetch<void>(`/admin/${slug}/tags/${id}`, { method: "DELETE" });
+  await revalidateMenu(slug);
 }
 
 export async function reorder(slug: string, orderedIds: string[]): Promise<void> {
@@ -51,4 +55,5 @@ export async function reorder(slug: string, orderedIds: string[]): Promise<void>
     method: "POST",
     body: JSON.stringify({ orderedIds }),
   });
+  await revalidateMenu(slug);
 }

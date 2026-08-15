@@ -21,7 +21,7 @@ import { useEditLock } from "@/lib/edit-lock";
 const DEFAULT_CUSTOM_COLOR = "#10b981";
 const DEFAULT_BG_COLOR = "#0a0e0f";
 
-type CropTarget = "logo" | "cover" | "bg";
+type CropTarget = "logo" | "cover" | "bg" | "welcome";
 type ViewTarget = "logo" | "bg";
 
 const CURRENCIES = ["TRY", "USD", "EUR", "GBP"];
@@ -33,6 +33,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
+  const welcomeInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(settings?.name ?? "");
   const [logoUrl, setLogoUrl] = useState(settings?.logo_url ?? "");
@@ -53,6 +54,15 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [coverGhostPos, setCoverGhostPos] = useState<{ x: number; y: number } | null>(null);
   const coverTileRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [coverSlideSeconds, setCoverSlideSeconds] = useState(settings?.cover_slide_seconds ?? 5);
+  const [welcomeImages, setWelcomeImages] = useState<string[]>(settings?.welcome_images ?? []);
+  const [welcomeEditIndex, setWelcomeEditIndex] = useState<number | null>(null);
+  const [viewingWelcomeIndex, setViewingWelcomeIndex] = useState<number | null>(null);
+  const [uploadingWelcome, setUploadingWelcome] = useState(false);
+  const [welcomeDragIndex, setWelcomeDragIndex] = useState<number | null>(null);
+  const [welcomeOverIndex, setWelcomeOverIndex] = useState<number | null>(null);
+  const [welcomeGhostPos, setWelcomeGhostPos] = useState<{ x: number; y: number } | null>(null);
+  const welcomeTileRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [welcomeSlideSeconds, setWelcomeSlideSeconds] = useState(settings?.welcome_slide_seconds ?? 5);
   const [splashDurationMs, setSplashDurationMs] = useState(settings?.splash_duration_ms ?? 800);
   const [currency, setCurrency] = useState(settings?.currency ?? "TRY");
   const [defaultLanguage, setDefaultLanguage] = useState<Lang>(settings?.default_language ?? "tr");
@@ -99,6 +109,12 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     setRecropUrl(coverImages[index]);
   }
 
+  function openWelcomeRecrop(index: number) {
+    setCropTarget("welcome");
+    setWelcomeEditIndex(index);
+    setRecropUrl(welcomeImages[index]);
+  }
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -140,6 +156,39 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     setCoverOverIndex(index);
   }
 
+  function handleAddWelcomeClick() {
+    setWelcomeEditIndex(null);
+    welcomeInputRef.current?.click();
+  }
+
+  function handleWelcomeChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCropTarget("welcome");
+    setCropFile(file);
+    e.target.value = "";
+  }
+
+  function removeWelcomeImage(index: number) {
+    setWelcomeImages((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function reorderWelcomeImages(sourceIndex: number, targetIndex: number) {
+    if (sourceIndex === targetIndex) return;
+    setWelcomeImages((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, moved);
+      return next;
+    });
+  }
+
+  function startWelcomeDrag(index: number) {
+    if (locked) return;
+    setWelcomeDragIndex(index);
+    setWelcomeOverIndex(index);
+  }
+
   useEffect(() => {
     if (coverDragIndex === null) return;
 
@@ -179,6 +228,45 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coverDragIndex]);
 
+  useEffect(() => {
+    if (welcomeDragIndex === null) return;
+
+    function indexAtPoint(x: number, y: number): number | null {
+      for (let i = 0; i < welcomeTileRefs.current.length; i++) {
+        const el = welcomeTileRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return i;
+      }
+      return null;
+    }
+
+    function onMove(e: PointerEvent) {
+      setWelcomeGhostPos({ x: e.clientX, y: e.clientY });
+      const hit = indexAtPoint(e.clientX, e.clientY);
+      if (hit !== null) setWelcomeOverIndex(hit);
+    }
+
+    function onUp(e: PointerEvent) {
+      const hit = indexAtPoint(e.clientX, e.clientY);
+      const target = hit ?? welcomeOverIndex;
+      if (welcomeDragIndex !== null && target !== null) {
+        reorderWelcomeImages(welcomeDragIndex, target);
+      }
+      setWelcomeDragIndex(null);
+      setWelcomeOverIndex(null);
+      setWelcomeGhostPos(null);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [welcomeDragIndex]);
+
   function handleBgFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -201,15 +289,21 @@ export default function SettingsClient({ settings }: { settings: Settings | null
 
     if (target === "logo") setUploading(true);
     else if (target === "cover") setUploadingCover(true);
+    else if (target === "welcome") setUploadingWelcome(true);
     else setUploadingBg(true);
 
     let url: string;
     try {
-      url = await uploadService.upload(restaurant.slug, target === "logo" ? "logo" : target === "cover" ? "cover" : "bg", blob);
+      url = await uploadService.upload(
+        restaurant.slug,
+        target === "logo" ? "logo" : target === "cover" ? "cover" : target === "welcome" ? "welcome" : "bg",
+        blob,
+      );
     } catch (err) {
       setError(t("error_upload_failed") + ": " + (err instanceof Error ? err.message : String(err)));
       setUploading(false);
       setUploadingCover(false);
+      setUploadingWelcome(false);
       setUploadingBg(false);
       return;
     }
@@ -224,6 +318,13 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       });
       setCoverEditIndex(null);
       setUploadingCover(false);
+    } else if (target === "welcome") {
+      setWelcomeImages((prev) => {
+        if (welcomeEditIndex === null) return [...prev, url];
+        return prev.map((u, i) => (i === welcomeEditIndex ? url : u));
+      });
+      setWelcomeEditIndex(null);
+      setUploadingWelcome(false);
     } else {
       setBgImageUrl(url);
       setUploadingBg(false);
@@ -271,6 +372,8 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       cover_image_url: coverImages[0] || null,
       cover_images: coverImages,
       cover_slide_seconds: coverSlideSeconds,
+      welcome_images: welcomeImages,
+      welcome_slide_seconds: welcomeSlideSeconds,
       splash_duration_ms: splashDurationMs,
       currency,
       default_language: defaultLanguage,
@@ -313,6 +416,11 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           : [];
     for (const url of originalCoverImages) {
       if (!payload.cover_images.includes(url)) {
+        uploadService.remove(restaurant.slug, url);
+      }
+    }
+    for (const url of settings?.welcome_images ?? []) {
+      if (!payload.welcome_images.includes(url)) {
         uploadService.remove(restaurant.slug, url);
       }
     }
@@ -521,6 +629,102 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               className="w-full accent-[var(--accent)]"
             />
             <p className="text-xs text-muted-foreground">{t("settings_cover_slide_speed_hint")}</p>
+          </div>
+        )}
+
+        <div>
+          <p className="mb-1 text-sm font-medium">{t("settings_welcome_title")}</p>
+          <p className="mb-2 text-xs text-muted-foreground">{t("settings_welcome_hint")}</p>
+          <div className={`mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3 ${welcomeDragIndex !== null ? "select-none" : ""}`}>
+            {welcomeImages.map((url, i) => (
+              <div
+                key={url + i}
+                ref={(el) => {
+                  welcomeTileRefs.current[i] = el;
+                }}
+                className={`group relative h-24 overflow-hidden rounded-xl border transition-opacity ${
+                  welcomeDragIndex === i
+                    ? "opacity-40"
+                    : welcomeDragIndex !== null && welcomeOverIndex === i
+                      ? "border-accent shadow-[var(--shadow-glow)]"
+                      : "border-border"
+                }`}
+                style={{ touchAction: welcomeDragIndex !== null ? "none" : undefined }}
+              >
+                <Image src={url} alt="" fill sizes="200px" className="object-cover" />
+                <span className="absolute left-1.5 top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-black/60 text-[11px] font-semibold text-white">
+                  {i + 1}
+                </span>
+                <span
+                  onPointerDown={() => startWelcomeDrag(i)}
+                  aria-label={t("settings_drag_to_reorder")}
+                  className="absolute right-1.5 top-1.5 z-10 flex size-5 cursor-grab touch-none items-center justify-center rounded-full bg-black/60 text-white active:cursor-grabbing"
+                >
+                  <GripVertical size={13} />
+                </span>
+                <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/50 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
+                  <button
+                    onClick={() => setViewingWelcomeIndex(i)}
+                    aria-label={t("common_view")}
+                    className="rounded-lg bg-white/90 p-1.5 text-black"
+                  >
+                    <Eye size={14} />
+                  </button>
+                  <button
+                    onClick={() => openWelcomeRecrop(i)}
+                    aria-label={t("common_edit")}
+                    className="rounded-lg bg-white/90 p-1.5 text-black"
+                  >
+                    <Crop size={14} />
+                  </button>
+                  <button
+                    onClick={() => removeWelcomeImage(i)}
+                    aria-label={t("settings_remove")}
+                    className="rounded-lg bg-white/90 p-1.5 text-red-600"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+            <button
+              onClick={handleAddWelcomeClick}
+              disabled={uploadingWelcome}
+              className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-muted-foreground hover:border-accent/40 disabled:opacity-50"
+            >
+              {uploadingWelcome ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
+              <span className="text-xs font-medium">{uploadingWelcome ? t("common_uploading") : t("settings_add_image")}</span>
+            </button>
+          </div>
+          <input ref={welcomeInputRef} type="file" accept="image/*" hidden onChange={handleWelcomeChange} />
+          {welcomeDragIndex !== null && welcomeGhostPos && welcomeImages[welcomeDragIndex] && (
+            <div
+              className="pointer-events-none fixed z-50 h-16 w-16 overflow-hidden rounded-xl border border-accent/50 opacity-90 shadow-[var(--shadow-glow)]"
+              style={{ left: welcomeGhostPos.x + 16, top: welcomeGhostPos.y - 24 }}
+            >
+              <Image src={welcomeImages[welcomeDragIndex]} alt="" fill sizes="64px" className="object-cover" />
+            </div>
+          )}
+        </div>
+
+        {welcomeImages.length > 1 && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium">{t("settings_welcome_slide_speed")}</label>
+              <span className="text-sm text-muted-foreground">
+                {welcomeSlideSeconds} {t("settings_seconds_short")}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={20}
+              step={1}
+              value={welcomeSlideSeconds}
+              onChange={(e) => setWelcomeSlideSeconds(Number(e.target.value))}
+              className="w-full accent-[var(--accent)]"
+            />
+            <p className="text-xs text-muted-foreground">{t("settings_welcome_slide_speed_hint")}</p>
           </div>
         )}
 
@@ -856,14 +1060,18 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       {(cropFile || recropUrl) && cropTarget && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          // Banner çoğunlukla mobilde görülüyor, oran mobil görünüme yakın olsun diye 2.5'ten 2'ye düşürüldü.
-          aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 2 : 9 / 16}
-          roundedClassName={cropTarget === "logo" ? "rounded-3xl" : cropTarget === "cover" ? "rounded-3xl" : "rounded-xl"}
+          // Oranlar menüdeki gerçek görsel kapsayıcılarının boyutlarından ölçülerek belirlendi
+          // (mobil görünümde canlı ölçüm) — admin'de kırpılan çerçeve, menüde çıkan sonuçla
+          // birebir eşleşsin diye. Kapak: Hero kutusu ~345x195, karşılama: kart ~345x686,
+          // arkaplan: telefon ekranı oranı (background-size:cover, tam ekranı kaplıyor).
+          aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 1.77 : cropTarget === "welcome" ? 0.5 : 9 / 19.5}
+          roundedClassName={cropTarget === "logo" || cropTarget === "cover" ? "rounded-3xl" : "rounded-xl"}
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);
             setCropTarget(null);
             setCoverEditIndex(null);
+            setWelcomeEditIndex(null);
           }}
           onCropped={handleCropped}
         />
@@ -881,6 +1089,14 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         <ImageViewerModal
           src={coverImages[viewingCoverIndex]}
           onClose={() => setViewingCoverIndex(null)}
+          closeLabel={t("common_close")}
+        />
+      )}
+
+      {viewingWelcomeIndex !== null && (
+        <ImageViewerModal
+          src={welcomeImages[viewingWelcomeIndex]}
+          onClose={() => setViewingWelcomeIndex(null)}
           closeLabel={t("common_close")}
         />
       )}

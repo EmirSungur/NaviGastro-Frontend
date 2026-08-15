@@ -2,6 +2,7 @@ import type { LocalizedText, Product } from "@/lib/types";
 import { apiFetch } from "./apiClient";
 import type { ProductDto } from "./backendTypes";
 import { mapProduct } from "./mappers";
+import { revalidateMenu } from "./revalidateMenu";
 
 /** PUT tüm alanları koşulsuz yazar — is_active gibi tek bir alanı değiştirirken bile ürünün tüm verisi gönderilmeli. */
 export interface ProductWritePayload {
@@ -54,6 +55,7 @@ export async function create(slug: string, payload: ProductWritePayload): Promis
     method: "POST",
     body: JSON.stringify(toRequestBody(payload)),
   });
+  await revalidateMenu(slug);
   return mapProduct(dto);
 }
 
@@ -62,11 +64,13 @@ export async function update(slug: string, id: string, payload: ProductWritePayl
     method: "PUT",
     body: JSON.stringify(toRequestBody(payload)),
   });
+  await revalidateMenu(slug);
   return mapProduct(dto);
 }
 
 export async function remove(slug: string, id: string): Promise<void> {
   await apiFetch<void>(`/admin/${slug}/products/${id}`, { method: "DELETE" });
+  await revalidateMenu(slug);
 }
 
 export async function reorder(slug: string, orderedIds: string[]): Promise<void> {
@@ -74,4 +78,5 @@ export async function reorder(slug: string, orderedIds: string[]): Promise<void>
     method: "POST",
     body: JSON.stringify({ orderedIds }),
   });
+  await revalidateMenu(slug);
 }

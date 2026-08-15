@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import * as settingsService from "@/services/settingsService";
 import type { Settings } from "@/lib/types";
@@ -192,7 +192,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
         <div className="flex flex-wrap justify-center gap-2">
           <button
             onClick={handleDownload}
-            className="flex items-center gap-2 rounded-lg accent-gradient px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:opacity-90"
+            className="flex items-center gap-2 self-start rounded-lg accent-gradient px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:opacity-90"
           >
             <Download size={16} /> {t("qr_download_png")}
           </button>
@@ -202,13 +202,28 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
               <span className="text-xs text-red-400">{t("qr_regenerate_confirm_text")}</span>
               <label className="flex flex-col gap-1">
                 <span className="text-xs text-muted-foreground">{t("qr_regenerate_password_label")}</span>
+                {/* type="password" olduğu sürece tarayıcı dokunulduğu an kayıtlı şifreyi öneriyor —
+                    okunaklılık/readonly gibi taktikler bunu engellemedi. Bunun yerine alanı
+                    type="text" yapıp CSS ile (webkit-text-security) görsel olarak noktalarla
+                    maskeliyoruz; tarayıcı artık bunu bir şifre alanı olarak tanımadığı için
+                    kayıtlı şifre önerisi hiç çıkmıyor. */}
                 <input
-                  type="password"
-                  autoFocus
+                  type="text"
+                  inputMode="text"
+                  name="qr-confirm-secret-field"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && password.trim() && handleRegenerate()}
                   placeholder={t("qr_regenerate_password_placeholder")}
+                  style={{ WebkitTextSecurity: "disc", textSecurity: "disc" } as CSSProperties}
                   className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
                 />
               </label>

@@ -619,8 +619,10 @@ export default function CategoriesClient({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          // Menüdeki kategori kartı kare değil, yaklaşık 4:3 — kırpma buna göre.
-          aspect={4 / 3}
+          // Kategori görseli menüde 3 farklı yerde farklı oranda çıkabiliyor: "kart" modunda normal
+          // kart ~5:4, "duble" (is_wide) kart ~2.5:1, liste modunda ise 1:1 küçük ikon. Tek bir kırpma
+          // hepsine birebir uyamaz — en sık görülen normal kart oranı (canlı ölçüldü: ~1.24) esas alındı.
+          aspect={5 / 4}
           roundedClassName="rounded-2xl"
           onCancel={() => {
             setCropFile(null);
