@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import * as productService from "@/services/productService";
@@ -10,7 +11,8 @@ import ImageCropModal from "./ImageCropModal";
 import ImageViewerModal from "@/components/shared/ImageViewerModal";
 import { useRestaurant } from "@/lib/restaurant-context";
 import { useFocusTrap } from "@/lib/useFocusTrap";
-import { imageTooLarge } from "@/lib/upload-limits";
+import { imageTooLarge, imageTooLargeText } from "@/lib/upload-limits";
+import { useAppConfig } from "@/lib/app-config";
 import { discountPercent } from "@/lib/currency";
 import { useAdminLang } from "@/lib/admin-i18n";
 
@@ -33,16 +35,9 @@ export default function ProductForm({
 }) {
   const restaurant = useRestaurant();
   const { t } = useAdminLang();
+  const appConfig = useAppConfig();
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const [nameTr, setNameTr] = useState(product?.name.tr ?? "");
   const [nameEn, setNameEn] = useState(product?.name.en ?? "");
@@ -57,17 +52,17 @@ export default function ProductForm({
   const [ingrRu, setIngrRu] = useState(product?.ingredients?.ru ?? "");
   const [ingrDe, setIngrDe] = useState(product?.ingredients?.de ?? "");
   const [price, setPrice] = useState(product?.price?.toString() ?? "");
-  const [discountPrice, setDiscountPrice] = useState(product?.discount_price?.toString() ?? "");
+  const [discountPrice, setDiscountPrice] = useState(product?.discountPrice?.toString() ?? "");
   const [calories, setCalories] = useState(product?.calories?.toString() ?? "");
-  const [proteinG, setProteinG] = useState(product?.protein_g?.toString() ?? "");
-  const [carbsG, setCarbsG] = useState(product?.carbs_g?.toString() ?? "");
-  const [fatG, setFatG] = useState(product?.fat_g?.toString() ?? "");
-  const [categoryId, setCategoryId] = useState(product?.category_id ?? categories[0]?.id ?? "");
-  const [tagIds, setTagIds] = useState<string[]>(product?.tag_ids ?? []);
-  const [allergenIds, setAllergenIds] = useState<string[]>(product?.allergen_ids ?? []);
-  // images[0] ana görsel (image_url), geri kalanı galeri (gallery_urls) — Ayarlar'daki kapak görselleriyle aynı mantık.
+  const [proteinG, setProteinG] = useState(product?.proteinG?.toString() ?? "");
+  const [carbsG, setCarbsG] = useState(product?.carbsG?.toString() ?? "");
+  const [fatG, setFatG] = useState(product?.fatG?.toString() ?? "");
+  const [categoryId, setCategoryId] = useState(product?.categoryId ?? categories[0]?.id ?? "");
+  const [tagIds, setTagIds] = useState<string[]>(product?.tagIds ?? []);
+  const [allergenIds, setAllergenIds] = useState<string[]>(product?.allergenIds ?? []);
+  // images[0] ana görsel (imageUrl), geri kalanı galeri (galleryUrls) — Ayarlar'daki kapak görselleriyle aynı mantık.
   const [images, setImages] = useState<string[]>(
-    [product?.image_url, ...(product?.gallery_urls ?? [])].filter((u): u is string => !!u),
+    [product?.imageUrl, ...(product?.galleryUrls ?? [])].filter((u): u is string => !!u),
   );
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
@@ -81,6 +76,23 @@ export default function ProductForm({
   const [error, setError] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [recropUrl, setRecropUrl] = useState<string | null>(null);
+
+  function handleClose() {
+    // Kaydetmeden vazgeçilirse, bu oturumda yüklenip henüz kaydedilmemiş
+    // (ürünün orijinal listesinde olmayan) görseller depoda yetim kalmasın diye silinir.
+    const originalImages = [product?.imageUrl, ...(product?.galleryUrls ?? [])].filter((u): u is string => !!u);
+    images.filter((url) => !originalImages.includes(url)).forEach((url) => uploadService.remove(restaurant.slug, url));
+    onClose();
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [images]);
 
   function toggleTag(id: string) {
     setTagIds((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
@@ -169,8 +181,8 @@ export default function ProductForm({
     setCropFile(null);
     setRecropUrl(null);
 
-    if (imageTooLarge(blob)) {
-      setError(t("error_image_too_large"));
+    if (imageTooLarge(blob, appConfig?.maxImageBytes)) {
+      setError(imageTooLargeText(t("error_image_too_large"), appConfig?.maxImageBytes));
       return;
     }
 
@@ -183,7 +195,7 @@ export default function ProductForm({
         return prev.map((u, i) => (i === editIndex ? url : u));
       });
     } catch (err) {
-      setError(t("error_upload_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_upload_failed") + ": " + apiErrorText(err, t));
     }
     setEditIndex(null);
     setUploadingImage(false);
@@ -231,34 +243,34 @@ export default function ProductForm({
       description: descriptionObj,
       ingredients: ingredientsObj,
       price: parseFloat(price),
-      discount_price: discountPrice.trim() ? parseFloat(discountPrice) : null,
-      category_id: categoryId || null,
-      tag_ids: tagIds,
-      allergen_ids: allergenIds,
-      image_url: images[0] ?? null,
-      gallery_urls: images.slice(1),
+      discountPrice: discountPrice.trim() ? parseFloat(discountPrice) : null,
+      categoryId: categoryId || null,
+      tagIds: tagIds,
+      allergenIds: allergenIds,
+      imageUrl: images[0] ?? null,
+      galleryUrls: images.slice(1),
       calories: calories.trim() ? parseInt(calories, 10) : null,
-      protein_g: proteinG.trim() ? parseFloat(proteinG) : null,
-      carbs_g: carbsG.trim() ? parseFloat(carbsG) : null,
-      fat_g: fatG.trim() ? parseFloat(fatG) : null,
+      proteinG: proteinG.trim() ? parseFloat(proteinG) : null,
+      carbsG: carbsG.trim() ? parseFloat(carbsG) : null,
+      fatG: fatG.trim() ? parseFloat(fatG) : null,
     };
 
     try {
       if (product) {
         await productService.update(restaurant.slug, product.id, payload);
       } else {
-        const sameCategory = allProducts.filter((p) => (p.category_id ?? null) === payload.category_id);
-        const nextSort = sameCategory.reduce((m, p) => Math.max(m, p.sort_order), -1) + 1;
-        await productService.create(restaurant.slug, { ...payload, sort_order: nextSort });
+        const sameCategory = allProducts.filter((p) => (p.categoryId ?? null) === payload.categoryId);
+        const nextSort = sameCategory.reduce((m, p) => Math.max(m, p.sortOrder), -1) + 1;
+        await productService.create(restaurant.slug, { ...payload, sortOrder: nextSort });
       }
     } catch (err) {
       setSaving(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
 
     setSaving(false);
-    const originalImages = [product?.image_url, ...(product?.gallery_urls ?? [])].filter((u): u is string => !!u);
+    const originalImages = [product?.imageUrl, ...(product?.galleryUrls ?? [])].filter((u): u is string => !!u);
     originalImages.filter((url) => !images.includes(url)).forEach((url) => uploadService.remove(restaurant.slug, url));
     onSaved();
   }
@@ -275,7 +287,7 @@ export default function ProductForm({
       >
         <div className="flex items-center justify-between border-b border-border p-4">
           <h2 className="text-lg font-bold">{product ? t("product_edit_title") : t("product_new_title")}</h2>
-          <button onClick={onClose} aria-label={t("common_cancel")} className="text-muted-foreground">
+          <button onClick={handleClose} aria-label={t("common_cancel")} className="text-muted-foreground">
             <X size={20} />
           </button>
         </div>
@@ -666,7 +678,7 @@ export default function ProductForm({
           >
             {saving ? t("common_saving") : t("common_save")}
           </button>
-          <button onClick={onClose} className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium">
+          <button onClick={handleClose} className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium">
             {t("common_cancel")}
           </button>
         </div>
@@ -675,7 +687,10 @@ export default function ProductForm({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          aspect={1}
+          // Liste görünümünde kare (1:1, 72x72), ürün detayında ise daha yatay bir şeritte
+          // (canlı ölçüldü: ~1.43) gösteriliyor — ikisi arasında bir orta değer kullanılıyor,
+          // tek bir kırpma her iki bağlama da birebir uyamaz.
+          aspect={5 / 4}
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);
@@ -686,7 +701,7 @@ export default function ProductForm({
       )}
 
       {viewingIndex !== null && images[viewingIndex] && (
-        <ImageViewerModal src={images[viewingIndex]} onClose={() => setViewingIndex(null)} />
+        <ImageViewerModal src={images[viewingIndex]} onClose={() => setViewingIndex(null)} closeLabel={t("common_close")} />
       )}
     </div>
   );

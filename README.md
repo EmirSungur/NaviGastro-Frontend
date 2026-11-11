@@ -33,25 +33,56 @@ devre dışı bırakabilir ve menü erişimini kontrol altında tutabilirsiniz.
 
 ---
 
-Next.js (App Router) + Supabase (Postgres, Auth, Storage) ile yazılmıştır.
+Next.js (App Router) frontend + Spring Boot backend + PostgreSQL ile yazılmıştır.
+Backend ayrı repodadır (`NaviGastro-Backend`).
 
 ## Kurulum
 
+### Docker ile (önerilen)
+
+Her iki repo yan yana klonlanmış olmalı. Dağıtım dosyaları (db + backend + frontend) backend reposundaki
+`deploy/` klasöründedir; komut o klasörden çalıştırılır:
+
 ```bash
-npm install
-cp .env.local.example .env.local   # kendi Supabase bilgilerinizi girin
-npm run dev
+cd ../NaviGastro-Backend/deploy
+docker compose up -d --build
 ```
 
-Gerekli ortam değişkenleri (`.env.local`):
+- Frontend: http://localhost:3000
+- Backend: http://localhost:8080
+- Postgres: `127.0.0.1:5433` (kullanıcı `postgres`, şifre `123`, veritabanı `navigastro`)
+
+Veriler `pgdata`, yüklenen görseller `uploads` volume'unda kalır; `docker compose down`
+bunları silmez, `docker compose down -v` siler.
+
+### Yerelde
+
+1. Postgres'te boş bir `navigastro` veritabanı açın.
+2. Backend: `./mvnw spring-boot:run` (Flyway migration'ları otomatik çalışır).
+3. Frontend: `npm install && npm run dev`
+
+## Ortamlar
+
+| Ortam | Ne zaman | Ayar dosyası | Backend |
+|---|---|---|---|
+| **dev** | `npm run dev` | `.env.development` (commit edilir) | `dev` profili, `localhost:8080` |
+| **test** | `npm run test:e2e` | `.env.test` (commit edilir) | `test` profili, `localhost:8081` (frontend `3001`) |
+| **prod** | `npm run build` / Docker prod | Dosya yok, değerler build'e verilir | `prod` profili, herkese açık adres |
+
+Kişisel değişiklikler için `.env.local` kullanın (git'e girmez). Ortamda verilen değişkenler dosyadakilerin önüne geçer.
 
 | Değişken | Açıklama |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase proje URL'i |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable anahtarı |
+| `NEXT_PUBLIC_API_URL` | Tarayıcının erişeceği backend adresi. **Build sırasında koda gömülür**, değişirse yeniden build gerekir. |
+| `API_INTERNAL_URL` | SSR'ın (sunucu tarafı) Docker ağında backend'e ulaştığı adres |
+| `ALLOW_LOCAL_API` | Yalnızca yerel/CI production build'inde `true`; aşağıya bakın |
 
-Bunlar tarayıcıda kullanılmak üzere tasarlanmış public anahtarlardır; yine de
-`.env.local` dosyasını git'e veya paylaşılan arşivlere eklemeyin.
+**Prod koruması:** `NODE_ENV=production` build'i, `NEXT_PUBLIC_API_URL` verilmemişse ya da `localhost` ise **hata verip durur**.
+Aksi halde canlı site, ziyaretçinin kendi bilgisayarındaki `localhost`'a istek atardı. Yerel production denemesi
+(Docker dev, CI) için `ALLOW_LOCAL_API=true` verilir.
+
+Backend ayarları (`DB_*`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `IMAGE_BASE_URL`) backend reposundaki
+`application-{dev,test,prod}.yml` dosyalarındadır; ayrıntı için kökteki `README.md`'ye bakın.
 
 ## Komutlar
 
@@ -60,151 +91,51 @@ Bunlar tarayıcıda kullanılmak üzere tasarlanmış public anahtarlardır; yin
 | `npm run dev` | Geliştirme sunucusu |
 | `npm run build` | Production build |
 | `npm start` | Production sunucusu (build sonrası) |
-| `npm run typecheck` | TypeScript kontrolü (`tsc --noEmit`) |
+| `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
 | `npm test` | Birim testleri (Vitest) |
-| `npm run test:e2e` | Uçtan uca testler (Playwright — aşağıya bakın) |
+| `npm run test:e2e` | Uçtan uca testler (Playwright) |
 
-Docker ile çalıştırmak için: `docker compose --env-file .env.local up -d --build`
+## Giriş hesapları (geliştirme)
 
-## Veritabanı: migration'ları çalıştırma
+Backend migration'ları bazı hazır hesaplar ekler (şifreleri migration dosyalarında
+açıkça yazar, canlıda kullanılmamalı/değiştirilmelidir):
 
-Yeni bir Supabase projesinde sıfırdan kuruyorsanız `supabase/migrations/0001_schema.sql`
-dosyasının tamamını Supabase Dashboard'daki **SQL Editor**'de çalıştırmanız
-yeterlidir — tüm tablolar, RLS politikaları ve fonksiyonlar tek dosyada
-birleştirilmiştir.
+- `testadmin` / `test1234` → `/admin/test-restoran`
+- `superadmin` / `superadmin123` → `/superadmin`
 
-Mevcut, zaten kurulu bir NaviGastro veritabanınız varsa da bu dosyayı yine
-çalıştırabilirsiniz — tüm ifadeler idempotenttir (`create table if not
-exists`, `create or replace`, `add column if not exists` vb.), yani veri
-kaybına yol açmaz. Dosyaya yeni bir bölüm eklendiğinde (ör. yeni bir tablo
-veya kolon), mevcut kurulumunuza bunu yansıtmak için dosyayı tekrar
-çalıştırmanız gerekir.
-
-## Yeni restoran / admin hesabı ekleme
-
-Restoran kaydı **manuel**dir (self-servis kayıt yoktur):
-
-1. **Admin hesabı oluşturun** — Supabase Dashboard → Authentication → Users
-   → Add user (veya "send invite" ile davet gönderin).
-2. **Restoranı ve üyeliği ekleyin** — SQL Editor'de:
-
-   ```sql
-   insert into public.restaurants (name)
-   values ('Yeni Restoran Adı')
-   returning id, slug;
-   -- slug rastgele "xxxx-xxxx" biçiminde otomatik atanır (restoran adıyla
-   -- ilgisi yoktur); dönen id'yi ve slug'ı kopyalayın. İsterseniz
-   -- insert into public.restaurants (slug, name) values ('kendi-slug''ınız', ...)
-   -- şeklinde slug'ı elle de belirleyebilirsiniz.
-
-   insert into public.restaurant_admins (user_id, restaurant_id)
-   select u.id, '<yukarıda kopyaladığınız id>'
-   from auth.users u
-   where u.email = 'yenirestoranin@epostasi.com';
-
-   -- İsteğe bağlı: admin e-posta yerine bir kullanıcı adıyla da giriş
-   -- yapabilsin isterseniz (kullanıcı adını admin kendisi seçmez, siz
-   -- atarsınız):
-   insert into public.admin_profiles (user_id, username)
-   select u.id, 'kullanici_adi'
-   from auth.users u
-   where u.email = 'yenirestoranin@epostasi.com';
-   ```
-
-3. Yeni admin `/admin/login`'den e-posta veya (atanmışsa) kullanıcı adıyla
-   giriş yapar; birden fazla restoranı yoksa otomatik olarak
-   `/admin/<slug>`'a yönlendirilir. Ayarlar (settings) satırı ilk kez
-   **Ayarlar** sayfasında "Kaydet"e basıldığında otomatik oluşur.
-
-Bir kullanıcı birden fazla restoranın admini olabilir — bu durumda `/admin`
-adresinde bir restoran seçim ekranı gösterilir.
-
-## Seed script (demo veri)
-
-`scripts/seed.mjs`, `qir7-5imv` slug'lı restoranı demo ürün/kategori/
-alerjen verisiyle doldurur. **Yıkıcıdır** — çalıştığında o restorana ait tüm
-ürünleri siler ve yeniden ekler. Yanlışlıkla production verisini silmemek için
-açık bir onay bayrağı gerektirir:
-
-```bash
-SEED_EMAIL=... SEED_PASSWORD=... ALLOW_DESTRUCTIVE_SEED=true node scripts/seed.mjs
-```
-
-`SEED_EMAIL`/`SEED_PASSWORD` zorunludur — script bunları ortam değişkeni
-olarak vermezseniz hata verip çalışmaz. Değerler, `restaurant_admins`
-tablosunda `qir7-5imv` restoranına zaten yetkili olarak eklenmiş bir
-admin hesabına ait olmalıdır.
-
-## Eski storage dosyalarını taşıma (tek seferlik)
-
-Restoran bazlı storage klasör izolasyonu eklenmeden önce yüklenmiş görseller
-`restaurants/<id>/...` klasör yapısını kullanmıyordu. Bunları taşımak için:
-
-```bash
-MIGRATE_ADMIN_EMAIL=... MIGRATE_ADMIN_PASSWORD=... node scripts/migrate-storage-paths.mjs
-```
-
-Script, hangi restorana ait olduğunu veritabanındaki mevcut URL referansından
-bulup dosyayı taşır ve ilgili satırı günceller. Sahibi bulunamayan dosyalar
-raporlanır ama silinmez.
+Giriş sayfası: `/admin/login` (e-posta veya kullanıcı adı).
 
 ## Mimari notları
 
-- **Çoklu restoran**: her `products`/`categories`/`allergens`/`tags`/`settings`
-  satırı bir `restaurant_id`'ye bağlıdır. Admin rotaları
-  `/admin/[slug]/...` şeklindedir; bir admin birden fazla restoranı
-  yönetebilir. Yetkilendirme tamamen Postgres RLS ile (`is_admin_of()`)
-  sağlanır — `authenticated` rolü tek başına hiçbir şey ifade etmez.
-- **Müşteri menüsü**: `/menu/[slug]?t=<token>` tek bir `get_public_menu()`
-  RPC'si çağırır (5 ayrı tablo sorgusu yerine), sadece gerekli kolonları
-  döner ve `qr_token`'ı asla response'a katmaz. `revalidate = 30` ile
-  30 saniyelik ISR önbelleği kullanılır.
-- **QR token**: bir güvenlik sırrı değildir (menü zaten herkese açıktır) —
-  sadece eski basılı QR kodlarını geçersiz kılmak için bir sürüm
-  numarasıdır.
-- **Kullanıcı adıyla giriş**: `/admin/login`'de e-posta yerine `admin_profiles`
-  tablosunda tanımlı bir kullanıcı adı da girilebilir. Bu tablo `auth.users`
-  tablosuna erişimi olmayan anon rol için `get_email_by_username()` adlı dar
-  kapsamlı bir `security definer` RPC üzerinden e-postaya çevrilir; kullanıcı
-  adı bulunamazsa e-posta/şifre ile aynı genel hata mesajı gösterilir.
-- **Depolama (Storage)**: `menu-images` bucket'ında yeni yüklemeler
-  `restaurants/<restaurant-id>/{products,categories,logo,cover,bg}/<uuid>.jpg`
-  yapısını kullanır (max 5 MB); bir admin sadece kendi restoranının
-  klasörüne yazabilir.
-- **Alerjenler**: `products.allergen_ids uuid[]` frontend'de kullanılmaya
-  devam eder, ama bir trigger bunu her zaman `product_allergens` ilişki
-  tablosuyla senkron tutar — böylece farklı bir restorana ait veya var
-  olmayan bir alerjen ID'si veritabanı seviyesinde imkansızdır.
-- **Etiketler**: her restoran kendi `tags` tablosunu yönetir (isim, emoji,
-  renk); `products.tag_ids uuid[]` de alerjenlerle aynı desende bir trigger
-  ile `product_tags` ilişki tablosuyla senkron tutulur. Bir etiket
-  `is_quick_filter = true` olarak işaretlenirse müşteri menüsünde arama
-  çubuğunun altında dokunulabilir bir hızlı filtre olarak görünür.
+- **Çoklu restoran**: ürün, kategori, alerjen, etiket ve ayarlar bir restorana
+  bağlıdır. Admin rotaları `/admin/[slug]/...` şeklindedir; bir admin birden
+  fazla restoranı yönetebilir. Yetkilendirme backend'de JWT ile yapılır.
+- **Müşteri menüsü**: `/menu/[slug]?t=<token>`. QR token bir güvenlik sırrı
+  değil, eski basılı QR kodlarını geçersiz kılmak için bir sürüm numarasıdır.
+  QR yenileme şifre korumalıdır ve aylık 1 kez ile sınırlıdır.
+- **Görseller**: backend'e yüklenir, `/uploads/**` altından sunulur (max 5 MB).
 
 ## Testler
 
-- `npm test` — saf mantık fonksiyonları için Vitest birim testleri
-  (`src/lib/__tests__/`). Gerçek bir Supabase bağlantısı gerektirmez.
-- `npm run test:e2e` — Playwright ile müşteri menüsü ve admin girişi akışı
-  (`e2e/`). Gerçek bir Supabase projesi ve test verisi gerektirir:
+- `npm test` — saf mantık fonksiyonları için Vitest birim testleri.
+- `npm run test:e2e` — Playwright; çalışan bir backend ve test verisi gerektirir
+  (`TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASSWORD`, `TEST_MENU_SLUG`, `TEST_MENU_TOKEN`).
+  Değişkenler yoksa ilgili testler atlanır.
 
-  ```bash
-  TEST_ADMIN_EMAIL=... TEST_ADMIN_PASSWORD=... \
-  TEST_MENU_SLUG=... TEST_MENU_TOKEN=... \
-  npm run test:e2e
-  ```
+## API tipleri
 
-  Bu değişkenler tanımlı değilse ilgili testler otomatik atlanır. CI'da bu
-  testler `e2e` job'ı olarak tanımlıdır ve yalnızca repo ayarlarında
-  `RUN_E2E=true` (Actions variable) ve ilgili secret'lar tanımlıysa çalışır.
-
-## Docker
-
-`docker-compose.yml`, build sırasında `NEXT_PUBLIC_SUPABASE_URL` ve
-`NEXT_PUBLIC_SUPABASE_ANON_KEY`'i build-arg olarak alır (Next.js bu
-değişkenleri build-time'da inline eder):
+Backend'e giden/gelen tipler **elle yazılmaz**; backend'in sözleşmesinden üretilir. Sözleşmenin bir kopyası bu repoda durur
+(`api/openapi.json`), tipler (`src/api/schema.d.ts`) ondan üretilir:
 
 ```bash
-docker compose --env-file .env.local up -d --build
+npm run gen:api     # backend yan klasördeyse sözleşmeyi kopyalar, sonra tipleri üretir
+npm run check:api   # (1) tipler kopyayla uyumlu mu? (2) kopya backend'in güncel sözleşmesiyle aynı mı?
 ```
+
+**CI** `check:api`'yi çalıştırır: backend reposunu da çekip güncel sözleşmeyle karşılaştırır. Backend API'si değişti ama
+`npm run gen:api` çalıştırılıp commit edilmediyse CI kırılır. Backend repo özelse, okuma yetkili bir token'ı `BACKEND_REPO_TOKEN`
+secret'ı olarak tanımlayın; backend çekilemezse (2) uyarıyla atlanır, (1) yine çalışır.
+
+Backend bir alanı değiştirirse `gen:api` sonrası `npm run typecheck` ilgili yerlerde hata verir. Yeni bir backend hata kodu eklenirse
+`src/lib/api-error-text.ts` çevirisi yazılana kadar derleme geçmez. Ayrıntı: `NaviGastro-Backend/deploy/README.md`.

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ImageViewerModal from "@/components/shared/ImageViewerModal";
 
 const SWIPE_THRESHOLD = 40;
+const MANUAL_SWIPE_PAUSE_MS = 45000;
 
 function BgSlide({ src }: { src: string }) {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -31,24 +32,32 @@ export default function HeroBanner({
   images,
   slideSeconds = 5,
   cardGlow = false,
+  enlargeLabel = "Enlarge image",
+  closeLabel = "Close",
 }: {
   images: string[];
   slideSeconds?: number;
   cardGlow?: boolean;
+  enlargeLabel?: string;
+  closeLabel?: string;
 }) {
   const intervalMs = Math.max(2, slideSeconds) * 1000;
   const [index, setIndex] = useState(0);
   const [viewingSrc, setViewingSrc] = useState<string | null>(null);
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
+  // Kullanıcı elle kaydırdığında bir sonraki otomatik geçiş 45sn'ye uzatılır — banner'ı okuması
+  // için zaman tanır. Elle müdahale olmadıkça normal süre (intervalMs) hep aynı kalır.
+  const nextDelayMs = useRef(intervalMs);
 
   useEffect(() => {
     if (images.length < 2) return;
-    const id = setInterval(() => {
+    const id = setTimeout(() => {
       setIndex((i) => (i + 1) % images.length);
-    }, intervalMs);
-    return () => clearInterval(id);
-  }, [images.length, intervalMs]);
+      nextDelayMs.current = intervalMs;
+    }, nextDelayMs.current);
+    return () => clearTimeout(id);
+  }, [index, images.length, intervalMs]);
 
   if (images.length === 0) {
     return <div className="h-full w-full accent-gradient opacity-30" />;
@@ -78,6 +87,7 @@ export default function HeroBanner({
     startX.current = null;
     if (Math.abs(dx) > SWIPE_THRESHOLD) {
       swiped.current = true;
+      nextDelayMs.current = MANUAL_SWIPE_PAUSE_MS;
       goTo(dx < 0 ? index + 1 : index - 1);
     }
   }
@@ -101,7 +111,7 @@ export default function HeroBanner({
         <button
           key={src + i}
           type="button"
-          aria-label="Görseli büyüt"
+          aria-label={enlargeLabel}
           aria-hidden={i !== index}
           tabIndex={i === index ? 0 : -1}
           onClick={() => handleSlideClick(src)}
@@ -126,7 +136,9 @@ export default function HeroBanner({
           ))}
         </div>
       )}
-      {viewingSrc && <ImageViewerModal src={viewingSrc} onClose={() => setViewingSrc(null)} glow={cardGlow} />}
+      {viewingSrc && (
+        <ImageViewerModal src={viewingSrc} onClose={() => setViewingSrc(null)} glow={cardGlow} closeLabel={closeLabel} />
+      )}
     </div>
   );
 }

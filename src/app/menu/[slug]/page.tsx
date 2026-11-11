@@ -18,14 +18,8 @@ export default async function MenuPage({
     result = await menuService.getPublicMenu(slug, t);
   } catch (err) {
     console.error("Menü verisi alınamadı:", err instanceof Error ? err.message : err);
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <h1 className="text-xl font-bold">Menü şu anda yüklenemiyor</h1>
-        <p className="max-w-xs text-sm text-muted-foreground">
-          Lütfen birazdan tekrar deneyin. Sorun devam ederse restorana bildirin.
-        </p>
-      </div>
-    );
+    // Hata sayfasını döndürmek 30 sn ISR önbelleğine yazılırdı; fırlatınca önbelleğe girmez (bkz. error.tsx).
+    throw err;
   }
 
   if (!result.ok && result.reason === "invalid_token") {
@@ -35,6 +29,15 @@ export default async function MenuPage({
         <p className="max-w-xs text-sm text-muted-foreground">
           Menüye erişmek için lütfen masadaki güncel QR kodu okutun.
         </p>
+      </div>
+    );
+  }
+
+  if (!result.ok && result.reason === "inactive") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-6 text-center">
+        <h1 className="text-xl font-bold">Bu menü şu anda yayında değil</h1>
+        <p className="max-w-xs text-sm text-muted-foreground">Lütfen daha sonra tekrar deneyin.</p>
       </div>
     );
   }

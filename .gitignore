@@ -34,7 +34,8 @@ yarn-error.log*
 next-env.d.ts
 
 # env files (can opt-in for committing if needed)
-.env*
+.env.local
+.env.*.local
 
 # misc
 .DS_Store
@@ -46,3 +47,4 @@ next-env.d.ts
 # local AI-assistant config (machine-specific paths, not needed by other contributors)
 .claude/
 CLAUDE.md
+

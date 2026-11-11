@@ -1,47 +1,52 @@
-import type { Category, LocalizedText } from "@/lib/types";
+import type { components } from "@/api/schema";
+import { toLocalizedMap, type Category, type LocalizedText } from "@/lib/types";
 import { apiFetch } from "./apiClient";
-import type { CategoryDto } from "./backendTypes";
-import { mapCategory } from "./mappers";
+import { revalidateMenu } from "./revalidateMenu";
 
 export interface CategoryWritePayload {
   name: LocalizedText;
-  image_url?: string | null;
-  sort_order?: number;
-  is_active?: boolean;
+  imageUrl?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+  isWide?: boolean;
 }
 
-export function toRequestBody(payload: CategoryWritePayload) {
+export function toRequestBody(payload: CategoryWritePayload): components["schemas"]["CategoryRequest"] {
   return {
-    name: payload.name,
-    imageUrl: payload.image_url,
-    sortOrder: payload.sort_order,
-    isActive: payload.is_active,
+    name: toLocalizedMap(payload.name),
+    imageUrl: payload.imageUrl,
+    sortOrder: payload.sortOrder,
+    isActive: payload.isActive,
+    isWide: payload.isWide,
   };
 }
 
 export async function list(slug: string): Promise<Category[]> {
-  const dtos = await apiFetch<CategoryDto[]>(`/admin/${slug}/categories`);
-  return dtos.map(mapCategory);
+  const dtos = await apiFetch<Category[]>(`/admin/${slug}/categories`);
+  return dtos;
 }
 
 export async function create(slug: string, payload: CategoryWritePayload): Promise<Category> {
-  const dto = await apiFetch<CategoryDto>(`/admin/${slug}/categories`, {
+  const dto = await apiFetch<Category>(`/admin/${slug}/categories`, {
     method: "POST",
     body: JSON.stringify(toRequestBody(payload)),
   });
-  return mapCategory(dto);
+  await revalidateMenu(slug);
+  return dto;
 }
 
 export async function update(slug: string, id: string, payload: CategoryWritePayload): Promise<Category> {
-  const dto = await apiFetch<CategoryDto>(`/admin/${slug}/categories/${id}`, {
+  const dto = await apiFetch<Category>(`/admin/${slug}/categories/${id}`, {
     method: "PUT",
     body: JSON.stringify(toRequestBody(payload)),
   });
-  return mapCategory(dto);
+  await revalidateMenu(slug);
+  return dto;
 }
 
 export async function remove(slug: string, id: string): Promise<void> {
   await apiFetch<void>(`/admin/${slug}/categories/${id}`, { method: "DELETE" });
+  await revalidateMenu(slug);
 }
 
 export async function reorder(slug: string, orderedIds: string[]): Promise<void> {
@@ -49,4 +54,5 @@ export async function reorder(slug: string, orderedIds: string[]): Promise<void>
     method: "POST",
     body: JSON.stringify({ orderedIds }),
   });
+  await revalidateMenu(slug);
 }

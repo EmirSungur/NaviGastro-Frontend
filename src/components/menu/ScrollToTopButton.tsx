@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 
-export default function ScrollToTopButton() {
+export default function ScrollToTopButton({ label = "Back to top" }: { label?: string }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function ScrollToTopButton() {
   return (
     <button
       onClick={() => smoothScrollToTop()}
-      aria-label="Başa dön"
+      aria-label={label}
       style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
       className="animate-fade-in fixed right-4 z-30 flex size-11 items-center justify-center rounded-full accent-gradient text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95"
     >

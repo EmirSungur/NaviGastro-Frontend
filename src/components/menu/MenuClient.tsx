@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Search, SearchX, UtensilsCrossed, ArrowLeft, ChevronRight, Star, Phone, MapPin, Flame } from "lucide-react";
 import BrandIcon from "@/components/shared/BrandIcon";
-import type { Allergen, Category, Lang, Product, Settings, Tag } from "@/lib/types";
+import type { Allergen, Category, Lang, Product, SettingsPublic, Tag } from "@/lib/types";
 import { localizedName, localizedDescription, localizedAllergenName, localizedTagName } from "@/lib/types";
 import ProductDetailModal from "./ProductDetailModal";
 import ImageWithSkeleton from "./ImageWithSkeleton";
@@ -13,6 +13,7 @@ import HeroBanner from "./HeroBanner";
 import { useGlowDelay } from "@/lib/useGlowDelay";
 import ScrollToTopButton from "./ScrollToTopButton";
 import SplashScreen from "./SplashScreen";
+import WelcomeBannerModal from "./WelcomeBannerModal";
 import FlagIcon from "./FlagIcon";
 import { getTheme, themeCssVars, surfaceTokensFromBackground } from "@/lib/themes";
 import { getNameFont } from "@/lib/fonts";
@@ -42,6 +43,10 @@ const T = {
     reviewCta: "Bizi Değerlendirin",
     directions: "Yol Tarifi Al",
     poweredBy: "NaviGastro ile hazırlandı",
+    menuFallbackName: "Menü",
+    closeLabel: "Kapat",
+    enlargeImage: "Görseli büyüt",
+    backToTop: "Başa dön",
   },
   en: {
     searchPlaceholder: "What are you craving?",
@@ -52,6 +57,10 @@ const T = {
     reviewCta: "Rate Us",
     directions: "Get Directions",
     poweredBy: "Made with NaviGastro",
+    menuFallbackName: "Menu",
+    closeLabel: "Close",
+    enlargeImage: "Enlarge image",
+    backToTop: "Back to top",
   },
   ru: {
     searchPlaceholder: "Что вам хочется?",
@@ -62,6 +71,10 @@ const T = {
     reviewCta: "Оцените нас",
     directions: "Проложить маршрут",
     poweredBy: "Создано с NaviGastro",
+    menuFallbackName: "Меню",
+    closeLabel: "Закрыть",
+    enlargeImage: "Увеличить изображение",
+    backToTop: "Наверх",
   },
   de: {
     searchPlaceholder: "Worauf haben Sie Lust?",
@@ -72,6 +85,10 @@ const T = {
     reviewCta: "Bewerten Sie uns",
     directions: "Route anzeigen",
     poweredBy: "Erstellt mit NaviGastro",
+    menuFallbackName: "Menü",
+    closeLabel: "Schließen",
+    enlargeImage: "Bild vergrößern",
+    backToTop: "Nach oben",
   },
 } as const;
 
@@ -81,10 +98,11 @@ const UNCATEGORIZED_ID = "__uncategorized__";
 const UNCATEGORIZED_CATEGORY: Category = {
   id: UNCATEGORIZED_ID,
   name: { tr: "Kategorisiz", en: "Uncategorized", ru: "Без категории", de: "Unkategorisiert" },
-  image_url: null,
-  sort_order: Number.MAX_SAFE_INTEGER,
-  is_active: true,
-  created_at: "",
+  imageUrl: null,
+  sortOrder: Number.MAX_SAFE_INTEGER,
+  isActive: true,
+  isWide: false,
+  createdAt: "",
 };
 
 export default function MenuClient({
@@ -94,13 +112,13 @@ export default function MenuClient({
   allergens,
   tags,
 }: {
-  settings: Settings | null;
+  settings: SettingsPublic | null;
   categories: Category[];
   products: Product[];
   allergens: Allergen[];
   tags: Tag[];
 }) {
-  const [lang, setLang] = useState<Lang>(settings?.default_language ?? "tr");
+  const [lang, setLang] = useState<Lang>(settings?.defaultLanguage ?? "tr");
   const glowDelay = useGlowDelay();
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -120,7 +138,7 @@ export default function MenuClient({
 
   const filteredProducts = useMemo(() => {
     let list = products;
-    if (quickFilter) list = list.filter((p) => p.tag_ids.includes(quickFilter));
+    if (quickFilter) list = list.filter((p) => p.tagIds.includes(quickFilter));
     if (query.trim()) {
       const locale = LOCALE_MAP[lang];
       const q = query.trim().toLocaleLowerCase(locale);
@@ -139,7 +157,7 @@ export default function MenuClient({
     const map = new Map<string, Product[]>();
     for (const cat of categoriesWithUncategorized) map.set(cat.id, []);
     for (const p of filteredProducts) {
-      const key = p.category_id ?? UNCATEGORIZED_ID;
+      const key = p.categoryId ?? UNCATEGORIZED_ID;
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(p);
     }
@@ -173,8 +191,8 @@ export default function MenuClient({
 
 
   const isEmpty = categories.length === 0 && products.length === 0;
-  const theme = getTheme(settings?.theme, settings?.theme_custom_color);
-  const nameFont = getNameFont(settings?.name_font);
+  const theme = getTheme(settings?.theme, settings?.themeCustomColor);
+  const nameFont = getNameFont(settings?.nameFont);
 
   useEffect(() => {
     const vars = themeCssVars(theme);
@@ -190,7 +208,7 @@ export default function MenuClient({
       }
     };
   }, [theme]);
-  const cardsEnabled = settings?.category_cards ?? false;
+  const cardsEnabled = settings?.categoryCards ?? false;
   const showGrid = cardsEnabled && !query.trim() && !quickFilter && !enteredCategory;
   const sectionsToRender =
     cardsEnabled && !query.trim() && !quickFilter && enteredCategory
@@ -200,8 +218,8 @@ export default function MenuClient({
     ? categoriesWithUncategorized.find((c) => c.id === enteredCategory)
     : null;
   const quickFilterTags = tags
-    .filter((tg) => tg.is_quick_filter)
-    .filter((tg) => products.some((p) => p.tag_ids.includes(tg.id)));
+    .filter((tg) => tg.isQuickFilter)
+    .filter((tg) => products.some((p) => p.tagIds.includes(tg.id)));
 
   function toggleQuickFilter(tagId: string) {
     setEnteredCategory(null);
@@ -210,10 +228,10 @@ export default function MenuClient({
 
   const bgStyle: React.CSSProperties = {
     ...themeCssVars(theme),
-    ...(settings?.menu_bg_color ? surfaceTokensFromBackground(settings.menu_bg_color) : {}),
-    ...(settings?.menu_bg_image_url
+    ...(settings?.menuBgColor ? surfaceTokensFromBackground(settings.menuBgColor) : {}),
+    ...(settings?.menuBgImageUrl
       ? {
-          backgroundImage: `url(${settings.menu_bg_image_url})`,
+          backgroundImage: `url(${settings.menuBgImageUrl})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
@@ -224,7 +242,7 @@ export default function MenuClient({
 
   return (
     <div
-      className={`min-h-screen bg-background text-foreground pb-20 ${settings?.apply_font_everywhere ? nameFont.className : ""}`}
+      className={`min-h-screen bg-background text-foreground pb-20 ${settings?.applyFontEverywhere ? nameFont.className : ""}`}
       style={bgStyle}
     >
       {theme.tech && <div className="tech-scanlines" />}
@@ -232,9 +250,9 @@ export default function MenuClient({
       <div className="flex justify-center px-4 pt-4">
         <div
           className={`flex rounded-full border border-border bg-card p-0.5 shadow-sm ${
-            settings?.card_glow ? "animate-border-glow" : ""
+            settings?.cardGlow ? "animate-border-glow" : ""
           }`}
-          style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+          style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
         >
           {(["tr", "en", "ru", "de"] as const).map((l) => (
             <button
@@ -253,20 +271,22 @@ export default function MenuClient({
       <div className="px-4 pt-4">
         <div
           className={`relative mx-auto h-52 w-full max-w-2xl overflow-hidden rounded-3xl bg-background shadow-[0_16px_36px_-14px_rgba(0,0,0,0.45)] sm:h-64 ${
-            settings?.card_glow ? "animate-border-glow" : ""
+            settings?.cardGlow ? "animate-border-glow" : ""
           }`}
-          style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+          style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
         >
           <HeroBanner
             images={
-              settings?.cover_images && settings.cover_images.length > 0
-                ? settings.cover_images
-                : settings?.cover_image_url
-                  ? [settings.cover_image_url]
+              settings?.coverImages && settings.coverImages.length > 0
+                ? settings.coverImages
+                : settings?.coverImageUrl
+                  ? [settings.coverImageUrl]
                   : []
             }
-            slideSeconds={settings?.cover_slide_seconds}
-            cardGlow={settings?.card_glow}
+            slideSeconds={settings?.coverSlideSeconds}
+            cardGlow={settings?.cardGlow}
+            enlargeLabel={t.enlargeImage}
+            closeLabel={t.closeLabel}
           />
           {/* Faint bottom scrim, just enough for the slide dots to stay legible */}
           <div
@@ -278,22 +298,22 @@ export default function MenuClient({
 
       {/* Header identity */}
       <div className="relative z-10 mx-auto mt-5 flex max-w-2xl flex-col items-center gap-2 px-4 text-center">
-        {settings?.show_logo_in_menu && settings.logo_url && (
+        {settings?.showLogoInMenu && settings.logoUrl && (
           <Image
-            src={settings.logo_url}
+            src={settings.logoUrl}
             alt=""
             width={80}
             height={80}
             className={`size-20 rounded-3xl border border-transparent object-cover shadow-[var(--shadow-glow)] ${
-              settings?.card_glow ? "animate-border-glow" : ""
+              settings?.cardGlow ? "animate-border-glow" : ""
             }`}
-            style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+            style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
           />
         )}
         <h1
           className={`text-3xl tracking-tight accent-gradient-text ${nameFont.className} ${theme.tech ? "tech-flicker" : ""}`}
         >
-          {settings?.name ?? "Menü"}
+          {settings?.name ?? t.menuFallbackName}
         </h1>
       </div>
 
@@ -312,9 +332,9 @@ export default function MenuClient({
                 placeholder={t.searchPlaceholder}
                 aria-label={t.searchPlaceholder}
                 className={`h-11 w-full rounded-2xl border border-border bg-card pl-10 pr-4 text-sm text-foreground shadow-sm outline-none transition-all placeholder:text-muted-foreground focus:border-accent/50 focus:ring-2 focus:ring-accent/25 ${
-                  settings?.card_glow ? "animate-border-glow" : ""
+                  settings?.cardGlow ? "animate-border-glow" : ""
                 }`}
-                style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+                style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
               />
             </div>
           </div>
@@ -327,14 +347,14 @@ export default function MenuClient({
                   onClick={() => toggleQuickFilter(tg.id)}
                   style={{
                     animationDelay:
-                      settings?.card_glow && quickFilter !== tg.id
+                      settings?.cardGlow && quickFilter !== tg.id
                         ? `${idx * 40}ms, ${glowDelay ?? "0ms"}`
                         : `${idx * 40}ms`,
                   }}
                   className={`chip animate-float-in ${
                     quickFilter === tg.id
                       ? "chip-active animate-chip-pop"
-                      : settings?.card_glow
+                      : settings?.cardGlow
                         ? "animate-border-glow"
                         : ""
                   }`}
@@ -352,8 +372,8 @@ export default function MenuClient({
             <div className="flex items-center gap-2.5 px-4 pb-3">
               <button
                 onClick={() => setEnteredCategory(null)}
-                className={`chip ${settings?.card_glow ? "animate-border-glow" : ""}`}
-                style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+                className={`chip ${settings?.cardGlow ? "animate-border-glow" : ""}`}
+                style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
               >
                 <ArrowLeft size={15} className="text-accent" />{" "}
                 <span className="accent-gradient-text">{t.categories}</span>
@@ -370,14 +390,14 @@ export default function MenuClient({
                     onClick={() => scrollToCategory(cat.id)}
                     style={{
                       animationDelay:
-                        settings?.card_glow && activeCategory !== cat.id
+                        settings?.cardGlow && activeCategory !== cat.id
                           ? `${idx * 40}ms, ${glowDelay ?? "0ms"}`
                           : `${idx * 40}ms`,
                     }}
                     className={`chip animate-float-in ${
                       activeCategory === cat.id
                         ? "chip-active animate-chip-pop"
-                        : settings?.card_glow
+                        : settings?.cardGlow
                           ? "animate-border-glow"
                           : ""
                     }`}
@@ -435,18 +455,18 @@ export default function MenuClient({
                 }}
                 onTouchStart={() => {}}
                 style={{
-                  animationDelay: settings?.card_glow
+                  animationDelay: settings?.cardGlow
                     ? `${idx * 40}ms, ${glowDelay ?? "0ms"}`
                     : `${idx * 40}ms`,
                 }}
                 className={`animate-float-in group relative flex min-h-36 flex-col items-start justify-end gap-2 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-[var(--shadow-glow)] active:scale-95 ${
-                  settings?.card_glow ? "animate-border-glow" : ""
-                }`}
+                  cat.isWide ? "col-span-2" : ""
+                } ${settings?.cardGlow ? "animate-border-glow" : ""}`}
               >
-                {cat.image_url && (
+                {cat.imageUrl && (
                   <div className="absolute inset-0 overflow-hidden">
                     <ImageWithSkeleton
-                      src={cat.image_url}
+                      src={cat.imageUrl}
                       alt=""
                       fill
                       sizes="(max-width: 640px) 50vw, 33vw"
@@ -457,7 +477,7 @@ export default function MenuClient({
                   </div>
                 )}
                 <span
-                  className={`relative flex size-10 items-center justify-center rounded-xl accent-gradient text-accent-foreground ${cat.image_url ? "hidden" : ""}`}
+                  className={`relative flex size-10 items-center justify-center rounded-xl accent-gradient text-accent-foreground ${cat.imageUrl ? "hidden" : ""}`}
                 >
                   <UtensilsCrossed size={18} />
                 </span>
@@ -465,14 +485,14 @@ export default function MenuClient({
                   <span className="overflow-hidden">
                     <span
                       style={{ animationDelay: `${idx * 40 + 150}ms` }}
-                      className={`animate-name-reveal block accent-gradient-text font-semibold leading-snug ${cat.image_url ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" : ""}`}
+                      className={`animate-name-reveal block accent-gradient-text font-semibold leading-snug ${cat.imageUrl ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" : ""}`}
                     >
                       {localizedName(cat, lang)}
                     </span>
                   </span>
                   <ChevronRight
                     size={16}
-                    className={`shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${cat.image_url ? "text-white/80" : "text-muted-foreground"}`}
+                    className={`shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${cat.imageUrl ? "text-white/80" : "text-muted-foreground"}`}
                   />
                 </div>
               </button>
@@ -488,9 +508,9 @@ export default function MenuClient({
               className="pt-7"
             >
               <h2 className="mb-4 flex items-center gap-3 text-xl font-bold tracking-tight">
-                {cat.image_url ? (
+                {cat.imageUrl ? (
                   <ImageWithSkeleton
-                    src={cat.image_url}
+                    src={cat.imageUrl}
                     alt=""
                     width={36}
                     height={36}
@@ -518,15 +538,15 @@ export default function MenuClient({
                       }
                     }}
                     onTouchStart={() => {}}
-                    style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+                    style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
                     className={`group flex cursor-pointer gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-card-hover hover:shadow-[var(--shadow-glow)] focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.98] ${
-                      settings?.card_glow ? "animate-border-glow" : ""
+                      settings?.cardGlow ? "animate-border-glow" : ""
                     }`}
                   >
                     <div className="relative shrink-0">
-                      {p.image_url ? (
+                      {p.imageUrl ? (
                         <ImageWithSkeleton
-                          src={p.image_url}
+                          src={p.imageUrl}
                           alt={localizedName(p, lang)}
                           fill
                           sizes="72px"
@@ -538,9 +558,9 @@ export default function MenuClient({
                           <UtensilsCrossed size={18} />
                         </div>
                       )}
-                      {p.discount_price != null && p.discount_price < p.price && (
+                      {p.discountPrice != null && p.discountPrice < p.price && (
                         <span className="animate-discount-pulse absolute -left-1.5 -top-1.5 rounded-full bg-gradient-to-br from-red-500 to-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                          -%{discountPercent(p.price, p.discount_price)}
+                          -%{discountPercent(p.price, p.discountPrice)}
                         </span>
                       )}
                     </div>
@@ -550,8 +570,8 @@ export default function MenuClient({
                           {localizedName(p, lang)}
                         </h3>
                         {(() => {
-                          const hasDiscount = p.discount_price != null && p.discount_price < p.price;
-                          const priceText = formatPrice(hasDiscount ? p.discount_price! : p.price, currency, lang);
+                          const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
+                          const priceText = formatPrice(hasDiscount ? p.discountPrice! : p.price, currency, lang);
                           const wasText = formatPrice(p.price, currency, lang);
                           const sizeClass = priceText.length > 7 ? "text-xs" : priceText.length > 5 ? "text-sm" : "";
                           return (
@@ -587,9 +607,9 @@ export default function MenuClient({
                           {p.calories} kcal
                         </span>
                       )}
-                      {p.tag_ids.length > 0 && (
+                      {p.tagIds.length > 0 && (
                         <div className="mt-auto flex flex-wrap items-center gap-1 pt-1.5">
-                          {p.tag_ids.map((id) => {
+                          {p.tagIds.map((id) => {
                             const tg = tagMap.get(id);
                             if (!tg) return null;
                             return (
@@ -604,9 +624,9 @@ export default function MenuClient({
                           })}
                         </div>
                       )}
-                      {p.allergen_ids.length > 0 && (
-                        <div className={`flex flex-wrap gap-1 ${p.tag_ids.length > 0 ? "mt-1.5 border-t border-border/60 pt-1.5" : "mt-auto pt-1.5"}`}>
-                          {p.allergen_ids.map((id) => {
+                      {p.allergenIds.length > 0 && (
+                        <div className={`flex flex-wrap gap-1 ${p.tagIds.length > 0 ? "mt-1.5 border-t border-border/60 pt-1.5" : "mt-auto pt-1.5"}`}>
+                          {p.allergenIds.map((id) => {
                             const a = allergenMap.get(id);
                             if (!a) return null;
                             return (
@@ -633,25 +653,25 @@ export default function MenuClient({
 
         <footer className="mt-12 flex flex-col items-center gap-5 pb-4 text-center">
           {(() => {
-            const hasReview = isValidHttpUrl(settings?.google_review_url);
-            const hasInstagram = isValidHttpUrl(settings?.instagram_url);
-            const hasTiktok = isValidHttpUrl(settings?.tiktok_url);
-            const hasX = isValidHttpUrl(settings?.x_url);
-            const hasFacebook = isValidHttpUrl(settings?.facebook_url);
+            const hasReview = isValidHttpUrl(settings?.googleReviewUrl);
+            const hasInstagram = isValidHttpUrl(settings?.instagramUrl);
+            const hasTiktok = isValidHttpUrl(settings?.tiktokUrl);
+            const hasX = isValidHttpUrl(settings?.xUrl);
+            const hasFacebook = isValidHttpUrl(settings?.facebookUrl);
             const hasSocial = hasInstagram || hasTiktok || hasX || hasFacebook;
-            const hasLocation = isValidHttpUrl(settings?.location_url);
-            const hasContact = !!settings?.contact_phone || !!settings?.contact_phone_2 || !!settings?.contact_address || hasLocation;
+            const hasLocation = isValidHttpUrl(settings?.locationUrl);
+            const hasContact = !!settings?.contactPhone || !!settings?.contactPhone2 || !!settings?.contactAddress || hasLocation;
             if (!hasReview && !hasSocial && !hasContact) return null;
             return (
               <div
                 className={`flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow duration-300 hover:shadow-[var(--shadow-glow)] ${
-                  settings?.card_glow ? "animate-border-glow" : ""
+                  settings?.cardGlow ? "animate-border-glow" : ""
                 }`}
-                style={settings?.card_glow ? { animationDelay: glowDelay } : undefined}
+                style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
               >
                 {hasReview && (
                   <a
-                    href={settings!.google_review_url!}
+                    href={settings!.googleReviewUrl!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 rounded-full accent-gradient px-5 py-2.5 text-sm font-semibold text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03]"
@@ -665,7 +685,7 @@ export default function MenuClient({
                   <div className="flex items-center justify-center gap-3">
                     {hasInstagram && (
                       <a
-                        href={settings!.instagram_url!}
+                        href={settings!.instagramUrl!}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Instagram"
@@ -676,7 +696,7 @@ export default function MenuClient({
                     )}
                     {hasTiktok && (
                       <a
-                        href={settings!.tiktok_url!}
+                        href={settings!.tiktokUrl!}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="TikTok"
@@ -687,7 +707,7 @@ export default function MenuClient({
                     )}
                     {hasX && (
                       <a
-                        href={settings!.x_url!}
+                        href={settings!.xUrl!}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="X"
@@ -698,7 +718,7 @@ export default function MenuClient({
                     )}
                     {hasFacebook && (
                       <a
-                        href={settings!.facebook_url!}
+                        href={settings!.facebookUrl!}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Facebook"
@@ -712,39 +732,39 @@ export default function MenuClient({
 
                 {hasContact && (
                   <div className={`flex w-full flex-col gap-0.5 ${hasReview || hasSocial ? "border-t border-border pt-5" : ""}`}>
-                    {settings?.contact_phone && (
+                    {settings?.contactPhone && (
                       <a
-                        href={`tel:${settings.contact_phone}`}
+                        href={`tel:${settings.contactPhone}`}
                         className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-sm font-medium transition-colors hover:bg-muted"
                       >
                         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
                           <Phone size={13} />
                         </span>
-                        {settings.contact_phone}
+                        {settings.contactPhone}
                       </a>
                     )}
-                    {settings?.contact_phone_2 && (
+                    {settings?.contactPhone2 && (
                       <a
-                        href={`tel:${settings.contact_phone_2}`}
+                        href={`tel:${settings.contactPhone2}`}
                         className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-sm font-medium transition-colors hover:bg-muted"
                       >
                         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
                           <Phone size={13} />
                         </span>
-                        {settings.contact_phone_2}
+                        {settings.contactPhone2}
                       </a>
                     )}
-                    {settings?.contact_address && (
+                    {settings?.contactAddress && (
                       <div className="flex items-center gap-2.5 px-2 py-1 text-left text-sm text-muted-foreground">
                         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-accent">
                           <MapPin size={13} />
                         </span>
-                        {settings.contact_address}
+                        {settings.contactAddress}
                       </div>
                     )}
                     {hasLocation && (
                       <a
-                        href={settings!.location_url!}
+                        href={settings!.locationUrl!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="mt-1.5 flex items-center justify-center gap-2 rounded-xl border border-accent/40 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
@@ -773,18 +793,25 @@ export default function MenuClient({
           currency={currency}
           allergens={allergens}
           tags={tags}
-          cardGlow={settings?.card_glow}
+          cardGlow={settings?.cardGlow}
           onClose={() => setSelectedProduct(null)}
         />
       )}
 
-      <ScrollToTopButton />
+      <ScrollToTopButton label={t.backToTop} />
 
       <SplashScreen
-        name={settings?.name ?? "Menü"}
-        logoUrl={settings?.logo_url ?? null}
-        durationMs={settings?.splash_duration_ms}
+        name={settings?.name ?? t.menuFallbackName}
+        logoUrl={settings?.logoUrl ?? null}
+        durationMs={settings?.splashDurationMs}
         nameFontClassName={nameFont.className}
+      />
+
+      <WelcomeBannerModal
+        images={settings?.welcomeImages ?? []}
+        slideSeconds={settings?.welcomeSlideSeconds}
+        showAfterMs={(settings?.splashDurationMs ?? 800) + 300}
+        closeLabel={t.closeLabel}
       />
     </div>
   );

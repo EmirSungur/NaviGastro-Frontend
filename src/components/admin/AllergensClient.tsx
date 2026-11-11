@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useState } from "react";
 import * as allergenService from "@/services/allergenService";
 import type { Allergen } from "@/lib/types";
@@ -7,6 +8,7 @@ import { Plus, Pencil, Trash2, X, Check, Lock, LockOpen } from "lucide-react";
 import { useRestaurant } from "@/lib/restaurant-context";
 import ColorWheelPicker from "./ColorWheelPicker";
 import { useAdminLang } from "@/lib/admin-i18n";
+import { useEditLock } from "@/lib/edit-lock";
 
 const DEFAULT_COLOR = "#ef4444";
 
@@ -14,7 +16,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
   const restaurant = useRestaurant();
   const { t } = useAdminLang();
   const [allergens, setAllergens] = useState(initialAllergens);
-  const [locked, setLocked] = useState(true);
+  const { locked, setLocked, showLockButton } = useEditLock();
   const [adding, setAdding] = useState(false);
   const [newTr, setNewTr] = useState("");
   const [newEn, setNewEn] = useState("");
@@ -41,7 +43,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
     if (!newTr.trim()) return;
     setBusy(true);
     setError(null);
-    const maxSort = allergens.reduce((m, a) => Math.max(m, a.sort_order), -1);
+    const maxSort = allergens.reduce((m, a) => Math.max(m, a.sortOrder), -1);
     try {
       await allergenService.create(restaurant.slug, {
         name: {
@@ -51,11 +53,11 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
           de: newDe.trim() || null,
         },
         color: newColor,
-        sort_order: maxSort + 1,
+        sortOrder: maxSort + 1,
       });
     } catch (err) {
       setBusy(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setBusy(false);
@@ -94,7 +96,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
       });
     } catch (err) {
       setBusy(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setBusy(false);
@@ -109,7 +111,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
     try {
       await allergenService.remove(restaurant.slug, a.id);
     } catch (err) {
-      setError(t("error_delete_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_delete_failed") + ": " + apiErrorText(err, t));
       return;
     }
     refresh();
@@ -123,16 +125,18 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
           <p className="text-sm text-muted-foreground">{t("allergens_subtitle")}</p>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={() => setLocked((v) => !v)}
-            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
-              locked ? "border-border" : "border-accent/50 text-accent"
-            }`}
-            title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
-          >
-            {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? t("common_locked") : t("common_unlocked")}
-          </button>
+          {showLockButton && (
+            <button
+              onClick={() => setLocked((v) => !v)}
+              className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+                locked ? "border-border" : "border-accent/50 text-accent"
+              }`}
+              title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
+            >
+              {locked ? <Lock size={15} /> : <LockOpen size={15} />}
+              {locked ? t("common_locked") : t("common_unlocked")}
+            </button>
+          )}
           <button
             onClick={() => !locked && setAdding((v) => !v)}
             disabled={locked}

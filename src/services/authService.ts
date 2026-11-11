@@ -7,7 +7,7 @@ export async function login(identifier: string, password: string): Promise<Login
     method: "POST",
     body: JSON.stringify({ identifier, password }),
   });
-  setStoredToken(result.token);
+  setStoredToken(result.token, result.expiresInSeconds);
   return result;
 }
 

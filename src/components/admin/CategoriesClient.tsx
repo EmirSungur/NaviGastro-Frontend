@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import * as categoryService from "@/services/categoryService";
@@ -23,9 +24,11 @@ import {
 import ImageCropModal from "./ImageCropModal";
 import ImageViewerModal from "@/components/shared/ImageViewerModal";
 import { useRestaurant } from "@/lib/restaurant-context";
-import { imageTooLarge } from "@/lib/upload-limits";
+import { imageTooLarge, imageTooLargeText } from "@/lib/upload-limits";
+import { useAppConfig } from "@/lib/app-config";
 import { useAdminLang } from "@/lib/admin-i18n";
 import { localizedName } from "@/lib/types";
+import { useEditLock } from "@/lib/edit-lock";
 
 export default function CategoriesClient({
   initialCategories,
@@ -34,8 +37,9 @@ export default function CategoriesClient({
 }) {
   const restaurant = useRestaurant();
   const { t, lang } = useAdminLang();
+  const appConfig = useAppConfig();
   const [categories, setCategories] = useState(initialCategories);
-  const [locked, setLocked] = useState(true);
+  const { locked, setLocked, showLockButton } = useEditLock();
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
@@ -48,12 +52,14 @@ export default function CategoriesClient({
   const [newRu, setNewRu] = useState("");
   const [newDe, setNewDe] = useState("");
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [newWide, setNewWide] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTr, setEditTr] = useState("");
   const [editEn, setEditEn] = useState("");
   const [editRu, setEditRu] = useState("");
   const [editDe, setEditDe] = useState("");
   const [editImageUrl, setEditImageUrl] = useState("");
+  const [editWide, setEditWide] = useState(false);
   const [editOriginalImageUrl, setEditOriginalImageUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -91,8 +97,8 @@ export default function CategoriesClient({
     setRecropUrl(null);
     setCropContext(null);
 
-    if (imageTooLarge(blob)) {
-      setError(t("error_image_too_large"));
+    if (imageTooLarge(blob, appConfig?.maxImageBytes)) {
+      setError(imageTooLargeText(t("error_image_too_large"), appConfig?.maxImageBytes));
       return;
     }
 
@@ -103,7 +109,7 @@ export default function CategoriesClient({
       url = await uploadService.upload(restaurant.slug, "categories", blob);
     } catch (err) {
       setBusy(false);
-      setError(t("error_upload_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_upload_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setBusy(false);
@@ -120,7 +126,7 @@ export default function CategoriesClient({
     if (!newTr.trim()) return;
     setBusy(true);
     setError(null);
-    const maxSort = categories.reduce((m, c) => Math.max(m, c.sort_order), -1);
+    const maxSort = categories.reduce((m, c) => Math.max(m, c.sortOrder), -1);
     try {
       await categoryService.create(restaurant.slug, {
         name: {
@@ -129,12 +135,13 @@ export default function CategoriesClient({
           ru: newRu.trim() || null,
           de: newDe.trim() || null,
         },
-        image_url: newImageUrl || null,
-        sort_order: maxSort + 1,
+        imageUrl: newImageUrl || null,
+        sortOrder: maxSort + 1,
+        isWide: newWide,
       });
     } catch (err) {
       setBusy(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setBusy(false);
@@ -143,6 +150,7 @@ export default function CategoriesClient({
     setNewRu("");
     setNewDe("");
     setNewImageUrl("");
+    setNewWide(false);
     setAdding(false);
     refresh();
   }
@@ -153,8 +161,9 @@ export default function CategoriesClient({
     setEditEn(cat.name.en ?? "");
     setEditRu(cat.name.ru ?? "");
     setEditDe(cat.name.de ?? "");
-    setEditImageUrl(cat.image_url ?? "");
-    setEditOriginalImageUrl(cat.image_url ?? "");
+    setEditImageUrl(cat.imageUrl ?? "");
+    setEditOriginalImageUrl(cat.imageUrl ?? "");
+    setEditWide(cat.isWide);
   }
 
   async function saveEdit(id: string) {
@@ -169,11 +178,12 @@ export default function CategoriesClient({
           ru: editRu.trim() || null,
           de: editDe.trim() || null,
         },
-        image_url: editImageUrl || null,
+        imageUrl: editImageUrl || null,
+        isWide: editWide,
       });
     } catch (err) {
       setBusy(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setBusy(false);
@@ -188,14 +198,15 @@ export default function CategoriesClient({
     if (locked) return;
     setError(null);
     try {
-      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece is_active değişse de mevcut değerler gönderilmeli.
+      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece isActive değişse de mevcut değerler gönderilmeli.
       await categoryService.update(restaurant.slug, cat.id, {
         name: cat.name,
-        image_url: cat.image_url,
-        is_active: !cat.is_active,
+        imageUrl: cat.imageUrl,
+        isActive: !cat.isActive,
+        isWide: cat.isWide,
       });
     } catch (err) {
-      setError(t("error_update_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_update_failed") + ": " + apiErrorText(err, t));
       return;
     }
     refresh();
@@ -213,10 +224,10 @@ export default function CategoriesClient({
     try {
       await categoryService.remove(restaurant.slug, cat.id);
     } catch (err) {
-      setError(t("error_delete_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_delete_failed") + ": " + apiErrorText(err, t));
       return;
     }
-    uploadService.remove(restaurant.slug, cat.image_url);
+    uploadService.remove(restaurant.slug, cat.imageUrl);
     refresh();
   }
 
@@ -227,7 +238,7 @@ export default function CategoriesClient({
     const [moved] = reordered.splice(sourceIndex, 1);
     reordered.splice(insertAt, 0, moved);
 
-    const reorderedWithSort = reordered.map((c, i) => ({ ...c, sort_order: i }));
+    const reorderedWithSort = reordered.map((c, i) => ({ ...c, sortOrder: i }));
     setCategories(reorderedWithSort);
 
     setReordering(true);
@@ -237,7 +248,7 @@ export default function CategoriesClient({
         reorderedWithSort.map((c) => c.id),
       );
     } catch (err) {
-      setError(t("error_reorder_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_reorder_failed") + ": " + apiErrorText(err, t));
       await refresh();
     } finally {
       setReordering(false);
@@ -273,6 +284,10 @@ export default function CategoriesClient({
         setOverIndex(hit.index);
         setDropPosition(hit.position);
       }
+      // Ekran kenarına yaklaşınca otomatik kaydır, uzun listelerde alt/üst satırlara erişilebilsin.
+      const EDGE = 80;
+      if (e.clientY < EDGE) window.scrollBy(0, -14);
+      else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 14);
     }
 
     function onUp(e: PointerEvent) {
@@ -307,16 +322,18 @@ export default function CategoriesClient({
           <p className="text-sm text-muted-foreground">{t("categories_subtitle")}</p>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={() => setLocked((v) => !v)}
-            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
-              locked ? "border-border" : "border-accent/50 text-accent"
-            }`}
-            title={locked ? t("unlock_to_reorder") : t("common_lock_title_unlocked")}
-          >
-            {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? t("common_locked") : t("common_unlocked")}
-          </button>
+          {showLockButton && (
+            <button
+              onClick={() => setLocked((v) => !v)}
+              className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+                locked ? "border-border" : "border-accent/50 text-accent"
+              }`}
+              title={locked ? t("unlock_to_reorder") : t("common_lock_title_unlocked")}
+            >
+              {locked ? <Lock size={15} /> : <LockOpen size={15} />}
+              {locked ? t("common_locked") : t("common_unlocked")}
+            </button>
+          )}
           <button
             onClick={() => !locked && setAdding((v) => !v)}
             disabled={locked}
@@ -371,6 +388,21 @@ export default function CategoriesClient({
                 )}
               </div>
             </div>
+            <label className="mt-3 flex items-center gap-2.5 text-sm">
+              <button
+                type="button"
+                onClick={() => setNewWide((v) => !v)}
+                role="switch"
+                aria-checked={newWide}
+                className={`switch-track shrink-0 ${newWide ? "switch-track-on" : ""}`}
+              >
+                <span className="switch-knob" />
+              </button>
+              <span>
+                {t("categories_wide")}
+                <span className="block text-xs font-normal text-muted-foreground">{t("categories_wide_hint")}</span>
+              </span>
+            </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <input
@@ -408,7 +440,11 @@ export default function CategoriesClient({
               {t("common_save")}
             </button>
             <button
-              onClick={() => setAdding(false)}
+              onClick={() => {
+                if (newImageUrl) uploadService.remove(restaurant.slug, newImageUrl);
+                setNewImageUrl("");
+                setAdding(false);
+              }}
               className="rounded-lg border border-border px-4 py-2 text-sm font-medium"
             >
               {t("common_cancel")}
@@ -430,7 +466,7 @@ export default function CategoriesClient({
                 ref={(el) => {
                   rowRefs.current[i] = el;
                 }}
-                className={`flex items-center gap-3 rounded-xl border bg-card p-3 transition-opacity ${!cat.is_active ? "opacity-50" : ""} ${dragIndex === i ? "opacity-40" : ""} border-border`}
+                className={`flex items-center gap-3 rounded-xl border bg-card p-3 transition-opacity ${!cat.isActive ? "opacity-50" : ""} ${dragIndex === i ? "opacity-40" : ""} border-border`}
                 style={{ touchAction: dragIndex !== null ? "none" : undefined }}
               >
               {!locked && !reordering && (
@@ -477,6 +513,18 @@ export default function CategoriesClient({
                       )}
                     </div>
                   </div>
+                  <label className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setEditWide((v) => !v)}
+                      role="switch"
+                      aria-checked={editWide}
+                      className={`switch-track shrink-0 ${editWide ? "switch-track-on" : ""}`}
+                    >
+                      <span className="switch-knob" />
+                    </button>
+                    {t("categories_wide")}
+                  </label>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
                       autoFocus
@@ -507,7 +555,15 @@ export default function CategoriesClient({
                       <button onClick={() => saveEdit(cat.id)} className="rounded-lg accent-gradient p-1.5 text-accent-foreground">
                         <Check size={16} />
                       </button>
-                      <button onClick={() => setEditingId(null)} className="rounded-lg border border-border p-1.5">
+                      <button
+                        onClick={() => {
+                          if (editImageUrl && editImageUrl !== editOriginalImageUrl) {
+                            uploadService.remove(restaurant.slug, editImageUrl);
+                          }
+                          setEditingId(null);
+                        }}
+                        className="rounded-lg border border-border p-1.5"
+                      >
                         <X size={16} />
                       </button>
                     </div>
@@ -515,8 +571,8 @@ export default function CategoriesClient({
                 </div>
               ) : (
                 <>
-                  {cat.image_url ? (
-                    <Image src={cat.image_url} alt="" width={48} height={48} draggable={false} className="size-12 shrink-0 rounded-lg object-cover" />
+                  {cat.imageUrl ? (
+                    <Image src={cat.imageUrl} alt="" width={48} height={48} draggable={false} className="size-12 shrink-0 rounded-lg object-cover" />
                   ) : (
                     <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                       <UtensilsCrossed size={18} />
@@ -532,9 +588,9 @@ export default function CategoriesClient({
                     onClick={() => toggleActive(cat)}
                     disabled={locked}
                     className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                    title={locked ? t("unlock_to_toggle") : cat.is_active ? t("products_hide") : t("products_show")}
+                    title={locked ? t("unlock_to_toggle") : cat.isActive ? t("products_hide") : t("products_show")}
                   >
-                    {cat.is_active ? <Eye size={17} /> : <EyeOff size={17} />}
+                    {cat.isActive ? <Eye size={17} /> : <EyeOff size={17} />}
                   </button>
                   <button
                     onClick={() => startEditGuarded(cat)}
@@ -566,7 +622,11 @@ export default function CategoriesClient({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          aspect={1}
+          // Kategori görseli menüde 3 farklı yerde farklı oranda çıkabiliyor: "kart" modunda normal
+          // kart ~5:4, "duble" (isWide) kart ~2.5:1, liste modunda ise 1:1 küçük ikon. Tek bir kırpma
+          // hepsine birebir uyamaz — en sık görülen normal kart oranı (canlı ölçüldü: ~1.24) esas alındı.
+          aspect={5 / 4}
+          roundedClassName="rounded-2xl"
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);
@@ -576,16 +636,18 @@ export default function CategoriesClient({
         />
       )}
 
-      {viewingImage && <ImageViewerModal src={viewingImage} onClose={() => setViewingImage(null)} />}
+      {viewingImage && (
+        <ImageViewerModal src={viewingImage} onClose={() => setViewingImage(null)} closeLabel={t("common_close")} />
+      )}
 
       {dragIndex !== null && ghostPos && categories[dragIndex] && (
         <div
           className="pointer-events-none fixed z-50 flex w-64 items-center gap-3 rounded-xl border border-accent/50 bg-card p-3 opacity-90 shadow-[var(--shadow-glow)]"
           style={{ left: ghostPos.x + 16, top: ghostPos.y - 24 }}
         >
-          {categories[dragIndex].image_url ? (
+          {categories[dragIndex].imageUrl ? (
             <Image
-              src={categories[dragIndex].image_url!}
+              src={categories[dragIndex].imageUrl!}
               alt=""
               width={40}
               height={40}

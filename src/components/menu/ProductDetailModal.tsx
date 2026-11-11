@@ -34,6 +34,12 @@ const TAGS_LABEL: Record<Lang, string> = {
   ru: "Теги",
   de: "Etiketten",
 };
+const CLOSE_LABEL: Record<Lang, string> = {
+  tr: "Kapat",
+  en: "Close",
+  ru: "Закрыть",
+  de: "Schließen",
+};
 const NUTRITION_LABELS = {
   calories: { tr: "Kalori", en: "Calories", ru: "Калории", de: "Kalorien" },
   protein: { tr: "Protein", en: "Protein", ru: "Белки", de: "Eiweiß" },
@@ -63,7 +69,7 @@ export default function ProductDetailModal({
   useFocusTrap(dialogRef);
   const glowDelay = useGlowDelay();
 
-  const images = [product.image_url, ...product.gallery_urls].filter((url): url is string => !!url);
+  const images = [product.imageUrl, ...product.galleryUrls].filter((url): url is string => !!url);
   const [activeImage, setActiveImage] = useState(0);
 
   function scrollToImage(index: number) {
@@ -108,20 +114,20 @@ export default function ProductDetailModal({
   const name = localizedName(product, lang);
   const description = localizedDescription(product, lang);
   const ingredients = localizedIngredients(product, lang);
-  const productAllergens = product.allergen_ids
+  const productAllergens = product.allergenIds
     .map((id) => allergens.find((a) => a.id === id))
     .filter((a): a is Allergen => !!a);
-  const productTags = product.tag_ids
+  const productTags = product.tagIds
     .map((id) => tags.find((tg) => tg.id === id))
     .filter((tg): tg is Tag => !!tg);
   const symbol = currency === "TRY" ? "₺" : currency;
-  const hasDiscount = product.discount_price != null && product.discount_price < product.price;
+  const hasDiscount = product.discountPrice != null && product.discountPrice < product.price;
   const formatAmount = (amount: number) =>
     amount.toLocaleString(LOCALE_MAP[lang], {
       minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
       maximumFractionDigits: 2,
     });
-  const priceValue = formatAmount(hasDiscount ? product.discount_price! : product.price);
+  const priceValue = formatAmount(hasDiscount ? product.discountPrice! : product.price);
 
   return (
     <div
@@ -181,12 +187,12 @@ export default function ProductDetailModal({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
           {hasDiscount && (
             <span className="animate-discount-pulse absolute left-3 top-3 rounded-full bg-gradient-to-br from-red-500 to-rose-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
-              -%{discountPercent(product.price, product.discount_price!)}
+              -%{discountPercent(product.price, product.discountPrice!)}
             </span>
           )}
           <button
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={CLOSE_LABEL[lang]}
             className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full border border-accent/40 bg-black/40 text-white backdrop-blur"
           >
             <X size={18} />
@@ -214,7 +220,7 @@ export default function ProductDetailModal({
 
           {description && <p className="mt-3 leading-relaxed text-muted-foreground">{description}</p>}
 
-          {(product.calories != null || product.protein_g != null || product.carbs_g != null || product.fat_g != null) && (
+          {(product.calories != null || product.proteinG != null || product.carbsG != null || product.fatG != null) && (
             <div className="mt-4 grid grid-cols-4 gap-2">
               {product.calories != null && (
                 <div className="flex flex-col items-center gap-0.5 rounded-xl border border-border bg-muted py-2">
@@ -222,21 +228,21 @@ export default function ProductDetailModal({
                   <span className="text-[11px] text-muted-foreground">{NUTRITION_LABELS.calories[lang]}</span>
                 </div>
               )}
-              {product.protein_g != null && (
+              {product.proteinG != null && (
                 <div className="flex flex-col items-center gap-0.5 rounded-xl border border-border bg-muted py-2">
-                  <span className="text-sm font-bold">{product.protein_g}g</span>
+                  <span className="text-sm font-bold">{product.proteinG}g</span>
                   <span className="text-[11px] text-muted-foreground">{NUTRITION_LABELS.protein[lang]}</span>
                 </div>
               )}
-              {product.carbs_g != null && (
+              {product.carbsG != null && (
                 <div className="flex flex-col items-center gap-0.5 rounded-xl border border-border bg-muted py-2">
-                  <span className="text-sm font-bold">{product.carbs_g}g</span>
+                  <span className="text-sm font-bold">{product.carbsG}g</span>
                   <span className="text-[11px] text-muted-foreground">{NUTRITION_LABELS.carbs[lang]}</span>
                 </div>
               )}
-              {product.fat_g != null && (
+              {product.fatG != null && (
                 <div className="flex flex-col items-center gap-0.5 rounded-xl border border-border bg-muted py-2">
-                  <span className="text-sm font-bold">{product.fat_g}g</span>
+                  <span className="text-sm font-bold">{product.fatG}g</span>
                   <span className="text-[11px] text-muted-foreground">{NUTRITION_LABELS.fat[lang]}</span>
                 </div>
               )}

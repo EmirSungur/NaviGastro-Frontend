@@ -11,6 +11,9 @@ test("müşteri menüsü açılır ve bir ürüne tıklayınca detay modalı gö
   const url = token ? `/menu/${slug}?t=${token}` : `/menu/${slug}`;
   await page.goto(url);
 
+  // Menü önce kategori kartlarını gösterir; ürünler kategoriye girince listelenir.
+  await page.locator("main").getByRole("button").first().click();
+
   const firstProduct = page.locator("article").first();
   await expect(firstProduct).toBeVisible();
 

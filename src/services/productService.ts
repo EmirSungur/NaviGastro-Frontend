@@ -1,72 +1,75 @@
-import type { LocalizedText, Product } from "@/lib/types";
+import type { components } from "@/api/schema";
+import { toLocalizedMap, type LocalizedText, type Product } from "@/lib/types";
 import { apiFetch } from "./apiClient";
-import type { ProductDto } from "./backendTypes";
-import { mapProduct } from "./mappers";
+import { revalidateMenu } from "./revalidateMenu";
 
-/** PUT tüm alanları koşulsuz yazar — is_active gibi tek bir alanı değiştirirken bile ürünün tüm verisi gönderilmeli. */
+/** PUT tüm alanları koşulsuz yazar — isActive gibi tek bir alanı değiştirirken bile ürünün tüm verisi gönderilmeli. */
 export interface ProductWritePayload {
   name: LocalizedText;
   description: LocalizedText | null;
   ingredients: LocalizedText | null;
   price: number;
-  discount_price: number | null;
-  category_id: string | null;
-  tag_ids: string[];
-  allergen_ids: string[];
-  image_url: string | null;
-  gallery_urls: string[];
+  discountPrice: number | null;
+  categoryId: string | null;
+  tagIds: string[];
+  allergenIds: string[];
+  imageUrl: string | null;
+  galleryUrls: string[];
   calories: number | null;
-  protein_g: number | null;
-  carbs_g: number | null;
-  fat_g: number | null;
-  is_active?: boolean;
-  sort_order?: number;
+  proteinG: number | null;
+  carbsG: number | null;
+  fatG: number | null;
+  isActive?: boolean;
+  sortOrder?: number;
 }
 
-function toRequestBody(payload: ProductWritePayload) {
+function toRequestBody(payload: ProductWritePayload): components["schemas"]["ProductRequest"] {
   return {
-    categoryId: payload.category_id,
-    name: payload.name,
-    description: payload.description,
-    ingredients: payload.ingredients,
+    categoryId: payload.categoryId,
+    name: toLocalizedMap(payload.name),
+    description: payload.description ? toLocalizedMap(payload.description) : null,
+    ingredients: payload.ingredients ? toLocalizedMap(payload.ingredients) : null,
     price: payload.price,
-    discountPrice: payload.discount_price,
-    imageUrl: payload.image_url,
-    galleryUrls: payload.gallery_urls,
-    allergenIds: payload.allergen_ids,
-    tagIds: payload.tag_ids,
-    isActive: payload.is_active,
-    sortOrder: payload.sort_order,
+    discountPrice: payload.discountPrice,
+    imageUrl: payload.imageUrl,
+    galleryUrls: payload.galleryUrls,
+    allergenIds: payload.allergenIds,
+    tagIds: payload.tagIds,
+    isActive: payload.isActive,
+    sortOrder: payload.sortOrder,
     calories: payload.calories,
-    proteinG: payload.protein_g,
-    carbsG: payload.carbs_g,
-    fatG: payload.fat_g,
+    proteinG: payload.proteinG,
+    carbsG: payload.carbsG,
+    fatG: payload.fatG,
   };
 }
 
 export async function list(slug: string): Promise<Product[]> {
-  const dtos = await apiFetch<ProductDto[]>(`/admin/${slug}/products`);
-  return dtos.map(mapProduct);
+  const dtos = await apiFetch<Product[]>(`/admin/${slug}/products`);
+  return dtos;
 }
 
 export async function create(slug: string, payload: ProductWritePayload): Promise<Product> {
-  const dto = await apiFetch<ProductDto>(`/admin/${slug}/products`, {
+  const dto = await apiFetch<Product>(`/admin/${slug}/products`, {
     method: "POST",
     body: JSON.stringify(toRequestBody(payload)),
   });
-  return mapProduct(dto);
+  await revalidateMenu(slug);
+  return dto;
 }
 
 export async function update(slug: string, id: string, payload: ProductWritePayload): Promise<Product> {
-  const dto = await apiFetch<ProductDto>(`/admin/${slug}/products/${id}`, {
+  const dto = await apiFetch<Product>(`/admin/${slug}/products/${id}`, {
     method: "PUT",
     body: JSON.stringify(toRequestBody(payload)),
   });
-  return mapProduct(dto);
+  await revalidateMenu(slug);
+  return dto;
 }
 
 export async function remove(slug: string, id: string): Promise<void> {
   await apiFetch<void>(`/admin/${slug}/products/${id}`, { method: "DELETE" });
+  await revalidateMenu(slug);
 }
 
 export async function reorder(slug: string, orderedIds: string[]): Promise<void> {
@@ -74,4 +77,5 @@ export async function reorder(slug: string, orderedIds: string[]): Promise<void>
     method: "POST",
     body: JSON.stringify({ orderedIds }),
   });
+  await revalidateMenu(slug);
 }

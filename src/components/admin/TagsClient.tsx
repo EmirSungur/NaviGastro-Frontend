@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { apiErrorText } from "@/lib/api-error-text";
+import { useEffect, useRef, useState } from "react";
 import * as tagService from "@/services/tagService";
 import type { Tag } from "@/lib/types";
-import { Plus, Pencil, Trash2, X, Check, Lock, LockOpen } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Check, Lock, LockOpen, GripVertical } from "lucide-react";
 import { useRestaurant } from "@/lib/restaurant-context";
 import ColorWheelPicker from "./ColorWheelPicker";
 import { useAdminLang } from "@/lib/admin-i18n";
+import { useEditLock } from "@/lib/edit-lock";
 
 const DEFAULT_COLOR = "#64748b";
 const DEFAULT_EMOJI = "🏷️";
@@ -15,7 +17,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
   const restaurant = useRestaurant();
   const { t: tt } = useAdminLang();
   const [tags, setTags] = useState(initialTags);
-  const [locked, setLocked] = useState(true);
+  const { locked, setLocked, showLockButton } = useEditLock();
   const [adding, setAdding] = useState(false);
   const [newTr, setNewTr] = useState("");
   const [newEn, setNewEn] = useState("");
@@ -36,6 +38,12 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pickingNewColor, setPickingNewColor] = useState(false);
   const [pickingEditColor, setPickingEditColor] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
+  const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
+  const [reordering, setReordering] = useState(false);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   async function refresh() {
     const data = await tagService.list(restaurant.slug);
@@ -46,7 +54,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     if (!newTr.trim()) return;
     setBusy(true);
     setError(null);
-    const maxSort = tags.reduce((m, t) => Math.max(m, t.sort_order), -1);
+    const maxSort = tags.reduce((m, t) => Math.max(m, t.sortOrder), -1);
     try {
       await tagService.create(restaurant.slug, {
         name: {
@@ -57,12 +65,12 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         },
         emoji: newEmoji.trim() || DEFAULT_EMOJI,
         color: newColor,
-        is_quick_filter: newQuickFilter,
-        sort_order: maxSort + 1,
+        isQuickFilter: newQuickFilter,
+        sortOrder: maxSort + 1,
       });
     } catch (err) {
       setBusy(false);
-      setError(tt("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(tt("error_save_failed") + ": " + apiErrorText(err, tt));
       return;
     }
     setBusy(false);
@@ -86,7 +94,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     setEditDe(t.name.de ?? "");
     setEditEmoji(t.emoji);
     setEditColor(t.color);
-    setEditQuickFilter(t.is_quick_filter);
+    setEditQuickFilter(t.isQuickFilter);
   }
 
   async function saveEdit(id: string) {
@@ -103,17 +111,98 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         },
         emoji: editEmoji.trim() || DEFAULT_EMOJI,
         color: editColor,
-        is_quick_filter: editQuickFilter,
+        isQuickFilter: editQuickFilter,
       });
     } catch (err) {
       setBusy(false);
-      setError(tt("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(tt("error_save_failed") + ": " + apiErrorText(err, tt));
       return;
     }
     setBusy(false);
     setEditingId(null);
     refresh();
   }
+
+  async function handleDrop(sourceIndex: number, dropIndex: number) {
+    const insertAt = sourceIndex < dropIndex ? dropIndex - 1 : dropIndex;
+    if (sourceIndex === insertAt) return;
+    const reordered = [...tags];
+    const [moved] = reordered.splice(sourceIndex, 1);
+    reordered.splice(insertAt, 0, moved);
+
+    const reorderedWithSort = reordered.map((tg, i) => ({ ...tg, sortOrder: i }));
+    setTags(reorderedWithSort);
+
+    setReordering(true);
+    try {
+      await tagService.reorder(
+        restaurant.slug,
+        reorderedWithSort.map((tg) => tg.id),
+      );
+    } catch (err) {
+      setError(tt("error_reorder_failed") + ": " + apiErrorText(err, tt));
+      await refresh();
+    } finally {
+      setReordering(false);
+    }
+  }
+
+  function startDrag(index: number) {
+    if (locked) return;
+    setDragIndex(index);
+    setOverIndex(index);
+  }
+
+  useEffect(() => {
+    if (dragIndex === null) return;
+
+    function indexAtPoint(clientY: number): { index: number; position: "before" | "after" } | null {
+      for (let i = 0; i < rowRefs.current.length; i++) {
+        const el = rowRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (clientY >= rect.top && clientY <= rect.bottom) {
+          const position = clientY < rect.top + rect.height / 2 ? "before" : "after";
+          return { index: i, position };
+        }
+      }
+      return null;
+    }
+
+    function onMove(e: PointerEvent) {
+      setGhostPos({ x: e.clientX, y: e.clientY });
+      const hit = indexAtPoint(e.clientY);
+      if (hit) {
+        setOverIndex(hit.index);
+        setDropPosition(hit.position);
+      }
+      // Ekran kenarına yaklaşınca otomatik kaydır, uzun listelerde alt/üst satırlara erişilebilsin.
+      const EDGE = 80;
+      if (e.clientY < EDGE) window.scrollBy(0, -14);
+      else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 14);
+    }
+
+    function onUp(e: PointerEvent) {
+      const hit = indexAtPoint(e.clientY);
+      const index = hit?.index ?? overIndex;
+      const position = hit?.position ?? dropPosition;
+      if (dragIndex !== null && index !== null) {
+        handleDrop(dragIndex, position === "after" ? index + 1 : index);
+      }
+      setDragIndex(null);
+      setOverIndex(null);
+      setDropPosition(null);
+      setGhostPos(null);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragIndex]);
 
   async function remove(t: Tag) {
     if (locked) return;
@@ -122,7 +211,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     try {
       await tagService.remove(restaurant.slug, t.id);
     } catch (err) {
-      setError(tt("error_delete_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(tt("error_delete_failed") + ": " + apiErrorText(err, tt));
       return;
     }
     refresh();
@@ -136,16 +225,18 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
           <p className="text-sm text-muted-foreground">{tt("tags_subtitle")}</p>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={() => setLocked((v) => !v)}
-            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
-              locked ? "border-border" : "border-accent/50 text-accent"
-            }`}
-            title={locked ? tt("common_lock_title_locked") : tt("common_lock_title_unlocked")}
-          >
-            {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-            {locked ? tt("common_locked") : tt("common_unlocked")}
-          </button>
+          {showLockButton && (
+            <button
+              onClick={() => setLocked((v) => !v)}
+              className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+                locked ? "border-border" : "border-accent/50 text-accent"
+              }`}
+              title={locked ? tt("common_lock_title_locked") : tt("common_lock_title_unlocked")}
+            >
+              {locked ? <Lock size={15} /> : <LockOpen size={15} />}
+              {locked ? tt("common_locked") : tt("common_unlocked")}
+            </button>
+          )}
           <button
             onClick={() => !locked && setAdding((v) => !v)}
             disabled={locked}
@@ -239,12 +330,34 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         </div>
       )}
 
+      {!locked && tags.length > 1 && (
+        <p className="mb-2 text-xs text-muted-foreground">{tt("categories_reorder_hint")}</p>
+      )}
+
       {tags.length === 0 ? (
         <p className="py-16 text-center text-muted-foreground">{tt("tags_empty_cta")}</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {tags.map((t) => (
-            <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
+        <div className={`flex flex-col gap-2 ${dragIndex !== null ? "select-none" : ""}`}>
+          {tags.map((t, i) => (
+            <div key={t.id} className="flex flex-col gap-2">
+              {dragIndex !== null && dragIndex !== i && overIndex === i && dropPosition === "before" && (
+                <div className="h-1 rounded-full bg-accent shadow-[var(--shadow-glow)]" />
+              )}
+              <div
+                ref={(el) => {
+                  rowRefs.current[i] = el;
+                }}
+                className={`flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 transition-opacity ${dragIndex === i ? "opacity-40" : ""}`}
+                style={{ touchAction: dragIndex !== null ? "none" : undefined }}
+              >
+              {!locked && !reordering && (
+                <span
+                  onPointerDown={() => startDrag(i)}
+                  className="cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
+                >
+                  <GripVertical size={17} />
+                </span>
+              )}
               {editingId === t.id ? (
                 <>
                   <div className="relative">
@@ -332,7 +445,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">
                       {t.name.tr}
-                      {t.is_quick_filter && (
+                      {t.isQuickFilter && (
                         <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                           {tt("tags_quick_filter")}
                         </span>
@@ -360,8 +473,27 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                   </button>
                 </>
               )}
+              </div>
+              {dragIndex !== null && dragIndex !== i && overIndex === i && dropPosition === "after" && (
+                <div className="h-1 rounded-full bg-accent shadow-[var(--shadow-glow)]" />
+              )}
             </div>
           ))}
+        </div>
+      )}
+
+      {dragIndex !== null && ghostPos && tags[dragIndex] && (
+        <div
+          className="pointer-events-none fixed z-50 flex w-64 items-center gap-3 rounded-xl border border-accent/50 bg-card p-3 opacity-90 shadow-[var(--shadow-glow)]"
+          style={{ left: ghostPos.x + 16, top: ghostPos.y - 24 }}
+        >
+          <span
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-lg"
+            style={{ backgroundColor: tags[dragIndex].color }}
+          >
+            {tags[dragIndex].emoji}
+          </span>
+          <p className="truncate text-sm font-medium">{tags[dragIndex].name.tr}</p>
         </div>
       )}
     </div>

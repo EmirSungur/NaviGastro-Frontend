@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -13,14 +14,16 @@ import { THEMES, CUSTOM_THEME_ID } from "@/lib/themes";
 import { NAME_FONTS, getNameFont } from "@/lib/fonts";
 import { BG_PRESETS } from "@/lib/bg-presets";
 import { useRestaurant } from "@/lib/restaurant-context";
-import { imageTooLarge } from "@/lib/upload-limits";
+import { imageTooLarge, imageTooLargeText } from "@/lib/upload-limits";
+import { useAppConfig } from "@/lib/app-config";
 import ColorWheelPicker from "./ColorWheelPicker";
 import { useAdminLang } from "@/lib/admin-i18n";
+import { useEditLock } from "@/lib/edit-lock";
 
 const DEFAULT_CUSTOM_COLOR = "#10b981";
 const DEFAULT_BG_COLOR = "#0a0e0f";
 
-type CropTarget = "logo" | "cover" | "bg";
+type CropTarget = "logo" | "cover" | "bg" | "welcome";
 type ViewTarget = "logo" | "bg";
 
 const CURRENCIES = ["TRY", "USD", "EUR", "GBP"];
@@ -29,19 +32,21 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const router = useRouter();
   const restaurant = useRestaurant();
   const { t } = useAdminLang();
+  const appConfig = useAppConfig();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
+  const welcomeInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(settings?.name ?? "");
-  const [logoUrl, setLogoUrl] = useState(settings?.logo_url ?? "");
-  const [showLogoInMenu, setShowLogoInMenu] = useState(settings?.show_logo_in_menu ?? true);
+  const [logoUrl, setLogoUrl] = useState(settings?.logoUrl ?? "");
+  const [showLogoInMenu, setShowLogoInMenu] = useState(settings?.showLogoInMenu ?? true);
   const [uploading, setUploading] = useState(false);
   const [coverImages, setCoverImages] = useState<string[]>(
-    settings?.cover_images && settings.cover_images.length > 0
-      ? settings.cover_images
-      : settings?.cover_image_url
-        ? [settings.cover_image_url]
+    settings?.coverImages && settings.coverImages.length > 0
+      ? settings.coverImages
+      : settings?.coverImageUrl
+        ? [settings.coverImageUrl]
         : [],
   );
   const [coverEditIndex, setCoverEditIndex] = useState<number | null>(null);
@@ -51,32 +56,41 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [coverOverIndex, setCoverOverIndex] = useState<number | null>(null);
   const [coverGhostPos, setCoverGhostPos] = useState<{ x: number; y: number } | null>(null);
   const coverTileRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const [coverSlideSeconds, setCoverSlideSeconds] = useState(settings?.cover_slide_seconds ?? 5);
-  const [splashDurationMs, setSplashDurationMs] = useState(settings?.splash_duration_ms ?? 800);
+  const [coverSlideSeconds, setCoverSlideSeconds] = useState(settings?.coverSlideSeconds ?? 5);
+  const [welcomeImages, setWelcomeImages] = useState<string[]>(settings?.welcomeImages ?? []);
+  const [welcomeEditIndex, setWelcomeEditIndex] = useState<number | null>(null);
+  const [viewingWelcomeIndex, setViewingWelcomeIndex] = useState<number | null>(null);
+  const [uploadingWelcome, setUploadingWelcome] = useState(false);
+  const [welcomeDragIndex, setWelcomeDragIndex] = useState<number | null>(null);
+  const [welcomeOverIndex, setWelcomeOverIndex] = useState<number | null>(null);
+  const [welcomeGhostPos, setWelcomeGhostPos] = useState<{ x: number; y: number } | null>(null);
+  const welcomeTileRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [welcomeSlideSeconds, setWelcomeSlideSeconds] = useState(settings?.welcomeSlideSeconds ?? 5);
+  const [splashDurationMs, setSplashDurationMs] = useState(settings?.splashDurationMs ?? 800);
   const [currency, setCurrency] = useState(settings?.currency ?? "TRY");
-  const [defaultLanguage, setDefaultLanguage] = useState<Lang>(settings?.default_language ?? "tr");
+  const [defaultLanguage, setDefaultLanguage] = useState<Lang>(settings?.defaultLanguage ?? "tr");
   const [theme, setTheme] = useState(settings?.theme ?? "emerald");
-  const [customColor, setCustomColor] = useState(settings?.theme_custom_color ?? DEFAULT_CUSTOM_COLOR);
+  const [customColor, setCustomColor] = useState(settings?.themeCustomColor ?? DEFAULT_CUSTOM_COLOR);
   const [pickingCustomColor, setPickingCustomColor] = useState(false);
-  const [bgColor, setBgColor] = useState(settings?.menu_bg_color ?? DEFAULT_BG_COLOR);
+  const [bgColor, setBgColor] = useState(settings?.menuBgColor ?? DEFAULT_BG_COLOR);
   const [pickingBgColor, setPickingBgColor] = useState(false);
-  const [bgImageUrl, setBgImageUrl] = useState(settings?.menu_bg_image_url ?? "");
+  const [bgImageUrl, setBgImageUrl] = useState(settings?.menuBgImageUrl ?? "");
   const [uploadingBg, setUploadingBg] = useState(false);
-  const [nameFont, setNameFont] = useState(settings?.name_font ?? "default");
+  const [nameFont, setNameFont] = useState(settings?.nameFont ?? "default");
   const activeNameFont = getNameFont(nameFont);
-  const [applyFontEverywhere, setApplyFontEverywhere] = useState(settings?.apply_font_everywhere ?? false);
-  const [categoryCards, setCategoryCards] = useState(settings?.category_cards ?? false);
-  const [cardGlow, setCardGlow] = useState(settings?.card_glow ?? true);
-  const [googleReviewUrl, setGoogleReviewUrl] = useState(settings?.google_review_url ?? "");
-  const [instagramUrl, setInstagramUrl] = useState(settings?.instagram_url ?? "");
-  const [tiktokUrl, setTiktokUrl] = useState(settings?.tiktok_url ?? "");
-  const [xUrl, setXUrl] = useState(settings?.x_url ?? "");
-  const [facebookUrl, setFacebookUrl] = useState(settings?.facebook_url ?? "");
-  const [contactPhone, setContactPhone] = useState(settings?.contact_phone ?? "");
-  const [contactPhone2, setContactPhone2] = useState(settings?.contact_phone_2 ?? "");
-  const [contactAddress, setContactAddress] = useState(settings?.contact_address ?? "");
-  const [locationUrl, setLocationUrl] = useState(settings?.location_url ?? "");
-  const [locked, setLocked] = useState(true);
+  const [applyFontEverywhere, setApplyFontEverywhere] = useState(settings?.applyFontEverywhere ?? false);
+  const [categoryCards, setCategoryCards] = useState(settings?.categoryCards ?? false);
+  const [cardGlow, setCardGlow] = useState(settings?.cardGlow ?? true);
+  const [googleReviewUrl, setGoogleReviewUrl] = useState(settings?.googleReviewUrl ?? "");
+  const [instagramUrl, setInstagramUrl] = useState(settings?.instagramUrl ?? "");
+  const [tiktokUrl, setTiktokUrl] = useState(settings?.tiktokUrl ?? "");
+  const [xUrl, setXUrl] = useState(settings?.xUrl ?? "");
+  const [facebookUrl, setFacebookUrl] = useState(settings?.facebookUrl ?? "");
+  const [contactPhone, setContactPhone] = useState(settings?.contactPhone ?? "");
+  const [contactPhone2, setContactPhone2] = useState(settings?.contactPhone2 ?? "");
+  const [contactAddress, setContactAddress] = useState(settings?.contactAddress ?? "");
+  const [locationUrl, setLocationUrl] = useState(settings?.locationUrl ?? "");
+  const { locked, setLocked, showLockButton } = useEditLock();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +110,12 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     setCropTarget("cover");
     setCoverEditIndex(index);
     setRecropUrl(coverImages[index]);
+  }
+
+  function openWelcomeRecrop(index: number) {
+    setCropTarget("welcome");
+    setWelcomeEditIndex(index);
+    setRecropUrl(welcomeImages[index]);
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -139,6 +159,39 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     setCoverOverIndex(index);
   }
 
+  function handleAddWelcomeClick() {
+    setWelcomeEditIndex(null);
+    welcomeInputRef.current?.click();
+  }
+
+  function handleWelcomeChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCropTarget("welcome");
+    setCropFile(file);
+    e.target.value = "";
+  }
+
+  function removeWelcomeImage(index: number) {
+    setWelcomeImages((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function reorderWelcomeImages(sourceIndex: number, targetIndex: number) {
+    if (sourceIndex === targetIndex) return;
+    setWelcomeImages((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, moved);
+      return next;
+    });
+  }
+
+  function startWelcomeDrag(index: number) {
+    if (locked) return;
+    setWelcomeDragIndex(index);
+    setWelcomeOverIndex(index);
+  }
+
   useEffect(() => {
     if (coverDragIndex === null) return;
 
@@ -178,6 +231,45 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coverDragIndex]);
 
+  useEffect(() => {
+    if (welcomeDragIndex === null) return;
+
+    function indexAtPoint(x: number, y: number): number | null {
+      for (let i = 0; i < welcomeTileRefs.current.length; i++) {
+        const el = welcomeTileRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return i;
+      }
+      return null;
+    }
+
+    function onMove(e: PointerEvent) {
+      setWelcomeGhostPos({ x: e.clientX, y: e.clientY });
+      const hit = indexAtPoint(e.clientX, e.clientY);
+      if (hit !== null) setWelcomeOverIndex(hit);
+    }
+
+    function onUp(e: PointerEvent) {
+      const hit = indexAtPoint(e.clientX, e.clientY);
+      const target = hit ?? welcomeOverIndex;
+      if (welcomeDragIndex !== null && target !== null) {
+        reorderWelcomeImages(welcomeDragIndex, target);
+      }
+      setWelcomeDragIndex(null);
+      setWelcomeOverIndex(null);
+      setWelcomeGhostPos(null);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [welcomeDragIndex]);
+
   function handleBgFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -193,22 +285,28 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     setCropTarget(null);
     setError(null);
 
-    if (imageTooLarge(blob)) {
-      setError(t("error_image_too_large"));
+    if (imageTooLarge(blob, appConfig?.maxImageBytes)) {
+      setError(imageTooLargeText(t("error_image_too_large"), appConfig?.maxImageBytes));
       return;
     }
 
     if (target === "logo") setUploading(true);
     else if (target === "cover") setUploadingCover(true);
+    else if (target === "welcome") setUploadingWelcome(true);
     else setUploadingBg(true);
 
     let url: string;
     try {
-      url = await uploadService.upload(restaurant.slug, target === "logo" ? "logo" : target === "cover" ? "cover" : "bg", blob);
+      url = await uploadService.upload(
+        restaurant.slug,
+        target === "logo" ? "logo" : target === "cover" ? "cover" : target === "welcome" ? "welcome" : "bg",
+        blob,
+      );
     } catch (err) {
-      setError(t("error_upload_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_upload_failed") + ": " + apiErrorText(err, t));
       setUploading(false);
       setUploadingCover(false);
+      setUploadingWelcome(false);
       setUploadingBg(false);
       return;
     }
@@ -223,6 +321,13 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       });
       setCoverEditIndex(null);
       setUploadingCover(false);
+    } else if (target === "welcome") {
+      setWelcomeImages((prev) => {
+        if (welcomeEditIndex === null) return [...prev, url];
+        return prev.map((u, i) => (i === welcomeEditIndex ? url : u));
+      });
+      setWelcomeEditIndex(null);
+      setUploadingWelcome(false);
     } else {
       setBgImageUrl(url);
       setUploadingBg(false);
@@ -265,58 +370,65 @@ export default function SettingsClient({ settings }: { settings: Settings | null
 
     const payload = {
       name: name.trim() || "Restoran",
-      logo_url: logoUrl || null,
-      show_logo_in_menu: showLogoInMenu,
-      cover_image_url: coverImages[0] || null,
-      cover_images: coverImages,
-      cover_slide_seconds: coverSlideSeconds,
-      splash_duration_ms: splashDurationMs,
+      logoUrl: logoUrl || null,
+      showLogoInMenu: showLogoInMenu,
+      coverImageUrl: coverImages[0] || null,
+      coverImages: coverImages,
+      coverSlideSeconds: coverSlideSeconds,
+      welcomeImages: welcomeImages,
+      welcomeSlideSeconds: welcomeSlideSeconds,
+      splashDurationMs: splashDurationMs,
       currency,
-      default_language: defaultLanguage,
+      defaultLanguage: defaultLanguage,
       theme,
-      theme_custom_color: customColor,
-      menu_bg_color: bgColor,
-      menu_bg_image_url: bgImageUrl || null,
-      name_font: nameFont,
-      apply_font_everywhere: applyFontEverywhere,
-      category_cards: categoryCards,
-      card_glow: cardGlow,
-      google_review_url: googleReviewUrl.trim() || null,
-      instagram_url: instagramUrl.trim() || null,
-      tiktok_url: tiktokUrl.trim() || null,
-      x_url: xUrl.trim() || null,
-      facebook_url: facebookUrl.trim() || null,
-      contact_phone: contactPhone.trim() || null,
-      contact_phone_2: contactPhone2.trim() || null,
-      contact_address: contactAddress.trim() || null,
-      location_url: locationUrl.trim() || null,
+      themeCustomColor: customColor,
+      menuBgColor: bgColor,
+      menuBgImageUrl: bgImageUrl || null,
+      nameFont: nameFont,
+      applyFontEverywhere: applyFontEverywhere,
+      categoryCards: categoryCards,
+      cardGlow: cardGlow,
+      googleReviewUrl: googleReviewUrl.trim() || null,
+      instagramUrl: instagramUrl.trim() || null,
+      tiktokUrl: tiktokUrl.trim() || null,
+      xUrl: xUrl.trim() || null,
+      facebookUrl: facebookUrl.trim() || null,
+      contactPhone: contactPhone.trim() || null,
+      contactPhone2: contactPhone2.trim() || null,
+      contactAddress: contactAddress.trim() || null,
+      locationUrl: locationUrl.trim() || null,
     };
 
     try {
       await settingsService.update(restaurant.slug, payload);
     } catch (err) {
       setSaving(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
 
     setSaving(false);
-    if (settings?.logo_url && settings.logo_url !== payload.logo_url) {
-      uploadService.remove(restaurant.slug, settings.logo_url);
+    if (settings?.logoUrl && settings.logoUrl !== payload.logoUrl) {
+      uploadService.remove(restaurant.slug, settings.logoUrl);
     }
     const originalCoverImages =
-      settings?.cover_images && settings.cover_images.length > 0
-        ? settings.cover_images
-        : settings?.cover_image_url
-          ? [settings.cover_image_url]
+      settings?.coverImages && settings.coverImages.length > 0
+        ? settings.coverImages
+        : settings?.coverImageUrl
+          ? [settings.coverImageUrl]
           : [];
     for (const url of originalCoverImages) {
-      if (!payload.cover_images.includes(url)) {
+      if (!payload.coverImages.includes(url)) {
         uploadService.remove(restaurant.slug, url);
       }
     }
-    if (settings?.menu_bg_image_url && settings.menu_bg_image_url !== payload.menu_bg_image_url) {
-      uploadService.remove(restaurant.slug, settings.menu_bg_image_url);
+    for (const url of settings?.welcomeImages ?? []) {
+      if (!payload.welcomeImages.includes(url)) {
+        uploadService.remove(restaurant.slug, url);
+      }
+    }
+    if (settings?.menuBgImageUrl && settings.menuBgImageUrl !== payload.menuBgImageUrl) {
+      uploadService.remove(restaurant.slug, settings.menuBgImageUrl);
     }
     setSaved(true);
     router.refresh();
@@ -330,16 +442,18 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           <h1 className="text-2xl font-bold tracking-tight">{t("settings_title")}</h1>
           <p className="text-sm text-muted-foreground">{t("settings_subtitle")}</p>
         </div>
-        <button
-          onClick={() => setLocked((v) => !v)}
-          className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
-            locked ? "border-border" : "border-accent/50 text-accent"
-          }`}
-          title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
-        >
-          {locked ? <Lock size={15} /> : <LockOpen size={15} />}
-          {locked ? t("common_locked") : t("common_unlocked")}
-        </button>
+        {showLockButton && (
+          <button
+            onClick={() => setLocked((v) => !v)}
+            className={`flex min-w-[108px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+              locked ? "border-border" : "border-accent/50 text-accent"
+            }`}
+            title={locked ? t("common_lock_title_locked") : t("common_lock_title_unlocked")}
+          >
+            {locked ? <Lock size={15} /> : <LockOpen size={15} />}
+            {locked ? t("common_locked") : t("common_unlocked")}
+          </button>
+        )}
       </div>
 
       <fieldset disabled={locked} className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6">
@@ -518,6 +632,102 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               className="w-full accent-[var(--accent)]"
             />
             <p className="text-xs text-muted-foreground">{t("settings_cover_slide_speed_hint")}</p>
+          </div>
+        )}
+
+        <div>
+          <p className="mb-1 text-sm font-medium">{t("settings_welcome_title")}</p>
+          <p className="mb-2 text-xs text-muted-foreground">{t("settings_welcome_hint")}</p>
+          <div className={`mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3 ${welcomeDragIndex !== null ? "select-none" : ""}`}>
+            {welcomeImages.map((url, i) => (
+              <div
+                key={url + i}
+                ref={(el) => {
+                  welcomeTileRefs.current[i] = el;
+                }}
+                className={`group relative h-24 overflow-hidden rounded-xl border transition-opacity ${
+                  welcomeDragIndex === i
+                    ? "opacity-40"
+                    : welcomeDragIndex !== null && welcomeOverIndex === i
+                      ? "border-accent shadow-[var(--shadow-glow)]"
+                      : "border-border"
+                }`}
+                style={{ touchAction: welcomeDragIndex !== null ? "none" : undefined }}
+              >
+                <Image src={url} alt="" fill sizes="200px" className="object-cover" />
+                <span className="absolute left-1.5 top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-black/60 text-[11px] font-semibold text-white">
+                  {i + 1}
+                </span>
+                <span
+                  onPointerDown={() => startWelcomeDrag(i)}
+                  aria-label={t("settings_drag_to_reorder")}
+                  className="absolute right-1.5 top-1.5 z-10 flex size-5 cursor-grab touch-none items-center justify-center rounded-full bg-black/60 text-white active:cursor-grabbing"
+                >
+                  <GripVertical size={13} />
+                </span>
+                <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/50 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
+                  <button
+                    onClick={() => setViewingWelcomeIndex(i)}
+                    aria-label={t("common_view")}
+                    className="rounded-lg bg-white/90 p-1.5 text-black"
+                  >
+                    <Eye size={14} />
+                  </button>
+                  <button
+                    onClick={() => openWelcomeRecrop(i)}
+                    aria-label={t("common_edit")}
+                    className="rounded-lg bg-white/90 p-1.5 text-black"
+                  >
+                    <Crop size={14} />
+                  </button>
+                  <button
+                    onClick={() => removeWelcomeImage(i)}
+                    aria-label={t("settings_remove")}
+                    className="rounded-lg bg-white/90 p-1.5 text-red-600"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+            <button
+              onClick={handleAddWelcomeClick}
+              disabled={uploadingWelcome}
+              className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-muted-foreground hover:border-accent/40 disabled:opacity-50"
+            >
+              {uploadingWelcome ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
+              <span className="text-xs font-medium">{uploadingWelcome ? t("common_uploading") : t("settings_add_image")}</span>
+            </button>
+          </div>
+          <input ref={welcomeInputRef} type="file" accept="image/*" hidden onChange={handleWelcomeChange} />
+          {welcomeDragIndex !== null && welcomeGhostPos && welcomeImages[welcomeDragIndex] && (
+            <div
+              className="pointer-events-none fixed z-50 h-16 w-16 overflow-hidden rounded-xl border border-accent/50 opacity-90 shadow-[var(--shadow-glow)]"
+              style={{ left: welcomeGhostPos.x + 16, top: welcomeGhostPos.y - 24 }}
+            >
+              <Image src={welcomeImages[welcomeDragIndex]} alt="" fill sizes="64px" className="object-cover" />
+            </div>
+          )}
+        </div>
+
+        {welcomeImages.length > 1 && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium">{t("settings_welcome_slide_speed")}</label>
+              <span className="text-sm text-muted-foreground">
+                {welcomeSlideSeconds} {t("settings_seconds_short")}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={20}
+              step={1}
+              value={welcomeSlideSeconds}
+              onChange={(e) => setWelcomeSlideSeconds(Number(e.target.value))}
+              className="w-full accent-[var(--accent)]"
+            />
+            <p className="text-xs text-muted-foreground">{t("settings_welcome_slide_speed_hint")}</p>
           </div>
         )}
 
@@ -853,13 +1063,18 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       {(cropFile || recropUrl) && cropTarget && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 2.5 : 9 / 16}
-          roundedClassName={cropTarget === "logo" ? "rounded-3xl" : cropTarget === "cover" ? "rounded-3xl" : "rounded-xl"}
+          // Oranlar menüdeki gerçek görsel kapsayıcılarının boyutlarından ölçülerek belirlendi
+          // (mobil görünümde canlı ölçüm) — admin'de kırpılan çerçeve, menüde çıkan sonuçla
+          // birebir eşleşsin diye. Kapak: Hero kutusu ~345x195, karşılama: kart ~345x686,
+          // arkaplan: telefon ekranı oranı (background-size:cover, tam ekranı kaplıyor).
+          aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 1.77 : cropTarget === "welcome" ? 0.5 : 9 / 19.5}
+          roundedClassName={cropTarget === "logo" || cropTarget === "cover" ? "rounded-3xl" : "rounded-xl"}
           onCancel={() => {
             setCropFile(null);
             setRecropUrl(null);
             setCropTarget(null);
             setCoverEditIndex(null);
+            setWelcomeEditIndex(null);
           }}
           onCropped={handleCropped}
         />
@@ -869,11 +1084,24 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         <ImageViewerModal
           src={viewingImage === "logo" ? logoUrl : bgImageUrl}
           onClose={() => setViewingImage(null)}
+          closeLabel={t("common_close")}
         />
       )}
 
       {viewingCoverIndex !== null && (
-        <ImageViewerModal src={coverImages[viewingCoverIndex]} onClose={() => setViewingCoverIndex(null)} />
+        <ImageViewerModal
+          src={coverImages[viewingCoverIndex]}
+          onClose={() => setViewingCoverIndex(null)}
+          closeLabel={t("common_close")}
+        />
+      )}
+
+      {viewingWelcomeIndex !== null && (
+        <ImageViewerModal
+          src={welcomeImages[viewingWelcomeIndex]}
+          onClose={() => setViewingWelcomeIndex(null)}
+          closeLabel={t("common_close")}
+        />
       )}
     </div>
   );
