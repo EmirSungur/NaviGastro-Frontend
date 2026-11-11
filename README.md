@@ -33,27 +33,25 @@ devre dışı bırakabilir ve menü erişimini kontrol altında tutabilirsiniz.
 
 ---
 
-Next.js (App Router) frontend + Spring Boot backend + PostgreSQL ile yazılmıştır.
-Backend ayrı repodadır (`NaviGastro-Backend`).
+## Bu repo: frontend
+
+Next.js (App Router) ile yazılmış arayüzdür (müşteri menüsü, restoran paneli, süper admin paneli). API'yi sağlayan backend ayrı repodadır:
+[`NaviGastro-Backend`](https://github.com/EmirSungur/NaviGastro-Backend) (Spring Boot). İkisi **yan yana klonlanmış** olmalıdır;
+ortak dağıtım dosyaları (Docker, sunucu rehberi) backend reposunda, `deploy/` klasöründedir.
 
 ## Kurulum
 
 ### Docker ile (önerilen)
 
-Her iki repo yan yana klonlanmış olmalı. Dağıtım dosyaları (db + backend + frontend) backend reposundaki
-`deploy/` klasöründedir; komut o klasörden çalıştırılır:
+Veritabanı + backend + frontend birlikte, backend reposundaki `deploy/` klasöründen kalkar:
 
 ```bash
 cd ../NaviGastro-Backend/deploy
 docker compose up -d --build
 ```
 
-- Frontend: http://localhost:3000
-- Backend: http://localhost:8080
-- Postgres: `127.0.0.1:5433` (kullanıcı `postgres`, şifre `123`, veritabanı `navigastro`)
-
-Veriler `pgdata`, yüklenen görseller `uploads` volume'unda kalır; `docker compose down`
-bunları silmez, `docker compose down -v` siler.
+Frontend http://localhost:3000, backend http://localhost:8080. Ayrıntı (veritabanı, volume'lar, test ve prod ortamları):
+`NaviGastro-Backend/deploy/README.md`.
 
 ### Yerelde
 
@@ -82,7 +80,7 @@ Aksi halde canlı site, ziyaretçinin kendi bilgisayarındaki `localhost`'a iste
 (Docker dev, CI) için `ALLOW_LOCAL_API=true` verilir.
 
 Backend ayarları (`DB_*`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `IMAGE_BASE_URL`) backend reposundaki
-`application-{dev,test,prod}.yml` dosyalarındadır; ayrıntı için kökteki `README.md`'ye bakın.
+`application-{dev,test,prod}.yml` dosyalarındadır; ayrıntı için backend reposundaki `README.md` ve `deploy/README.md`'ye bakın.
 
 ## Komutlar
 
@@ -114,7 +112,7 @@ Giriş sayfası: `/admin/login` (e-posta veya kullanıcı adı).
 - **Müşteri menüsü**: `/menu/[slug]?t=<token>`. QR token bir güvenlik sırrı
   değil, eski basılı QR kodlarını geçersiz kılmak için bir sürüm numarasıdır.
   QR yenileme şifre korumalıdır ve aylık 1 kez ile sınırlıdır.
-- **Görseller**: backend'e yüklenir, `/uploads/**` altından sunulur (max 5 MB).
+- **Görseller**: backend'e yüklenir, `/uploads/**` altından sunulur. Boyut sınırını backend belirler ve `GET /api/config` ile bildirir.
 
 ## Testler
 
