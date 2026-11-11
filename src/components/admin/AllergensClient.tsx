@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useState } from "react";
 import * as allergenService from "@/services/allergenService";
 import type { Allergen } from "@/lib/types";
@@ -42,7 +43,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
     if (!newTr.trim()) return;
     setBusy(true);
     setError(null);
-    const maxSort = allergens.reduce((m, a) => Math.max(m, a.sort_order), -1);
+    const maxSort = allergens.reduce((m, a) => Math.max(m, a.sortOrder), -1);
     try {
       await allergenService.create(restaurant.slug, {
         name: {
@@ -52,11 +53,11 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
           de: newDe.trim() || null,
         },
         color: newColor,
-        sort_order: maxSort + 1,
+        sortOrder: maxSort + 1,
       });
     } catch (err) {
       setBusy(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setBusy(false);
@@ -95,7 +96,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
       });
     } catch (err) {
       setBusy(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setBusy(false);
@@ -110,7 +111,7 @@ export default function AllergensClient({ initialAllergens }: { initialAllergens
     try {
       await allergenService.remove(restaurant.slug, a.id);
     } catch (err) {
-      setError(t("error_delete_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_delete_failed") + ": " + apiErrorText(err, t));
       return;
     }
     refresh();

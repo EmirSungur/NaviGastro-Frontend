@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import * as productService from "@/services/productService";
@@ -44,8 +45,8 @@ export default function ProductsClient({
 
   const filtered = useMemo(() => {
     let list = products;
-    if (filterCategory === "none") list = list.filter((p) => !p.category_id);
-    else if (filterCategory !== "all") list = list.filter((p) => p.category_id === filterCategory);
+    if (filterCategory === "none") list = list.filter((p) => !p.categoryId);
+    else if (filterCategory !== "all") list = list.filter((p) => p.categoryId === filterCategory);
 
     const q = query.trim().toLowerCase();
     if (q) {
@@ -65,26 +66,26 @@ export default function ProductsClient({
     if (locked) return;
     setError(null);
     try {
-      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece is_active değişse de ürünün tüm verisi gönderilmeli.
+      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece isActive değişse de ürünün tüm verisi gönderilmeli.
       await productService.update(restaurant.slug, p.id, {
         name: p.name,
         description: p.description,
         ingredients: p.ingredients,
         price: p.price,
-        discount_price: p.discount_price,
-        category_id: p.category_id,
-        tag_ids: p.tag_ids,
-        allergen_ids: p.allergen_ids,
-        image_url: p.image_url,
-        gallery_urls: p.gallery_urls,
+        discountPrice: p.discountPrice,
+        categoryId: p.categoryId,
+        tagIds: p.tagIds,
+        allergenIds: p.allergenIds,
+        imageUrl: p.imageUrl,
+        galleryUrls: p.galleryUrls,
         calories: p.calories,
-        protein_g: p.protein_g,
-        carbs_g: p.carbs_g,
-        fat_g: p.fat_g,
-        is_active: !p.is_active,
+        proteinG: p.proteinG,
+        carbsG: p.carbsG,
+        fatG: p.fatG,
+        isActive: !p.isActive,
       });
     } catch (err) {
-      setError(t("error_update_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_update_failed") + ": " + apiErrorText(err, t));
       return;
     }
     refresh();
@@ -102,11 +103,11 @@ export default function ProductsClient({
     try {
       await productService.remove(restaurant.slug, p.id);
     } catch (err) {
-      setError(t("error_delete_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_delete_failed") + ": " + apiErrorText(err, t));
       return;
     }
-    uploadService.remove(restaurant.slug, p.image_url);
-    p.gallery_urls.forEach((url) => uploadService.remove(restaurant.slug, url));
+    uploadService.remove(restaurant.slug, p.imageUrl);
+    p.galleryUrls.forEach((url) => uploadService.remove(restaurant.slug, url));
     refresh();
   }
 
@@ -117,7 +118,7 @@ export default function ProductsClient({
     const [moved] = reordered.splice(sourceIndex, 1);
     reordered.splice(insertAt, 0, moved);
 
-    const reorderedWithSort = reordered.map((p, i) => ({ ...p, sort_order: i }));
+    const reorderedWithSort = reordered.map((p, i) => ({ ...p, sortOrder: i }));
     const reorderedIds = new Set(reorderedWithSort.map((p) => p.id));
     setProducts((prev) => [
       ...reorderedWithSort,
@@ -131,7 +132,7 @@ export default function ProductsClient({
         reorderedWithSort.map((p) => p.id),
       );
     } catch (err) {
-      setError(t("error_reorder_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_reorder_failed") + ": " + apiErrorText(err, t));
       await refresh();
     } finally {
       setReordering(false);
@@ -272,7 +273,7 @@ export default function ProductsClient({
                 ref={(el) => {
                   rowRefs.current[index] = el;
                 }}
-                className={`flex items-center gap-3 rounded-xl border bg-card p-3 transition-opacity ${!p.is_active ? "opacity-50" : ""} ${dragIndex === index ? "opacity-40" : ""} border-border`}
+                className={`flex items-center gap-3 rounded-xl border bg-card p-3 transition-opacity ${!p.isActive ? "opacity-50" : ""} ${dragIndex === index ? "opacity-40" : ""} border-border`}
                 style={{ touchAction: dragIndex !== null ? "none" : undefined }}
               >
               {reorderEnabled && (
@@ -283,8 +284,8 @@ export default function ProductsClient({
                   <GripVertical size={17} />
                 </span>
               )}
-              {p.image_url ? (
-                <Image src={p.image_url} alt="" width={48} height={48} draggable={false} className="size-12 shrink-0 rounded-lg object-cover" />
+              {p.imageUrl ? (
+                <Image src={p.imageUrl} alt="" width={48} height={48} draggable={false} className="size-12 shrink-0 rounded-lg object-cover" />
               ) : (
                 <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   <UtensilsCrossed size={18} />
@@ -293,21 +294,21 @@ export default function ProductsClient({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <p className="truncate font-medium">{localizedName(p, lang)}</p>
-                  {p.discount_price != null && p.discount_price < p.price && (
+                  {p.discountPrice != null && p.discountPrice < p.price && (
                     <span className="shrink-0 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-500">
-                      -%{discountPercent(p.price, p.discount_price)}
+                      -%{discountPercent(p.price, p.discountPrice)}
                     </span>
                   )}
                 </div>
                 <p className="truncate text-sm text-muted-foreground">
-                  {p.category_id
-                    ? (categoryMap.get(p.category_id) && localizedName(categoryMap.get(p.category_id)!, lang)) ?? "—"
+                  {p.categoryId
+                    ? (categoryMap.get(p.categoryId) && localizedName(categoryMap.get(p.categoryId)!, lang)) ?? "—"
                     : t("common_uncategorized")}{" "}
                   ·{" "}
-                  {p.discount_price != null && p.discount_price < p.price ? (
+                  {p.discountPrice != null && p.discountPrice < p.price ? (
                     <>
                       <span className="price-was">{p.price} ₺</span>{" "}
-                      <span className="font-semibold text-accent">{p.discount_price} ₺</span>
+                      <span className="font-semibold text-accent">{p.discountPrice} ₺</span>
                     </>
                   ) : (
                     <>{p.price} ₺</>
@@ -318,9 +319,9 @@ export default function ProductsClient({
                 onClick={() => toggleActive(p)}
                 disabled={locked}
                 className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                title={locked ? t("unlock_to_toggle") : p.is_active ? t("products_hide") : t("products_show")}
+                title={locked ? t("unlock_to_toggle") : p.isActive ? t("products_hide") : t("products_show")}
               >
-                {p.is_active ? <Eye size={17} /> : <EyeOff size={17} />}
+                {p.isActive ? <Eye size={17} /> : <EyeOff size={17} />}
               </button>
               <button
                 onClick={() => editGuarded(p)}
@@ -352,9 +353,9 @@ export default function ProductsClient({
           className="pointer-events-none fixed z-50 flex w-64 items-center gap-3 rounded-xl border border-accent/50 bg-card p-3 opacity-90 shadow-[var(--shadow-glow)]"
           style={{ left: ghostPos.x + 16, top: ghostPos.y - 24 }}
         >
-          {filtered[dragIndex].image_url ? (
+          {filtered[dragIndex].imageUrl ? (
             <Image
-              src={filtered[dragIndex].image_url!}
+              src={filtered[dragIndex].imageUrl!}
               alt=""
               width={40}
               height={40}

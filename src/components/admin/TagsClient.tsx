@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useEffect, useRef, useState } from "react";
 import * as tagService from "@/services/tagService";
 import type { Tag } from "@/lib/types";
@@ -53,7 +54,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     if (!newTr.trim()) return;
     setBusy(true);
     setError(null);
-    const maxSort = tags.reduce((m, t) => Math.max(m, t.sort_order), -1);
+    const maxSort = tags.reduce((m, t) => Math.max(m, t.sortOrder), -1);
     try {
       await tagService.create(restaurant.slug, {
         name: {
@@ -64,12 +65,12 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         },
         emoji: newEmoji.trim() || DEFAULT_EMOJI,
         color: newColor,
-        is_quick_filter: newQuickFilter,
-        sort_order: maxSort + 1,
+        isQuickFilter: newQuickFilter,
+        sortOrder: maxSort + 1,
       });
     } catch (err) {
       setBusy(false);
-      setError(tt("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(tt("error_save_failed") + ": " + apiErrorText(err, tt));
       return;
     }
     setBusy(false);
@@ -93,7 +94,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     setEditDe(t.name.de ?? "");
     setEditEmoji(t.emoji);
     setEditColor(t.color);
-    setEditQuickFilter(t.is_quick_filter);
+    setEditQuickFilter(t.isQuickFilter);
   }
 
   async function saveEdit(id: string) {
@@ -110,11 +111,11 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         },
         emoji: editEmoji.trim() || DEFAULT_EMOJI,
         color: editColor,
-        is_quick_filter: editQuickFilter,
+        isQuickFilter: editQuickFilter,
       });
     } catch (err) {
       setBusy(false);
-      setError(tt("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(tt("error_save_failed") + ": " + apiErrorText(err, tt));
       return;
     }
     setBusy(false);
@@ -129,7 +130,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     const [moved] = reordered.splice(sourceIndex, 1);
     reordered.splice(insertAt, 0, moved);
 
-    const reorderedWithSort = reordered.map((tg, i) => ({ ...tg, sort_order: i }));
+    const reorderedWithSort = reordered.map((tg, i) => ({ ...tg, sortOrder: i }));
     setTags(reorderedWithSort);
 
     setReordering(true);
@@ -139,7 +140,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         reorderedWithSort.map((tg) => tg.id),
       );
     } catch (err) {
-      setError(tt("error_reorder_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(tt("error_reorder_failed") + ": " + apiErrorText(err, tt));
       await refresh();
     } finally {
       setReordering(false);
@@ -210,7 +211,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     try {
       await tagService.remove(restaurant.slug, t.id);
     } catch (err) {
-      setError(tt("error_delete_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(tt("error_delete_failed") + ": " + apiErrorText(err, tt));
       return;
     }
     refresh();
@@ -444,7 +445,7 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">
                       {t.name.tr}
-                      {t.is_quick_filter && (
+                      {t.isQuickFilter && (
                         <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                           {tt("tags_quick_filter")}
                         </span>

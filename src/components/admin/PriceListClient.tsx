@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import * as productService from "@/services/productService";
 import { useRestaurant } from "@/lib/restaurant-context";
 import type { Category, Product } from "@/lib/types";
@@ -15,7 +15,7 @@ const UNCATEGORIZED_ID = "__uncategorized__";
 const UNCATEGORIZED_NAME = { tr: "Kategorisiz", en: "Uncategorized", ru: "Без категории", de: "Unkategorisiert" };
 
 function toInputs(p: Product): RowInput {
-  return { price: String(p.price), discount: p.discount_price != null ? String(p.discount_price) : "" };
+  return { price: String(p.price), discount: p.discountPrice != null ? String(p.discountPrice) : "" };
 }
 
 export default function PriceListClient({
@@ -46,14 +46,14 @@ export default function PriceListClient({
     );
   }, [products, query]);
 
-  // Menüdeki sırayla aynı: önce kategoriler kendi sort_order'ına göre, içindeki ürünler de
-  // kendi sort_order'ına göre — products/categories API'den zaten bu sırayla geliyor.
+  // Menüdeki sırayla aynı: önce kategoriler kendi sortOrder'ına göre, içindeki ürünler de
+  // kendi sortOrder'ına göre — products/categories API'den zaten bu sırayla geliyor.
   const groups = useMemo(() => {
     const byCategory = new Map<string, Product[]>();
     for (const c of categories) byCategory.set(c.id, []);
     byCategory.set(UNCATEGORIZED_ID, []);
     for (const p of filtered) {
-      const key = p.category_id ?? UNCATEGORIZED_ID;
+      const key = p.categoryId ?? UNCATEGORIZED_ID;
       if (!byCategory.has(key)) byCategory.set(key, []);
       byCategory.get(key)!.push(p);
     }
@@ -64,16 +64,16 @@ export default function PriceListClient({
     return result.filter((g) => g.products.length > 0);
   }, [categories, filtered]);
 
-  function isDirty(p: Product): boolean {
+  const isDirty = useCallback((p: Product): boolean => {
     const row = inputs[p.id];
     if (!row) return false;
     const priceDirty = row.price.trim() !== String(p.price);
-    const originalDiscount = p.discount_price != null ? String(p.discount_price) : "";
+    const originalDiscount = p.discountPrice != null ? String(p.discountPrice) : "";
     const discountDirty = row.discount.trim() !== originalDiscount;
     return priceDirty || discountDirty;
-  }
+  }, [inputs]);
 
-  const dirtyProducts = useMemo(() => products.filter(isDirty), [products, inputs]);
+  const dirtyProducts = useMemo(() => products.filter(isDirty), [products, isDirty]);
 
   function updateRow(id: string, field: keyof RowInput, value: string) {
     setInputs((prev) => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
@@ -116,18 +116,18 @@ export default function PriceListClient({
           description: p.description,
           ingredients: p.ingredients,
           price,
-          discount_price: discount,
-          category_id: p.category_id,
-          tag_ids: p.tag_ids,
-          allergen_ids: p.allergen_ids,
-          image_url: p.image_url,
-          gallery_urls: p.gallery_urls,
+          discountPrice: discount,
+          categoryId: p.categoryId,
+          tagIds: p.tagIds,
+          allergenIds: p.allergenIds,
+          imageUrl: p.imageUrl,
+          galleryUrls: p.galleryUrls,
           calories: p.calories,
-          protein_g: p.protein_g,
-          carbs_g: p.carbs_g,
-          fat_g: p.fat_g,
-          is_active: p.is_active,
-          sort_order: p.sort_order,
+          proteinG: p.proteinG,
+          carbsG: p.carbsG,
+          fatG: p.fatG,
+          isActive: p.isActive,
+          sortOrder: p.sortOrder,
         }),
       ),
     );

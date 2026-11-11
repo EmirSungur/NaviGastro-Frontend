@@ -1,62 +1,58 @@
-import type { Settings } from "@/lib/types";
+import type { components } from "@/api/schema";
+import type { Settings, SettingsPublic } from "@/lib/types";
 import { apiFetch } from "./apiClient";
-import type { SettingsAdminDto } from "./backendTypes";
-import { mapSettingsAdmin } from "./mappers";
 import { revalidateMenu } from "./revalidateMenu";
 
-/** SettingsClient'ın zaten kurduğu (snake_case) payload şekli — burada backend'in camelCase body'sine çevrilir. */
-export type SettingsUpdatePayload = Omit<
-  Settings,
-  "id" | "restaurant_id" | "qr_token" | "qr_regenerated_at" | "updated_at"
->;
+/** Ayarlar formunun gönderdiği alanlar; yönetim alanları (restoran kimliği, QR bilgisi) backend tarafından yönetilir. */
+export type SettingsUpdatePayload = SettingsPublic;
 
-export function toUpdateBody(payload: SettingsUpdatePayload) {
+export function toUpdateBody(payload: SettingsUpdatePayload): components["schemas"]["SettingsUpdateRequest"] {
   return {
     name: payload.name,
-    logoUrl: payload.logo_url,
-    showLogoInMenu: payload.show_logo_in_menu,
-    coverImageUrl: payload.cover_image_url,
-    coverImages: payload.cover_images,
-    coverSlideSeconds: payload.cover_slide_seconds,
-    splashDurationMs: payload.splash_duration_ms,
+    logoUrl: payload.logoUrl,
+    showLogoInMenu: payload.showLogoInMenu,
+    coverImageUrl: payload.coverImageUrl,
+    coverImages: payload.coverImages,
+    coverSlideSeconds: payload.coverSlideSeconds,
+    splashDurationMs: payload.splashDurationMs,
     currency: payload.currency,
-    defaultLanguage: payload.default_language,
+    defaultLanguage: payload.defaultLanguage,
     theme: payload.theme,
-    themeCustomColor: payload.theme_custom_color,
-    menuBgColor: payload.menu_bg_color,
-    menuBgImageUrl: payload.menu_bg_image_url,
-    nameFont: payload.name_font,
-    applyFontEverywhere: payload.apply_font_everywhere,
-    categoryCards: payload.category_cards,
-    cardGlow: payload.card_glow,
-    googleReviewUrl: payload.google_review_url,
-    instagramUrl: payload.instagram_url,
-    tiktokUrl: payload.tiktok_url,
-    xUrl: payload.x_url,
-    facebookUrl: payload.facebook_url,
-    contactPhone: payload.contact_phone,
-    contactPhone2: payload.contact_phone_2,
-    contactAddress: payload.contact_address,
-    locationUrl: payload.location_url,
-    welcomeImages: payload.welcome_images,
-    welcomeSlideSeconds: payload.welcome_slide_seconds,
+    themeCustomColor: payload.themeCustomColor,
+    menuBgColor: payload.menuBgColor,
+    menuBgImageUrl: payload.menuBgImageUrl,
+    nameFont: payload.nameFont,
+    applyFontEverywhere: payload.applyFontEverywhere,
+    categoryCards: payload.categoryCards,
+    cardGlow: payload.cardGlow,
+    googleReviewUrl: payload.googleReviewUrl,
+    instagramUrl: payload.instagramUrl,
+    tiktokUrl: payload.tiktokUrl,
+    xUrl: payload.xUrl,
+    facebookUrl: payload.facebookUrl,
+    contactPhone: payload.contactPhone,
+    contactPhone2: payload.contactPhone2,
+    contactAddress: payload.contactAddress,
+    locationUrl: payload.locationUrl,
+    welcomeImages: payload.welcomeImages,
+    welcomeSlideSeconds: payload.welcomeSlideSeconds,
   };
 }
 
 export async function update(slug: string, payload: SettingsUpdatePayload): Promise<Settings> {
-  const dto = await apiFetch<SettingsAdminDto>(`/admin/${slug}/settings`, {
+  const dto = await apiFetch<Settings>(`/admin/${slug}/settings`, {
     method: "PUT",
     body: JSON.stringify(toUpdateBody(payload)),
   });
   await revalidateMenu(slug);
-  return mapSettingsAdmin(dto);
+  return dto;
 }
 
 export async function regenerateQrToken(slug: string, password: string): Promise<Settings> {
-  const dto = await apiFetch<SettingsAdminDto>(`/admin/${slug}/settings/qr-token/regenerate`, {
+  const dto = await apiFetch<Settings>(`/admin/${slug}/settings/qr-token/regenerate`, {
     method: "POST",
     body: JSON.stringify({ password }),
   });
   await revalidateMenu(slug);
-  return mapSettingsAdmin(dto);
+  return dto;
 }

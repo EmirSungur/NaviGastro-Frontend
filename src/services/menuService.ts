@@ -1,30 +1,39 @@
-import type { Allergen, Category, Product, Settings, Tag } from "@/lib/types";
+import type { Allergen, Category, Product, SettingsPublic, Tag } from "@/lib/types";
 import { apiRequest } from "./apiClient";
-import type { PublicMenuDto } from "./backendTypes";
-import { mapAllergen, mapCategory, mapProduct, mapSettingsPublic, mapTag } from "./mappers";
 
 export interface PublicMenuResult {
   ok: boolean;
-  reason?: "not_found" | "invalid_token";
-  settings: Settings | null;
+  reason?: "not_found" | "invalid_token" | "inactive";
+  settings: SettingsPublic | null;
   categories: Category[];
   products: Product[];
   allergens: Allergen[];
   tags: Tag[];
 }
 
+/** Backend'in menü cevabı; liste alanları hata durumunda null gelebilir. */
+interface PublicMenuResponse {
+  ok: boolean;
+  reason?: PublicMenuResult["reason"];
+  settings: SettingsPublic | null;
+  categories: Category[] | null;
+  products: Product[] | null;
+  allergens: Allergen[] | null;
+  tags: Tag[] | null;
+}
+
 /** Herkese açık — /api/menu/{slug}?t=token. Kimlik doğrulama gerektirmez (token=null). */
 export async function getPublicMenu(slug: string, token?: string | null): Promise<PublicMenuResult> {
   const query = token ? `?t=${encodeURIComponent(token)}` : "";
-  const dto = await apiRequest<PublicMenuDto>(`/menu/${slug}${query}`, null);
+  const res = await apiRequest<PublicMenuResponse>(`/menu/${slug}${query}`, null);
 
   return {
-    ok: dto.ok,
-    reason: dto.reason,
-    settings: dto.settings ? mapSettingsPublic(dto.settings) : null,
-    categories: (dto.categories ?? []).map(mapCategory),
-    products: (dto.products ?? []).map(mapProduct),
-    allergens: (dto.allergens ?? []).map(mapAllergen),
-    tags: (dto.tags ?? []).map(mapTag),
+    ok: res.ok,
+    reason: res.reason,
+    settings: res.settings,
+    categories: res.categories ?? [],
+    products: res.products ?? [],
+    allergens: res.allergens ?? [],
+    tags: res.tags ?? [],
   };
 }

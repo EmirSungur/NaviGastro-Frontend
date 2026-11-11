@@ -57,7 +57,6 @@ export default function HeroBanner({
       nextDelayMs.current = intervalMs;
     }, nextDelayMs.current);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, images.length, intervalMs]);
 
   if (images.length === 0) {

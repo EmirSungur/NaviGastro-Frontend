@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import * as authService from "@/services/authService";
 import { useAdminLang } from "@/lib/admin-i18n";
+import { ApiError } from "@/services/apiClient";
+import { apiErrorText } from "@/lib/api-error-text";
 import FlagIcon from "@/components/menu/FlagIcon";
 
 export default function AdminLoginPage() {
@@ -23,9 +25,11 @@ export default function AdminLoginPage() {
     let role;
     try {
       ({ role } = await authService.login(identifier.trim(), password));
-    } catch {
+    } catch (err) {
       setLoading(false);
-      setError(t("login_error"));
+      // Yanlış şifre genel "giriş hatalı" mesajıyla; kilitlenme/devre dışı gibi diğer durumlar kendi mesajıyla.
+      const code = err instanceof ApiError ? err.code : undefined;
+      setError(code && code !== "INVALID_CREDENTIALS" ? apiErrorText(err, t) : t("login_error"));
       return;
     }
 
@@ -70,19 +74,21 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">{t("login_identifier")}</label>
+            <label htmlFor="login-identifier" className="text-sm font-medium">{t("login_identifier")}</label>
             <input
+              id="login-identifier"
               type="text"
               required
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
-              placeholder="ornek@restoran.com"
+              placeholder="name@example.com"
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">{t("login_password")}</label>
+            <label htmlFor="login-password" className="text-sm font-medium">{t("login_password")}</label>
             <input
+              id="login-password"
               type="password"
               required
               value={password}

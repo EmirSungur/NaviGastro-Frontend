@@ -9,8 +9,22 @@ const securityHeaders = [
 
 // Yüklenen görseller artık Supabase Storage yerine backend'in /uploads/** statik
 // dosya sunucusundan geliyor — next/image için izinli origin, API URL'inden türetilir.
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 const apiOrigin = new URL(apiUrl);
+
+// Ortam koruması: NEXT_PUBLIC_API_URL build sırasında koda gömülür. Canlı (production) build'i
+// adres verilmeden ya da yerel adresle yapılırsa, canlı site kullanıcının kendi localhost'una istek
+// atardı. Yerel production denemeleri (Docker dev, CI) için ALLOW_LOCAL_API=true verilir.
+if (process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_API !== "true") {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  const isLocal = configured ? ["localhost", "127.0.0.1", "[::1]", "::1"].includes(new URL(configured).hostname) : true;
+  if (!configured || isLocal) {
+    throw new Error(
+      "Production build için NEXT_PUBLIC_API_URL, backend'in herkese açık adresi olmalı " +
+        "(ör. https://api.ornek.com/api). Yerel deneme için ALLOW_LOCAL_API=true verin.",
+    );
+  }
+}
 
 // Next 16, görsel optimizasyonunda özel/yerel IP'lere giden istekleri SSRF
 // koruması olarak engelliyor. Geliştirmede backend localhost'ta olduğu için bu

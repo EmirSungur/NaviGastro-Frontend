@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import * as settingsService from "@/services/settingsService";
@@ -8,7 +9,6 @@ import { Download, UtensilsCrossed, RefreshCw } from "lucide-react";
 import { useRestaurant } from "@/lib/restaurant-context";
 import { useAdminLang } from "@/lib/admin-i18n";
 
-const QR_COOLDOWN_DAYS = 30;
 const QR_SIZE = 220;
 const LOGO_SIZE = 64;
 const LOGO_PLATE_SIZE = 66;
@@ -40,7 +40,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
     setOrigin(window.location.origin);
   }, []);
 
-  const url = origin ? `${origin}/menu/${restaurant.slug}${settings?.qr_token ? `?t=${settings.qr_token}` : ""}` : "";
+  const url = origin ? `${origin}/menu/${restaurant.slug}${settings?.qrToken ? `?t=${settings.qrToken}` : ""}` : "";
 
   // qrcode.react'in kendi logo çizimi çıplak bırakıyor (QR modülleriyle direkt bitişik,
   // dengesiz görünüyor) — bunun yerine ekranda yuvarlak köşeli beyaz bir "plaka" ve logoyu
@@ -58,12 +58,14 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
     });
   }
 
+  // Yenileme kuralı (ayda 1 kez) backend'de; burada yalnızca backend'in söylediği sonuç ve tarih gösterilir.
+  const canRegenerate = settings?.qrCanRegenerate ?? false;
   const daysLeft = (() => {
-    if (!settings?.qr_regenerated_at) return 0;
-    const nextAllowed = new Date(settings.qr_regenerated_at).getTime() + QR_COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+    if (!settings?.qrNextRegenerationAt) return 0;
+    const nextAllowed = new Date(settings.qrNextRegenerationAt).getTime();
+    // eslint-disable-next-line react-hooks/purity -- kalan gün sayısı anlık saate bağlı, kasıtlı
     return Math.max(0, Math.ceil((nextAllowed - Date.now()) / (24 * 60 * 60 * 1000)));
   })();
-  const canRegenerate = daysLeft === 0;
 
   async function handleDownload() {
     const canvas = canvasWrapRef.current?.querySelector("canvas");
@@ -82,9 +84,9 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
     pctx.fillRect(0, 0, padded.width, padded.height);
     pctx.drawImage(canvas, DOWNLOAD_PADDING, DOWNLOAD_PADDING);
 
-    if (settings?.logo_url) {
+    if (settings?.logoUrl) {
       try {
-        const img = await loadLogoImage(settings.logo_url);
+        const img = await loadLogoImage(settings.logoUrl);
         const scale = canvas.width / QR_SIZE;
         const plate = LOGO_PLATE_SIZE * scale;
         const logo = LOGO_SIZE * scale;
@@ -138,7 +140,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
       setSettings(updated);
     } catch (err) {
       setRegenerating(false);
-      setError(t("qr_regenerate_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("qr_regenerate_failed") + ": " + apiErrorText(err, t));
       return;
     }
     setRegenerating(false);
@@ -156,7 +158,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
       <div className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-card p-8">
         <div ref={canvasWrapRef} className="relative rounded-2xl border border-border bg-white p-5">
           {url && <QRCodeCanvas value={url} size={QR_SIZE} level="H" />}
-          {settings?.logo_url && (
+          {settings?.logoUrl && (
             <div
               className="absolute flex items-center justify-center rounded-[28%] bg-white shadow-sm"
               style={{
@@ -169,7 +171,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- kullanıcı yüklediği harici görsel, next/image optimizasyonu gerekmiyor */}
               <img
-                src={settings.logo_url}
+                src={settings.logoUrl}
                 alt=""
                 className="size-full rounded-[28%] object-cover"
                 style={{ width: LOGO_SIZE, height: LOGO_SIZE, margin: "auto" }}

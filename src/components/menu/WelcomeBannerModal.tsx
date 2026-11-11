@@ -66,7 +66,6 @@ export default function WelcomeBannerModal({
 
     const timer = setTimeout(() => {
       sessionStorage.setItem(key, "1");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- timer callback, not render-time
       setOpen(true);
     }, showAfterMs);
     return () => clearTimeout(timer);
@@ -80,7 +79,6 @@ export default function WelcomeBannerModal({
       nextDelayMs.current = intervalMs;
     }, nextDelayMs.current);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, index, images.length, intervalMs]);
 
   useEffect(() => {

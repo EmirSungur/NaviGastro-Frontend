@@ -36,13 +36,13 @@ export default async function AdminRestaurantLayout({
     throw err;
   });
 
-  const theme = getTheme(settings?.theme, settings?.theme_custom_color);
+  const theme = getTheme(settings?.theme, settings?.themeCustomColor);
   const bgStyle = {
     ...themeCssVars(theme),
-    ...(settings?.menu_bg_color ? surfaceTokensFromBackground(settings.menu_bg_color) : {}),
-    ...(settings?.menu_bg_image_url
+    ...(settings?.menuBgColor ? surfaceTokensFromBackground(settings.menuBgColor) : {}),
+    ...(settings?.menuBgImageUrl
       ? {
-          backgroundImage: `url(${settings.menu_bg_image_url})`,
+          backgroundImage: `url(${settings.menuBgImageUrl})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",

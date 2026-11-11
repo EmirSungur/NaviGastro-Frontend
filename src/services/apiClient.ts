@@ -4,14 +4,21 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8080/api";
 const TOKEN_COOKIE = "navigastro_token";
-const TOKEN_MAX_AGE_SECONDS = 60 * 60 * 12; // 12 saat — backend JWT süresine yakın
 
+/**
+ * Backend hatası. code/params kullanıcıya gösterilecek metni kendi dilinde üretmek içindir
+ * (bkz. apiErrorText); message backend'in Türkçe metnidir, yalnızca yedek olarak kullanılır.
+ */
 export class ApiError extends Error {
   status: number;
+  code?: string;
+  params?: Record<string, string | number>;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string, params?: Record<string, string | number>) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.params = params;
   }
 }
 
@@ -22,9 +29,10 @@ export function getStoredToken(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-export function setStoredToken(token: string): void {
+/** Çerez süresini backend belirler (girişte dönen expiresInSeconds); frontend kendi süre sabiti tutmaz. */
+export function setStoredToken(token: string, maxAgeSeconds: number): void {
   if (typeof document === "undefined") return;
-  document.cookie = `${TOKEN_COOKIE}=${encodeURIComponent(token)}; path=/; max-age=${TOKEN_MAX_AGE_SECONDS}; samesite=lax`;
+  document.cookie = `${TOKEN_COOKIE}=${encodeURIComponent(token)}; path=/; max-age=${maxAgeSeconds}; samesite=lax`;
 }
 
 export function clearStoredToken(): void {
@@ -46,13 +54,21 @@ export async function apiRequest<T>(path: string, token: string | null, options:
 
   if (!res.ok) {
     let message = res.statusText;
+    let code: string | undefined;
+    let params: Record<string, string | number> | undefined;
     try {
-      const body = (await res.json()) as { message?: string };
+      const body = (await res.json()) as {
+        message?: string;
+        code?: string;
+        params?: Record<string, string | number>;
+      };
       message = body.message ?? message;
+      code = body.code;
+      params = body.params;
     } catch {
       // JSON olmayan bir hata gövdesi — statusText ile devam edilir.
     }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, code, params);
   }
 
   if (res.status === 204) return undefined as T;

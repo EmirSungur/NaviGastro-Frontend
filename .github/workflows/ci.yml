@@ -18,6 +18,22 @@ jobs:
 
       - run: npm ci
 
+      # Backend'in güncel API sözleşmesiyle karşılaştırmak için backend reposunu da çeker.
+      # Repo özelse, o repoya okuma yetkili bir token'ı BACKEND_REPO_TOKEN secret'ı olarak tanımlayın.
+      # Çekilemezse karşılaştırma uyarıyla atlanır (tiplerin kopyayla uyumu yine denetlenir).
+      - name: Backend sözleşmesini çek
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: EmirSungur/NaviGastro-Backend
+          path: backend
+          token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
+
+      # Backend API'si değiştiyse ama `npm run gen:api` çalıştırılıp commit edilmediyse burada kırılır.
+      - run: npm run check:api
+        env:
+          BACKEND_SPEC: backend/openapi/openapi.json
+
       - run: npm run typecheck
 
       - run: npm run lint
@@ -26,11 +42,11 @@ jobs:
 
       - run: npm run build
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_API_URL: http://localhost:8080/api
+          ALLOW_LOCAL_API: "true"
 
-  # Gerçek bir Supabase test projesi + admin/menü test verisi gerektirir.
-  # Bu secret'lar repoda tanımlı değilse job otomatik atlanır.
+  # Çalışan bir backend (Spring Boot + Postgres) gerektirir. Repo ayarlarında
+  # RUN_E2E=true (Actions variable) tanımlı değilse job atlanır.
   e2e:
     runs-on: ubuntu-latest
     if: ${{ vars.RUN_E2E == 'true' }}
@@ -47,13 +63,11 @@ jobs:
 
       - run: npm run build
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_API_URL: ${{ vars.E2E_API_URL }}
 
       - run: npm start &
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_API_URL: ${{ vars.E2E_API_URL }}
 
       - run: npx wait-on http://localhost:3000
 

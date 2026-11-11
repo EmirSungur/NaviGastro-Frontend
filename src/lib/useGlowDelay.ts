@@ -12,9 +12,9 @@ export function useGlowDelay(): string | undefined {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount sonrası her render'da taze hesap gerekiyor, bkz. yukarı
-    if (!mounted) setMounted(true);
-  });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount sonrası bir kez işaretlenir; faz hesabı her render'da taze yapılır
+    setMounted(true);
+  }, []);
 
   if (!mounted) return undefined;
   // eslint-disable-next-line react-hooks/purity -- kasıtlı: bkz. dosya başındaki açıklama

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api-error-text";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -13,7 +14,8 @@ import { THEMES, CUSTOM_THEME_ID } from "@/lib/themes";
 import { NAME_FONTS, getNameFont } from "@/lib/fonts";
 import { BG_PRESETS } from "@/lib/bg-presets";
 import { useRestaurant } from "@/lib/restaurant-context";
-import { imageTooLarge } from "@/lib/upload-limits";
+import { imageTooLarge, imageTooLargeText } from "@/lib/upload-limits";
+import { useAppConfig } from "@/lib/app-config";
 import ColorWheelPicker from "./ColorWheelPicker";
 import { useAdminLang } from "@/lib/admin-i18n";
 import { useEditLock } from "@/lib/edit-lock";
@@ -30,20 +32,21 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const router = useRouter();
   const restaurant = useRestaurant();
   const { t } = useAdminLang();
+  const appConfig = useAppConfig();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
   const welcomeInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(settings?.name ?? "");
-  const [logoUrl, setLogoUrl] = useState(settings?.logo_url ?? "");
-  const [showLogoInMenu, setShowLogoInMenu] = useState(settings?.show_logo_in_menu ?? true);
+  const [logoUrl, setLogoUrl] = useState(settings?.logoUrl ?? "");
+  const [showLogoInMenu, setShowLogoInMenu] = useState(settings?.showLogoInMenu ?? true);
   const [uploading, setUploading] = useState(false);
   const [coverImages, setCoverImages] = useState<string[]>(
-    settings?.cover_images && settings.cover_images.length > 0
-      ? settings.cover_images
-      : settings?.cover_image_url
-        ? [settings.cover_image_url]
+    settings?.coverImages && settings.coverImages.length > 0
+      ? settings.coverImages
+      : settings?.coverImageUrl
+        ? [settings.coverImageUrl]
         : [],
   );
   const [coverEditIndex, setCoverEditIndex] = useState<number | null>(null);
@@ -53,8 +56,8 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [coverOverIndex, setCoverOverIndex] = useState<number | null>(null);
   const [coverGhostPos, setCoverGhostPos] = useState<{ x: number; y: number } | null>(null);
   const coverTileRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const [coverSlideSeconds, setCoverSlideSeconds] = useState(settings?.cover_slide_seconds ?? 5);
-  const [welcomeImages, setWelcomeImages] = useState<string[]>(settings?.welcome_images ?? []);
+  const [coverSlideSeconds, setCoverSlideSeconds] = useState(settings?.coverSlideSeconds ?? 5);
+  const [welcomeImages, setWelcomeImages] = useState<string[]>(settings?.welcomeImages ?? []);
   const [welcomeEditIndex, setWelcomeEditIndex] = useState<number | null>(null);
   const [viewingWelcomeIndex, setViewingWelcomeIndex] = useState<number | null>(null);
   const [uploadingWelcome, setUploadingWelcome] = useState(false);
@@ -62,31 +65,31 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [welcomeOverIndex, setWelcomeOverIndex] = useState<number | null>(null);
   const [welcomeGhostPos, setWelcomeGhostPos] = useState<{ x: number; y: number } | null>(null);
   const welcomeTileRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const [welcomeSlideSeconds, setWelcomeSlideSeconds] = useState(settings?.welcome_slide_seconds ?? 5);
-  const [splashDurationMs, setSplashDurationMs] = useState(settings?.splash_duration_ms ?? 800);
+  const [welcomeSlideSeconds, setWelcomeSlideSeconds] = useState(settings?.welcomeSlideSeconds ?? 5);
+  const [splashDurationMs, setSplashDurationMs] = useState(settings?.splashDurationMs ?? 800);
   const [currency, setCurrency] = useState(settings?.currency ?? "TRY");
-  const [defaultLanguage, setDefaultLanguage] = useState<Lang>(settings?.default_language ?? "tr");
+  const [defaultLanguage, setDefaultLanguage] = useState<Lang>(settings?.defaultLanguage ?? "tr");
   const [theme, setTheme] = useState(settings?.theme ?? "emerald");
-  const [customColor, setCustomColor] = useState(settings?.theme_custom_color ?? DEFAULT_CUSTOM_COLOR);
+  const [customColor, setCustomColor] = useState(settings?.themeCustomColor ?? DEFAULT_CUSTOM_COLOR);
   const [pickingCustomColor, setPickingCustomColor] = useState(false);
-  const [bgColor, setBgColor] = useState(settings?.menu_bg_color ?? DEFAULT_BG_COLOR);
+  const [bgColor, setBgColor] = useState(settings?.menuBgColor ?? DEFAULT_BG_COLOR);
   const [pickingBgColor, setPickingBgColor] = useState(false);
-  const [bgImageUrl, setBgImageUrl] = useState(settings?.menu_bg_image_url ?? "");
+  const [bgImageUrl, setBgImageUrl] = useState(settings?.menuBgImageUrl ?? "");
   const [uploadingBg, setUploadingBg] = useState(false);
-  const [nameFont, setNameFont] = useState(settings?.name_font ?? "default");
+  const [nameFont, setNameFont] = useState(settings?.nameFont ?? "default");
   const activeNameFont = getNameFont(nameFont);
-  const [applyFontEverywhere, setApplyFontEverywhere] = useState(settings?.apply_font_everywhere ?? false);
-  const [categoryCards, setCategoryCards] = useState(settings?.category_cards ?? false);
-  const [cardGlow, setCardGlow] = useState(settings?.card_glow ?? true);
-  const [googleReviewUrl, setGoogleReviewUrl] = useState(settings?.google_review_url ?? "");
-  const [instagramUrl, setInstagramUrl] = useState(settings?.instagram_url ?? "");
-  const [tiktokUrl, setTiktokUrl] = useState(settings?.tiktok_url ?? "");
-  const [xUrl, setXUrl] = useState(settings?.x_url ?? "");
-  const [facebookUrl, setFacebookUrl] = useState(settings?.facebook_url ?? "");
-  const [contactPhone, setContactPhone] = useState(settings?.contact_phone ?? "");
-  const [contactPhone2, setContactPhone2] = useState(settings?.contact_phone_2 ?? "");
-  const [contactAddress, setContactAddress] = useState(settings?.contact_address ?? "");
-  const [locationUrl, setLocationUrl] = useState(settings?.location_url ?? "");
+  const [applyFontEverywhere, setApplyFontEverywhere] = useState(settings?.applyFontEverywhere ?? false);
+  const [categoryCards, setCategoryCards] = useState(settings?.categoryCards ?? false);
+  const [cardGlow, setCardGlow] = useState(settings?.cardGlow ?? true);
+  const [googleReviewUrl, setGoogleReviewUrl] = useState(settings?.googleReviewUrl ?? "");
+  const [instagramUrl, setInstagramUrl] = useState(settings?.instagramUrl ?? "");
+  const [tiktokUrl, setTiktokUrl] = useState(settings?.tiktokUrl ?? "");
+  const [xUrl, setXUrl] = useState(settings?.xUrl ?? "");
+  const [facebookUrl, setFacebookUrl] = useState(settings?.facebookUrl ?? "");
+  const [contactPhone, setContactPhone] = useState(settings?.contactPhone ?? "");
+  const [contactPhone2, setContactPhone2] = useState(settings?.contactPhone2 ?? "");
+  const [contactAddress, setContactAddress] = useState(settings?.contactAddress ?? "");
+  const [locationUrl, setLocationUrl] = useState(settings?.locationUrl ?? "");
   const { locked, setLocked, showLockButton } = useEditLock();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -282,8 +285,8 @@ export default function SettingsClient({ settings }: { settings: Settings | null
     setCropTarget(null);
     setError(null);
 
-    if (imageTooLarge(blob)) {
-      setError(t("error_image_too_large"));
+    if (imageTooLarge(blob, appConfig?.maxImageBytes)) {
+      setError(imageTooLargeText(t("error_image_too_large"), appConfig?.maxImageBytes));
       return;
     }
 
@@ -300,7 +303,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         blob,
       );
     } catch (err) {
-      setError(t("error_upload_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_upload_failed") + ": " + apiErrorText(err, t));
       setUploading(false);
       setUploadingCover(false);
       setUploadingWelcome(false);
@@ -367,65 +370,65 @@ export default function SettingsClient({ settings }: { settings: Settings | null
 
     const payload = {
       name: name.trim() || "Restoran",
-      logo_url: logoUrl || null,
-      show_logo_in_menu: showLogoInMenu,
-      cover_image_url: coverImages[0] || null,
-      cover_images: coverImages,
-      cover_slide_seconds: coverSlideSeconds,
-      welcome_images: welcomeImages,
-      welcome_slide_seconds: welcomeSlideSeconds,
-      splash_duration_ms: splashDurationMs,
+      logoUrl: logoUrl || null,
+      showLogoInMenu: showLogoInMenu,
+      coverImageUrl: coverImages[0] || null,
+      coverImages: coverImages,
+      coverSlideSeconds: coverSlideSeconds,
+      welcomeImages: welcomeImages,
+      welcomeSlideSeconds: welcomeSlideSeconds,
+      splashDurationMs: splashDurationMs,
       currency,
-      default_language: defaultLanguage,
+      defaultLanguage: defaultLanguage,
       theme,
-      theme_custom_color: customColor,
-      menu_bg_color: bgColor,
-      menu_bg_image_url: bgImageUrl || null,
-      name_font: nameFont,
-      apply_font_everywhere: applyFontEverywhere,
-      category_cards: categoryCards,
-      card_glow: cardGlow,
-      google_review_url: googleReviewUrl.trim() || null,
-      instagram_url: instagramUrl.trim() || null,
-      tiktok_url: tiktokUrl.trim() || null,
-      x_url: xUrl.trim() || null,
-      facebook_url: facebookUrl.trim() || null,
-      contact_phone: contactPhone.trim() || null,
-      contact_phone_2: contactPhone2.trim() || null,
-      contact_address: contactAddress.trim() || null,
-      location_url: locationUrl.trim() || null,
+      themeCustomColor: customColor,
+      menuBgColor: bgColor,
+      menuBgImageUrl: bgImageUrl || null,
+      nameFont: nameFont,
+      applyFontEverywhere: applyFontEverywhere,
+      categoryCards: categoryCards,
+      cardGlow: cardGlow,
+      googleReviewUrl: googleReviewUrl.trim() || null,
+      instagramUrl: instagramUrl.trim() || null,
+      tiktokUrl: tiktokUrl.trim() || null,
+      xUrl: xUrl.trim() || null,
+      facebookUrl: facebookUrl.trim() || null,
+      contactPhone: contactPhone.trim() || null,
+      contactPhone2: contactPhone2.trim() || null,
+      contactAddress: contactAddress.trim() || null,
+      locationUrl: locationUrl.trim() || null,
     };
 
     try {
       await settingsService.update(restaurant.slug, payload);
     } catch (err) {
       setSaving(false);
-      setError(t("error_save_failed") + ": " + (err instanceof Error ? err.message : String(err)));
+      setError(t("error_save_failed") + ": " + apiErrorText(err, t));
       return;
     }
 
     setSaving(false);
-    if (settings?.logo_url && settings.logo_url !== payload.logo_url) {
-      uploadService.remove(restaurant.slug, settings.logo_url);
+    if (settings?.logoUrl && settings.logoUrl !== payload.logoUrl) {
+      uploadService.remove(restaurant.slug, settings.logoUrl);
     }
     const originalCoverImages =
-      settings?.cover_images && settings.cover_images.length > 0
-        ? settings.cover_images
-        : settings?.cover_image_url
-          ? [settings.cover_image_url]
+      settings?.coverImages && settings.coverImages.length > 0
+        ? settings.coverImages
+        : settings?.coverImageUrl
+          ? [settings.coverImageUrl]
           : [];
     for (const url of originalCoverImages) {
-      if (!payload.cover_images.includes(url)) {
+      if (!payload.coverImages.includes(url)) {
         uploadService.remove(restaurant.slug, url);
       }
     }
-    for (const url of settings?.welcome_images ?? []) {
-      if (!payload.welcome_images.includes(url)) {
+    for (const url of settings?.welcomeImages ?? []) {
+      if (!payload.welcomeImages.includes(url)) {
         uploadService.remove(restaurant.slug, url);
       }
     }
-    if (settings?.menu_bg_image_url && settings.menu_bg_image_url !== payload.menu_bg_image_url) {
-      uploadService.remove(restaurant.slug, settings.menu_bg_image_url);
+    if (settings?.menuBgImageUrl && settings.menuBgImageUrl !== payload.menuBgImageUrl) {
+      uploadService.remove(restaurant.slug, settings.menuBgImageUrl);
     }
     setSaved(true);
     router.refresh();
