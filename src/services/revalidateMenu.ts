@@ -1,4 +1,4 @@
-/** Admin panelde menüyü etkileyen bir değişiklik kaydedildikten sonra çağrılır; /[slug]/menu ISR önbelleğini boşaltır. */
+/** Menüyü etkileyen kayıttan sonra /[slug]/menu ISR önbelleğini boşaltır. */
 export async function revalidateMenu(slug: string): Promise<void> {
   try {
     await fetch("/api/revalidate-menu", {
@@ -7,7 +7,6 @@ export async function revalidateMenu(slug: string): Promise<void> {
       body: JSON.stringify({ slug }),
     });
   } catch {
-    // Önbellek boşaltma başarısız olsa da işlem tamamlanmış sayılır; en kötü ihtimalle
-    // menü 30sn içinde kendiliğinden güncellenir.
+    // Başarısız olsa da işlem tamam; menü en geç 30 sn'de güncellenir.
   }
 }

@@ -30,20 +30,17 @@ import RowMenu from "./RowMenu";
 import { useToast } from "./Toast";
 import type { RestaurantFilter } from "./panelUrl";
 
-/** Müşteri menüsünün tam adresi; QR token varsa ?t= ile birlikte. */
 function menuUrl(r: SuperAdminRestaurantDto): string {
   const path = `/${r.slug}/menu${r.qrToken ? `?t=${encodeURIComponent(r.qrToken)}` : ""}`;
   return typeof window === "undefined" ? path : `${window.location.origin}${path}`;
 }
 
-/** Yedek dosyası adı: adres + yerel tarih. */
 function backupName(r: SuperAdminRestaurantDto): string {
   return `${r.slug}-yedek-${new Date().toLocaleDateString("sv-SE")}.zip`;
 }
 
 type RestFieldKey = "name" | "slug";
 
-/** Restoran ekleme/düzenleme formu (yan panelin içinde). */
 function RestaurantForm({
   editing,
   onClose,
@@ -157,7 +154,6 @@ function RestaurantForm({
   );
 }
 
-/** Restoranın yöneticilerini seçme (yan panelin içinde): aranabilir, çoklu seçim. */
 function AdminsForm({
   restaurant,
   userOptions,
@@ -279,7 +275,6 @@ export default function RestaurantsSection({
 
   const fail = (err: unknown) => toast.error(apiErrorText(err, t));
 
-  // ---- Filtre ve arama ----
   const matchers: Record<RestaurantFilter, (r: SuperAdminRestaurantDto) => boolean> = {
     "": () => true,
     noAdmin: (r) => r.admins.length === 0,
@@ -309,8 +304,6 @@ export default function RestaurantsSection({
     { key: "inactive", label: t("sa_filter_inactive") },
   ];
 
-  // ---- İşlemler ----
-
   function openCreate() {
     setEditing(null);
     setFormOpen(true);
@@ -339,14 +332,11 @@ export default function RestaurantsSection({
     }
   }
 
-  /**
-   * Menü yedeğini kullanıcının seçtiği yere kaydeder. Konum penceresi tıklamayla birlikte açılmak zorunda olduğundan
-   * önce konum seçilir, sonra dosya indirilir (büyük menüde beklerken tarayıcı izni kaybolmaz).
-   */
+  /** Konum penceresi tıklamayla açılmak zorunda: önce konum seçilir, sonra indirilir (uzun beklemede izin kaybolmasın). */
   async function downloadBackup(r: SuperAdminRestaurantDto) {
     try {
       const target = await pickSaveTarget(backupName(r));
-      if (!target) return; // Kullanıcı vazgeçti.
+      if (!target) return;
       toast.success(tf("sa_toast_backup_started", { name: r.name }));
       const blob = await superAdminService.downloadRestaurantBackup(r.id);
       const result = await target.write(blob);
@@ -363,7 +353,7 @@ export default function RestaurantsSection({
       confirmLabel: t("sa_delete_forever"),
       danger: true,
       requireText: r.slug,
-      // Silmeden önce yedek: pencere açık kalır, yedek alındıktan sonra silme onaylanabilir.
+      // Silmeden önce yedek: pencere açık kalır.
       secondaryAction: { label: t("sa_backup_download"), run: () => downloadBackup(r) },
     });
     if (!ok) return;

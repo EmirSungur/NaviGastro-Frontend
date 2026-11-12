@@ -12,12 +12,11 @@ export const revalidate = 0;
 export default async function SuperAdminLayout({ children }: { children: ReactNode }) {
   const config = await getAppConfigServer();
 
-  // Menüdeki sayaçlar, restoran kısayolları ve tüm sayfaların ortak verisi bir kez burada okunur.
   let data: Awaited<ReturnType<typeof loadShellData>> | null = null;
   try {
     data = await loadShellData();
   } catch (err) {
-    // Backend 403 döndüyse kullanıcı giriş yapmış ama süper admin değil.
+    // 403/401: giriş yapmış ama süper admin değil.
     if (!(err instanceof ApiError && (err.status === 403 || err.status === 401))) throw err;
   }
 

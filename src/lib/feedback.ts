@@ -1,5 +1,5 @@
-/** Müşteri değerlendirme kuralları (backend FeedbackService ile aynı: 2 yıldız ve altı = sebep zorunlu). */
-export const LOW_RATING_MAX = 2;
+/** Değerlendirme kuralları (backend ile aynı: 2 yıldız ve altı = sebep zorunlu). */
+const LOW_RATING_MAX = 2;
 
 export interface FeedbackRatings {
   service: number;
@@ -7,14 +7,19 @@ export interface FeedbackRatings {
   speed: number;
 }
 
-/** Üç puandan en az biri 2 ve altındaysa müşterinin bir sebep seçmesi ya da yazması zorunludur. */
 export function needsReason(ratings: FeedbackRatings): boolean {
   return Math.min(ratings.service, ratings.food, ratings.speed) <= LOW_RATING_MAX;
 }
 
+export type FeedbackCriterion = keyof FeedbackRatings;
+
+export function lowCriteria(ratings: FeedbackRatings): FeedbackCriterion[] {
+  return (["service", "food", "speed"] as const).filter((c) => ratings[c] > 0 && ratings[c] <= LOW_RATING_MAX);
+}
+
 export type FeedbackMissing = "table" | "staff" | "ratings" | "reason";
 
-/** Gönderilebilmesi için eksik olan ilk şey (yoksa null). Puanlar 0 = henüz verilmedi. */
+/** Gönderilebilmesi için eksik ilk alan (yoksa null); puan 0 = verilmedi. */
 export function missingFeedbackField(input: {
   tableNumber: string;
   staffRequired: boolean;

@@ -3,7 +3,6 @@ import { DEFAULT_PARAMS } from "./panelConstants";
 
 export type RestaurantFilter = "" | "noAdmin" | "noSettings" | "inactive";
 
-/** Restoranlar sayfasının adrese yansıyan durumu. */
 export interface RestaurantsUrlState {
   filter: RestaurantFilter;
   query: string;
@@ -11,7 +10,6 @@ export interface RestaurantsUrlState {
 
 export const DEFAULT_RESTAURANTS_STATE: RestaurantsUrlState = { filter: "", query: "" };
 
-/** Sunucu tarafı (düz nesne) ve istemci tarafı (URLSearchParams) aynı biçimde okunur. */
 type Source = Record<string, string | string[] | undefined> | URLSearchParams;
 
 const ROLES: UserRoleDto[] = ["RESTAURANT_ADMIN", "SUPER_ADMIN"];
@@ -31,9 +29,6 @@ function pick<T extends string>(value: string, allowed: readonly T[]): T | "" {
   return (allowed as readonly string[]).includes(value) ? (value as T) : "";
 }
 
-// ---- Kullanıcılar sayfası ----
-
-/** Adres çubuğundaki sorgudan kullanıcı filtrelerini okur; bozuk/bilinmeyen değerler sessizce varsayılana düşer. */
 export function parseUsersParams(source: Source): UserListParams {
   const page = Number.parseInt(read(source, "page"), 10);
   const restaurantId = read(source, "rid");
@@ -50,7 +45,6 @@ export function parseUsersParams(source: Source): UserListParams {
   };
 }
 
-/** Kullanıcı filtrelerini sorgu dizgesine çevirir; yalnızca varsayılandan farklı olanlar yazılır ("" = hepsi varsayılan). */
 export function buildUsersQuery(p: UserListParams): string {
   const qs = new URLSearchParams();
   if (p.q) qs.set("q", p.q);
@@ -64,8 +58,6 @@ export function buildUsersQuery(p: UserListParams): string {
   const s = qs.toString();
   return s ? `?${s}` : "";
 }
-
-// ---- Restoranlar sayfası ----
 
 export function parseRestaurantsState(source: Source): RestaurantsUrlState {
   return {

@@ -27,14 +27,12 @@ export default function AdminLoginPage() {
       ({ role } = await authService.login(identifier.trim(), password));
     } catch (err) {
       setLoading(false);
-      // Yanlış şifre genel "giriş hatalı" mesajıyla; kilitlenme/devre dışı gibi diğer durumlar kendi mesajıyla.
       const code = err instanceof ApiError ? err.code : undefined;
       setError(code && code !== "INVALID_CREDENTIALS" ? apiErrorText(err, t) : t("login_error"));
       return;
     }
 
     setLoading(false);
-    // Süper adminin restoran paneliyle işi yok; doğrudan kendi paneline gider.
     router.push(role === "SUPER_ADMIN" ? "/superadmin" : "/admin");
     router.refresh();
   }

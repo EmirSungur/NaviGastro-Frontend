@@ -4,10 +4,7 @@ import type { AdminDictKey } from "@/lib/admin-i18n";
 
 type Translate = (key: AdminDictKey) => string;
 
-/**
- * Her backend hata kodunun çeviri anahtarı. `satisfies Record<ApiErrorCode, ...>` sayesinde backend sözleşmesine
- * (src/api/schema.d.ts) yeni bir hata kodu eklenirse burası derlenmez: çevirisi yazılmadan frontend geçemez.
- */
+/** Backend hata kodu -> çeviri anahtarı; satisfies sayesinde yeni kod çevirisiz derlenmez. */
 const ERROR_KEYS = {
   ALLERGEN_NOT_FOUND: "err_allergen_not_found",
   CATEGORY_NOT_FOUND: "err_category_not_found",
@@ -69,10 +66,7 @@ function fill(template: string, params: Record<string, string | number> | undefi
   return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
 }
 
-/**
- * Backend hatasını kullanıcının dilinde metne çevirir. Backend kod + parametre döner, metni burada üretilir.
- * Kod yoksa ya da tanınmıyorsa HTTP durumuna, o da yoksa genel metne düşer.
- */
+/** Backend kod + parametreden kullanıcının dilinde metin üretir; kod yoksa HTTP durumuna, o da yoksa genel metne düşer. */
 export function apiErrorText(err: unknown, t: Translate): string {
   if (err instanceof ApiError) {
     const byCode = err.code ? keyFor(err.code) : null;

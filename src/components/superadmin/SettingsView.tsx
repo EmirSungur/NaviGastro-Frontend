@@ -13,7 +13,6 @@ const LANGS = [
   { id: "de", label: "Deutsch" },
 ] as const;
 
-/** Süper admin ekranının kişisel ayarları: dil ve tema. Tarayıcıda saklanır; restoran panellerini etkilemez. */
 export default function SettingsView() {
   const { t, lang, setLang } = useAdminLang();
   const { themeId, setThemeId, mode, setMode } = useSuperAdminData();

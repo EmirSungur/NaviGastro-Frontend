@@ -3,7 +3,6 @@
 import { ShieldAlert } from "lucide-react";
 import { useAdminLang } from "@/lib/admin-i18n";
 
-/** Giriş yapmış ama süper admin olmayan kullanıcıya gösterilir. */
 export default function AccessDenied() {
   const { t } = useAdminLang();
   return (

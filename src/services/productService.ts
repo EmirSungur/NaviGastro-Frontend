@@ -3,7 +3,7 @@ import { toLocalizedMap, type LocalizedText, type Product } from "@/lib/types";
 import { apiFetch } from "./apiClient";
 import { revalidateMenu } from "./revalidateMenu";
 
-/** PUT tüm alanları koşulsuz yazar — isActive gibi tek bir alanı değiştirirken bile ürünün tüm verisi gönderilmeli. */
+/** PUT tüm alanları yazar: tek alan değişse de tüm veri gönderilmeli. */
 export interface ProductWritePayload {
   name: LocalizedText;
   description: LocalizedText | null;

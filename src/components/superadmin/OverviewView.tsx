@@ -12,7 +12,6 @@ function formatDate(iso: string, locale: string): string {
   return new Date(iso).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
 }
 
-/** Genel bakış: özet kartları, dikkat gerektirenler, son eklenen restoranlar ve son girişler. */
 export default function OverviewView({ recentLogins }: { recentLogins: SuperAdminUserDto[] }) {
   const { t, tf, locale } = useAdminLang();
   const { stats, restaurants, openOnboarding } = useSuperAdminData();

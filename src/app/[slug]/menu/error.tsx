@@ -1,7 +1,6 @@
 "use client";
 
-// Menü verisi alınamazsa (ör. backend geçici olarak kapalı) hata ISR önbelleğine yazılmasın
-// diye page.tsx hatayı yeniden fırlatır; Next son başarılı sayfayı sunmaya devam eder, yoksa bu ekran görünür.
+// page.tsx hatayı yeniden fırlatır (ISR'ye yazılmasın); Next son başarılı sayfayı sunar, yoksa bu ekran çıkar.
 export default function MenuError() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-6 text-center">

@@ -13,15 +13,10 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   count?: number;
-  /** Bu bölümde dikkat gerektiren bir şey var (menüde küçük sarı nokta). */
   attention?: boolean;
   exact?: boolean;
 }
 
-/**
- * Süper admin gezinmesi. Masaüstünde sol menü (bölümler, "Yeni müşteri", restoran panellerine kısayollar);
- * mobilde üstte yatay gezinme. Aktif bölüm adresten belirlenir.
- */
 export default function SuperAdminNav() {
   const router = useRouter();
   const pathname = usePathname();
@@ -73,7 +68,6 @@ export default function SuperAdminNav() {
 
   return (
     <>
-      {/* Masaüstü kenar çubuğu */}
       <nav
         aria-label={t("sa_nav_label")}
         className="hidden w-56 border-r border-border glass md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:flex-col md:gap-1 md:overflow-y-auto md:p-4"
@@ -108,7 +102,6 @@ export default function SuperAdminNav() {
         </div>
       </nav>
 
-      {/* Mobil üst çubuk: marka + dil + çıkış; altında yatay gezinme */}
       <div className="fixed inset-x-0 top-0 z-30 border-b border-border glass md:hidden">
         <div className="flex items-center justify-between px-4 py-2.5">
           <div className="flex items-center gap-2">

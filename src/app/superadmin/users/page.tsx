@@ -9,7 +9,6 @@ export default async function SuperAdminUsersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  // Adres çubuğundaki filtreler sayfa yenilenince korunur: ilk veri de o filtreyle çekilir.
   const params = parseUsersParams(await searchParams);
   const page = await superAdminService.listUsersServer(params);
   return <UsersView initialPage={page} initialParams={params} />;

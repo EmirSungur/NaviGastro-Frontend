@@ -8,10 +8,6 @@ import { useSuperAdminData } from "./SuperAdminShell";
 import UsersClient from "./UsersClient";
 import { buildUsersQuery } from "./panelUrl";
 
-/**
- * Kullanıcılar sayfası: liste durumu (sayfa, filtreler) burada tutulur ve adres çubuğuna yansır
- * (yenileyince ve bağlantı paylaşınca korunur). Ortak veri (restoranlar, sayaçlar) kabuktan gelir.
- */
 export default function UsersView({
   initialPage,
   initialParams,
@@ -29,7 +25,7 @@ export default function UsersView({
   }, [params]);
 
   async function changeParams(patch: Partial<UserListParams>) {
-    // Filtre/sıralama değişince ilk sayfaya dönülür; sadece sayfa değişiyorsa korunur.
+    // Filtre/sıralama değişince ilk sayfaya dön.
     const next = { ...params, ...patch, page: patch.page ?? 0 };
     setParams(next);
     setPage(await superAdminService.listUsers(next));
@@ -37,7 +33,7 @@ export default function UsersView({
 
   async function onChanged() {
     const [users] = await Promise.all([superAdminService.listUsers(params), reload()]);
-    // Silme sonrası sayfa boş kaldıysa bir önceki sayfaya dön.
+    // Silmeden sonra sayfa boşsa bir öncekine dön.
     if (users.items.length === 0 && params.page > 0) {
       const prev = { ...params, page: params.page - 1 };
       setParams(prev);

@@ -12,7 +12,6 @@ export interface PublicMenuResult {
   staff: StaffMember[];
 }
 
-/** Backend'in menü cevabı; liste alanları hata durumunda null gelebilir. */
 interface PublicMenuResponse {
   ok: boolean;
   reason?: PublicMenuResult["reason"];
@@ -24,7 +23,6 @@ interface PublicMenuResponse {
   staff: StaffMember[] | null;
 }
 
-/** Herkese açık — /api/menu/{slug}?t=token. Kimlik doğrulama gerektirmez (token=null). */
 export async function getPublicMenu(slug: string, token?: string | null): Promise<PublicMenuResult> {
   const query = token ? `?t=${encodeURIComponent(token)}` : "";
   const res = await apiRequest<PublicMenuResponse>(`/menu/${slug}${query}`, null);
@@ -48,11 +46,10 @@ export interface FeedbackPayload {
   foodRating: number;
   speedRating: number;
   comment: string | null;
-  /** Düşük puanda seçilen hazır sebep kodları (backend FeedbackReason). */
   reasons: string[];
 }
 
-/** Müşteri değerlendirmesi: veritabanına yazılmaz, restoranın e-postasına gönderilir. Hata olursa ApiError (code) fırlatır. */
+/** Hata olursa ApiError (code) fırlatır; değerlendirme saklanmaz. */
 export async function sendFeedback(slug: string, token: string | null, payload: FeedbackPayload): Promise<void> {
   const query = token ? `?t=${encodeURIComponent(token)}` : "";
   await apiRequest<void>(`/menu/${slug}/feedback${query}`, null, { method: "POST", body: JSON.stringify(payload) });

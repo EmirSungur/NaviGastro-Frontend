@@ -43,7 +43,6 @@ function Card({
   );
 }
 
-/** Özet kartları; restoran/kullanıcı/varsayılan şifre kartları tıklanınca ilgili sayfayı (filtreyle) açar. */
 export default function StatsCards({ stats }: { stats: SuperAdminStatsDto }) {
   const { t, tf } = useAdminLang();
   return (

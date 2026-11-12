@@ -20,8 +20,7 @@ export default async function AdminRestaurantLayout({
 }) {
   const { slug } = await params;
 
-  // Erişim kontrolü backend'de: kendi restoranı olabilir ya da süper admin olarak
-  // görüntülüyor olabilir. Yetki yoksa 403 gelir.
+  // Erişim kontrolü backend'de (403 = yetki yok).
   const restaurant = await restaurantService.getAccessServer(slug).catch((err) => {
     if (err instanceof ApiError) return null;
     throw err;

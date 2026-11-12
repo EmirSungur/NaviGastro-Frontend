@@ -3,10 +3,9 @@ import type { Settings, SettingsPublic } from "@/lib/types";
 import { apiFetch } from "./apiClient";
 import { revalidateMenu } from "./revalidateMenu";
 
-/** Ayarlar formunun gönderdiği alanlar; yönetim alanları (restoran kimliği, QR bilgisi) backend tarafından yönetilir. */
 export type SettingsUpdatePayload = SettingsPublic & { feedbackEmail?: string | null };
 
-export function toUpdateBody(payload: SettingsUpdatePayload): components["schemas"]["SettingsUpdateRequest"] {
+function toUpdateBody(payload: SettingsUpdatePayload): components["schemas"]["SettingsUpdateRequest"] {
   return {
     name: payload.name,
     logoUrl: payload.logoUrl,

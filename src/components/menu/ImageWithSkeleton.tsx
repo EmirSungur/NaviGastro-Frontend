@@ -13,7 +13,7 @@ export default function ImageWithSkeleton({
   const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    // Önbellekten anında yüklenen görsellerde onLoad listener bağlanmadan tetiklenebilir, o yüzden .complete de kontrol edilir.
+    // Önbellekten anında yüklenen görselde onLoad kaçabilir: .complete de kontrol edilir.
     if (imgRef.current?.complete) setLoaded(true);
   }, []);
 

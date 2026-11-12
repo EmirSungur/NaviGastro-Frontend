@@ -76,7 +76,7 @@ export function getTheme(id: string | null | undefined, customColor?: string | n
   return THEMES.find((t) => t.id === id) ?? THEMES[0];
 }
 
-export function hexToRgb(hex: string) {
+function hexToRgb(hex: string) {
   const h = hex.replace("#", "");
   const r = parseInt(h.substring(0, 2), 16);
   const g = parseInt(h.substring(2, 4), 16);
@@ -84,7 +84,7 @@ export function hexToRgb(hex: string) {
   return { r, g, b };
 }
 
-export function rgbToHex(r: number, g: number, b: number) {
+function rgbToHex(r: number, g: number, b: number) {
   const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
   const toHex = (n: number) => clamp(n).toString(16).padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
@@ -124,7 +124,7 @@ function hslToRgb(h: number, s: number, l: number) {
   return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
 }
 
-export function relativeLuminance(hex: string) {
+function relativeLuminance(hex: string) {
   const { r, g, b } = hexToRgb(hex);
   const lin = (c: number) => {
     const v = c / 255;
@@ -133,7 +133,7 @@ export function relativeLuminance(hex: string) {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-export function customThemeFromColor(hex: string): ThemeDef {
+function customThemeFromColor(hex: string): ThemeDef {
   const { r, g, b } = hexToRgb(hex);
   const { h, s, l } = rgbToHsl(r, g, b);
   const accent2Rgb = hslToRgb((h + 28) % 360, s, Math.min(0.92, l + 0.14));
@@ -155,7 +155,6 @@ function mixHex(a: string, b: string, t: number): string {
   return rgbToHex(ca.r + (cb.r - ca.r) * t, ca.g + (cb.g - ca.g) * t, ca.b + (cb.b - ca.b) * t);
 }
 
-// Özel arka plan renginden kart/kenar/metin gibi yüzey renklerini otomatik türetir, hep uyumlu kalsın diye.
 export function surfaceTokensFromBackground(hex: string): React.CSSProperties {
   const isLight = relativeLuminance(hex) > 0.5;
   const foreground = isLight ? "#18181b" : "#eef5f2";

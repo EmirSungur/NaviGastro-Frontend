@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-// Negatif animation-delay = -(Date.now() % CYCLE_MS): elemanın mount anından bağımsız
-// olarak phase(t) = t mod CYCLE_MS olur, yani tüm elemanlar aynı faza oturur. Kategori
-// chip'leri gibi key'i değişip sürekli yeniden mount olan elemanlar için de doğru kalsın
-// diye her render'da taze hesaplanır (SSR/hydration mismatch olmasın diye ilk render hariç).
+// Negatif delay = -(now % CYCLE): tüm elemanlar aynı faza oturur; her render'da taze hesaplanır (ilk render hariç, hydration için).
 const CYCLE_MS = 2600;
 
 export function useGlowDelay(): string | undefined {

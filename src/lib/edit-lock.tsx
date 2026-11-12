@@ -2,22 +2,9 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-/**
- * Panelin düzenleme kilidi.
- *
- * Normal akışta her sayfa kendi kilidini yönetir (yanlışlıkla değişiklik yapmayı
- * önlemek için). Süper admin başkasının restoranını görüntülediğinde ise kilit
- * sayfaya değil, üstteki banda taşınır: tek bir yerden açılır, açılana kadar hiçbir
- * sayfada düzenleme yapılamaz.
- *
- * Bu bir güvenlik sınırı değil, kaza koruması: süper admin zaten yetkili, backend
- * isteklerini kabul eder. Amaç, destek amacıyla bakarken istemeden müşteri verisini
- * değiştirmeyi zorlaştırmak.
- */
+/** Düzenleme kilidi: normalde her sayfa kendi kilidini yönetir; süper admin başkasının restoranında kilit üstteki banda taşınır. Güvenlik sınırı değil, kaza koruması. */
 interface EditLockValue {
-  /** Süper admin, yöneticisi olmadığı bir restoranı görüntülüyor. */
   superAdminView: boolean;
-  /** Bant üzerindeki kilit açık mı? superAdminView false ise anlamsızdır. */
   editingEnabled: boolean;
   setEditingEnabled: (value: boolean) => void;
 }
@@ -47,11 +34,7 @@ export function useEditLockBanner(): EditLockValue {
   return useContext(EditLockContext);
 }
 
-/**
- * Sayfa bileşenlerinin kilit durumu. Normalde sayfanın kendi kilidini döner;
- * süper admin görüntüleme modunda üstteki bandın kilidine bağlanır ve sayfa
- * içindeki kilit düğmesi gizlenir (`showLockButton = false`).
- */
+/** Sayfanın kilit durumu; süper admin görüntülemede bandın kilidine bağlanır (showLockButton=false). */
 export function useEditLock(): {
   locked: boolean;
   setLocked: (updater: boolean | ((previous: boolean) => boolean)) => void;

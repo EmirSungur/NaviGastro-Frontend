@@ -60,7 +60,7 @@ export default function ProductForm({
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? categories[0]?.id ?? "");
   const [tagIds, setTagIds] = useState<string[]>(product?.tagIds ?? []);
   const [allergenIds, setAllergenIds] = useState<string[]>(product?.allergenIds ?? []);
-  // images[0] ana görsel (imageUrl), geri kalanı galeri (galleryUrls) — Ayarlar'daki kapak görselleriyle aynı mantık.
+  // images[0] ana görsel, kalanı galeri.
   const [images, setImages] = useState<string[]>(
     [product?.imageUrl, ...(product?.galleryUrls ?? [])].filter((u): u is string => !!u),
   );
@@ -78,8 +78,7 @@ export default function ProductForm({
   const [recropUrl, setRecropUrl] = useState<string | null>(null);
 
   function handleClose() {
-    // Kaydetmeden vazgeçilirse, bu oturumda yüklenip henüz kaydedilmemiş
-    // (ürünün orijinal listesinde olmayan) görseller depoda yetim kalmasın diye silinir.
+    // Vazgeçilirse bu oturumda yüklenip kaydedilmemiş görseller silinir.
     const originalImages = [product?.imageUrl, ...(product?.galleryUrls ?? [])].filter((u): u is string => !!u);
     images.filter((url) => !originalImages.includes(url)).forEach((url) => uploadService.remove(restaurant.slug, url));
     onClose();
@@ -199,7 +198,7 @@ export default function ProductForm({
     }
     setEditIndex(null);
     setUploadingImage(false);
-    // Eski görsel burada silinmiyor — form iptal edilebilir, silme handleSave başarılı olunca yapılır.
+    // Eski görsel handleSave başarılı olunca silinir.
   }
 
   async function handleSave() {
@@ -687,9 +686,7 @@ export default function ProductForm({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          // Liste görünümünde kare (1:1, 72x72), ürün detayında ise daha yatay bir şeritte
-          // (canlı ölçüldü: ~1.43) gösteriliyor — ikisi arasında bir orta değer kullanılıyor,
-          // tek bir kırpma her iki bağlama da birebir uyamaz.
+          // Liste 1:1, detay ~1.43: ikisinin ortası kullanılıyor.
           aspect={5 / 4}
           onCancel={() => {
             setCropFile(null);

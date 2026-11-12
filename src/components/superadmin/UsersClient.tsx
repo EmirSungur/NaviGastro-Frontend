@@ -62,7 +62,6 @@ function formatDate(iso: string | null, locale: string): string {
   return new Date(iso).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
 }
 
-/** Yeni kullanıcı / kullanıcı düzenleme formu (yan panelin içinde). editing doluysa düzenleme, boşsa oluşturma. */
 function UserForm({
   editing,
   restaurants,
@@ -83,7 +82,7 @@ function UserForm({
       ? {
           email: editing.email,
           username: editing.username ?? "",
-          password: "", // Düzenlemede bilerek boş: doldurulmazsa mevcut şifre korunur.
+          password: "",
           role: editing.role,
           restaurantIds: editing.restaurants.map((r) => r.id),
         }
@@ -252,7 +251,6 @@ function UserForm({
   );
 }
 
-/** Şifre sıfırlama (yan panelin içinde). */
 function ResetPasswordForm({
   user,
   onClose,
@@ -336,7 +334,6 @@ function ResetPasswordForm({
   );
 }
 
-/** Seçili kullanıcıları bir restorana ekleme (yan panelin içinde): mevcut yetkileri korunur. */
 function BulkRestaurantForm({
   count,
   restaurants,
@@ -417,7 +414,7 @@ export default function UsersClient({
   const [bulkRestaurantOpen, setBulkRestaurantOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
 
-  // Arama kutusu yazarken her tuşta istek atmasın diye kısa bir gecikmeyle sunucuya gider.
+  // Her tuşta istek atmamak için kısa gecikme.
   const [queryInput, setQueryInput] = useState(params.q);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -432,7 +429,6 @@ export default function UsersClient({
     }, 300);
   }
 
-  /** Filtre/sıralama/sayfa değişince seçim temizlenir (görünmeyen satırlara yanlışlıkla işlem yapılmasın). */
   function changeFilter(patch: Partial<UserListParams>) {
     setSelected([]);
     onParamsChange(patch).catch(fail);
@@ -484,8 +480,6 @@ export default function UsersClient({
     }
   }
 
-  // ---- Toplu işlem ----
-
   const allOnPageSelected = users.length > 0 && users.every((u) => selected.includes(u.id));
 
   function toggleAllOnPage() {
@@ -504,7 +498,6 @@ export default function UsersClient({
       if (res.failures.length === 0) {
         toast.success(tf("sa_toast_bulk_done", { n: res.succeeded }));
       } else {
-        // Her kullanıcı ayrı denendi: kaç tanesinin neden olmadığını göster.
         const lines = res.failures
           .slice(0, 3)
           .map((f) => `${f.email}: ${apiErrorText(new ApiError(400, "", f.code), t)}`)
@@ -760,7 +753,6 @@ export default function UsersClient({
                       icon: <Power size={15} />,
                       onSelect: () => void toggleActive(user),
                     },
-                    // Süper admin hesapları silinemez (backend de reddeder).
                     ...(isSuper
                       ? []
                       : [

@@ -8,15 +8,11 @@ export interface RowMenuItem {
   label: string;
   icon?: ReactNode;
   onSelect: () => void;
-  /** Tehlikeli işlem: kırmızı ve diğerlerinden çizgiyle ayrılır (yanlışlıkla basmayı zorlaştırır). */
   danger?: boolean;
   hidden?: boolean;
 }
 
-/**
- * Satır işlemlerini tek bir "⋯" menüsüne toplar. Her madde simge + yazıdır (dokunmatik ekranda ipucu gerekmez);
- * silme gibi tehlikeli işlemler en altta, ayrı. Klavye: Enter/Space açar, oklar gezinir, Esc kapatır.
- */
+/** Satır işlemleri tek "⋯" menüsünde; tehlikeli işlemler en altta. Klavye: Enter/Space açar, oklar gezer, Esc kapatır. */
 export default function RowMenu({ items, label }: { items: RowMenuItem[]; label: string }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -45,7 +41,6 @@ export default function RowMenu({ items, label }: { items: RowMenuItem[]; label:
     }
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
-    // Açılınca ilk maddeye odaklan.
     wrapRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
     return () => {
       document.removeEventListener("mousedown", onDown);

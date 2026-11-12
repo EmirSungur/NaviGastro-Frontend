@@ -119,7 +119,7 @@ export default function CategoriesClient({
     } else if (context) {
       setEditImageUrl(url);
     }
-    // Eski görsel burada silinmiyor — kayıt başarılı olunca handleAdd/saveEdit siler.
+    // Eski görsel kayıt başarılı olunca silinir.
   }
 
   async function handleAdd() {
@@ -198,7 +198,7 @@ export default function CategoriesClient({
     if (locked) return;
     setError(null);
     try {
-      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece isActive değişse de mevcut değerler gönderilmeli.
+      // PUT tüm alanları yazar: yalnızca isActive değişse de mevcut değerler gönderilmeli.
       await categoryService.update(restaurant.slug, cat.id, {
         name: cat.name,
         imageUrl: cat.imageUrl,
@@ -284,7 +284,6 @@ export default function CategoriesClient({
         setOverIndex(hit.index);
         setDropPosition(hit.position);
       }
-      // Ekran kenarına yaklaşınca otomatik kaydır, uzun listelerde alt/üst satırlara erişilebilsin.
       const EDGE = 80;
       if (e.clientY < EDGE) window.scrollBy(0, -14);
       else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 14);
@@ -622,9 +621,7 @@ export default function CategoriesClient({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          // Kategori görseli menüde 3 farklı yerde farklı oranda çıkabiliyor: "kart" modunda normal
-          // kart ~5:4, "duble" (isWide) kart ~2.5:1, liste modunda ise 1:1 küçük ikon. Tek bir kırpma
-          // hepsine birebir uyamaz — en sık görülen normal kart oranı (canlı ölçüldü: ~1.24) esas alındı.
+          // Kart ~5:4 (duble 2.5:1, liste 1:1 olabilir): en sık görülen oran esas alındı.
           aspect={5 / 4}
           roundedClassName="rounded-2xl"
           onCancel={() => {

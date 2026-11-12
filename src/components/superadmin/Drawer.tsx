@@ -10,7 +10,7 @@ function DrawerPanel({ title, onClose, children }: { title: string; onClose: () 
   const { t } = useAdminLang();
   useFocusTrap(ref);
 
-  // Esc ile kapanır; üstte bir onay penceresi varsa o Esc'yi kendisi yutar (ConfirmDialog).
+  // Esc kapatır; üstte onay penceresi varsa o yutar.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -19,7 +19,6 @@ function DrawerPanel({ title, onClose, children }: { title: string; onClose: () 
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // Panel açıkken arka sayfa kaymasın.
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -55,7 +54,6 @@ function DrawerPanel({ title, onClose, children }: { title: string; onClose: () 
   );
 }
 
-/** Sağdan açılan yan panel: formlar listeyi itmeden, bağlamı kaybettirmeden açılır. Kapalıyken hiçbir şey çizmez. */
 export default function Drawer({
   open,
   title,

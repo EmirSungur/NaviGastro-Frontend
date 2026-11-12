@@ -669,6 +669,7 @@ export interface components {
             userId?: string;
         };
         FeedbackReasonItem: {
+            category?: string;
             id?: string;
             name?: {
                 [key: string]: string;

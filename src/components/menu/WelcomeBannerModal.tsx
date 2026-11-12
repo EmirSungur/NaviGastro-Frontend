@@ -31,11 +31,7 @@ function Slide({ src }: { src: string }) {
   );
 }
 
-/**
- * QR okutulup menü açıldığında, splash ekranından hemen sonra bir kez gösterilen,
- * "X" ile kapatılabilen tam ekrana yakın (kaplama oranı sabit, kenarlarda boşluk bırakır)
- * duyuru/kampanya kartı. Görsel yoksa hiç render edilmez. Oturum başına bir kez gösterilir.
- */
+/** Menü açılınca bir kez gösterilen kapatılabilir duyuru kartı; görsel yoksa çizilmez. */
 export default function WelcomeBannerModal({
   images,
   slideSeconds = 5,
@@ -53,8 +49,7 @@ export default function WelcomeBannerModal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const startX = useRef<number | null>(null);
   const swiping = useRef(false);
-  // Kullanıcı elle kaydırdığında bir sonraki otomatik geçiş 45sn'ye uzatılır — banner'ı okuması
-  // için zaman tanır. Elle müdahale olmadıkça normal süre (intervalMs) hep aynı kalır.
+  // Elle kaydırınca sonraki otomatik geçiş 45 sn'ye uzar.
   const nextDelayMs = useRef(intervalMs);
   useFocusTrap(dialogRef);
 
@@ -86,15 +81,13 @@ export default function WelcomeBannerModal({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    // Body'de overflow:hidden mobil Safari'de arkadaki sayfanın "rubber-band" kaydırmasını
-    // her zaman engellemiyor — bu yüzden backdrop üzerindeki touchmove'u da ayrıca durduruyoruz.
+    // Mobil Safari'de body overflow:hidden rubber-band'i tam engellemiyor: backdrop touchmove'u da durdurulur.
     function onTouchMove(e: TouchEvent) {
       if (!dialogRef.current?.contains(e.target as Node)) e.preventDefault();
     }
     document.addEventListener("keydown", onKey);
     document.addEventListener("touchmove", onTouchMove, { passive: false });
-    // Sayfanın gerçek kaydırma elementi <html> (globals.css'de overflow-y: auto) — sadece
-    // body'yi kilitlemek yetmiyor, documentElement'i de kilitlememiz gerekiyor.
+    // Gerçek kaydırma elementi <html>: body ile birlikte onu da kilitle.
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
@@ -143,8 +136,7 @@ export default function WelcomeBannerModal({
         aria-modal="true"
         aria-label="Banner"
         className="animate-float-in flex h-[90vh] max-h-[calc(100vh-2rem)] w-full max-w-md flex-col gap-3 outline-none"
-        // Mobil tarayıcılarda adres çubuğu yüzünden 100vh gerçek görünür alandan büyük olabiliyor
-        // ("dvh" desteklenmeyen tarayıcılarda bu satır geçersiz sayılıp yukarıdaki vh sınıfı geçerli kalır).
+        // dvh yoksa bu satır geçersiz sayılır, vh sınıfı geçerli kalır.
         style={{ height: "90dvh", maxHeight: "calc(100dvh - 2rem)" }}
       >
         <button

@@ -7,14 +7,10 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
-// Yüklenen görseller artık Supabase Storage yerine backend'in /uploads/** statik
-// dosya sunucusundan geliyor — next/image için izinli origin, API URL'inden türetilir.
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 const apiOrigin = new URL(apiUrl);
 
-// Ortam koruması: NEXT_PUBLIC_API_URL build sırasında koda gömülür. Canlı (production) build'i
-// adres verilmeden ya da yerel adresle yapılırsa, canlı site kullanıcının kendi localhost'una istek
-// atardı. Yerel production denemeleri (Docker dev, CI) için ALLOW_LOCAL_API=true verilir.
+// NEXT_PUBLIC_API_URL build'e gömülür: canlı build'de yerel/boş adres olmasın (yerel deneme için ALLOW_LOCAL_API=true).
 if (process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_API !== "true") {
   const configured = process.env.NEXT_PUBLIC_API_URL;
   const isLocal = configured ? ["localhost", "127.0.0.1", "[::1]", "::1"].includes(new URL(configured).hostname) : true;
@@ -26,28 +22,16 @@ if (process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_API !== "tr
   }
 }
 
-// Next 16, görsel optimizasyonunda özel/yerel IP'lere giden istekleri SSRF
-// koruması olarak engelliyor. Geliştirmede backend localhost'ta olduğu için bu
-// koruma menü görsellerini bloke ediyor; bu yüzden yalnızca API adresi gerçekten
-// yerelse devre dışı bırakıyoruz. Sunucuda NEXT_PUBLIC_API_URL gerçek bir alan
-// adı olacağından koruma kendiliğinden yeniden devreye girer.
+// Next, yerel IP'ye görsel isteğini SSRF diye engeller; yalnızca API adresi yerelse kapatılır.
 const isLocalApi = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(apiOrigin.hostname);
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // Geliştirmede sol altta çıkan Next.js rozeti kapatıldı. (Zaten yalnızca
-  // `next dev` sırasında görünür, production build'e hiç dahil edilmez.)
-  // Derleme/çalışma zamanı hataları bu ayardan etkilenmez, gösterilmeye devam eder.
+  // Geliştirme rozeti kapalı (production'a zaten girmez).
   devIndicators: false,
   images: {
     remotePatterns: [new URL("/uploads/**", apiOrigin.origin)],
-    // next/image optimizasyonu sunucu tarafında (SSR) görseli fetch eder. API
-    // adresi yerelse (localhost/127.0.0.1) bu adres tarayıcı için doğru olsa
-    // bile, Docker gibi ortamlarda sunucu sürecinin kendisi için farklı bir
-    // ağ konumunu işaret edebilir (ör. backend ayrı bir konteynerde). Bu
-    // durumda optimizasyonu kapatıp tarayıcının orijinal URL'i doğrudan
-    // çekmesine izin veriyoruz. Sunucuda NEXT_PUBLIC_API_URL gerçek bir alan
-    // adı olacağından optimizasyon kendiliğinden yeniden devreye girer.
+    // API adresi yerelse sunucu süreci (Docker'da) bu adrese ulaşamayabilir: optimizasyon kapatılır, tarayıcı görseli doğrudan çeker.
     ...(isLocalApi ? { dangerouslyAllowLocalIP: true, unoptimized: true } : {}),
   },
   async headers() {

@@ -1,8 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { loadEnvConfig } from "@next/env";
 
-// E2E testleri "test" ortamında çalışır: .env.test (ve varsa .env.test.local) okunur.
-// Ortamda zaten verilmiş değişkenler (CI secret'ları vb.) dosyadakilerin önüne geçer.
+// E2E "test" ortamında çalışır (.env.test); ortamdaki değişkenler dosyadakini ezer.
 (process.env as Record<string, string>).NODE_ENV = "test";
 loadEnvConfig(process.cwd());
 

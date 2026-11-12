@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// Bu test gerçek bir admin hesabı gerektirir.
-// TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD tanımlı değilse test atlanır.
+// TEST_ADMIN_EMAIL/PASSWORD tanımlı değilse atlanır.
 const email = process.env.TEST_ADMIN_EMAIL;
 const password = process.env.TEST_ADMIN_PASSWORD;
 

@@ -6,11 +6,9 @@ import { ApiError } from "@/services/apiClient";
 import { apiErrorText } from "@/lib/api-error-text";
 import { useAdminLang, type AdminDictKey } from "@/lib/admin-i18n";
 
-/** Süper admin formlarında ortak giriş kutusu stili. */
 export const inputClass =
   "w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2";
 
-/** Şifre kutusu: göster/gizle düğmeli. */
 export function PasswordInput({
   id,
   value,
@@ -51,10 +49,7 @@ export function FieldError({ message }: { message?: string }) {
   return message ? <p className="text-xs text-red-600">{message}</p> : null;
 }
 
-/**
- * Backend hata kodunu ilgili form alanına bağlar: mapping içinde olan kod o alanın altında, diğerleri "general" olarak
- * gösterilir. Metin her zaman kullanıcının dilinde üretilir.
- */
+/** Backend hata kodunu ilgili alana bağlar; eşleşmeyenler "general". Metin kullanıcının dilinde. */
 export function fieldErrorsFor<K extends string>(
   err: unknown,
   t: (key: AdminDictKey) => string,

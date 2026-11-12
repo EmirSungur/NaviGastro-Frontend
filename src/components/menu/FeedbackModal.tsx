@@ -14,8 +14,10 @@ import {
   X,
 } from "lucide-react";
 import {
+  lowCriteria,
   missingFeedbackField,
   needsReason,
+  type FeedbackCriterion,
   type FeedbackMissing,
   type FeedbackRatings,
 } from "@/lib/feedback";
@@ -259,11 +261,7 @@ function StarRow({
   );
 }
 
-/**
- * Müşteri değerlendirme formu ("Bizi Değerlendirin"): masa, ilgilenen personel (dikey fotoğraf + ad), 3 puan.
- * 2 yıldız ve altında bir sebep (hazır seçenek ya da yazı) zorunludur. Sonuç veritabanına yazılmaz,
- * restoranın e-postasına gönderilir.
- */
+/** Müşteri değerlendirme formu: masa, personel, 3 puan; 2 yıldız ve altında sebep zorunlu. E-postayla iletilir, saklanmaz. */
 export default function FeedbackModal({
   slug,
   token,
@@ -286,7 +284,6 @@ export default function FeedbackModal({
   useFocusTrap(dialogRef);
   const glowDelay = useGlowDelay();
 
-  // Form açıkken arkadaki sayfa kaymasın; kapanınca eski hâli geri gelir.
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
@@ -314,13 +311,20 @@ export default function FeedbackModal({
 
   const rated = ratings.service > 0 && ratings.food > 0 && ratings.speed > 0;
   const lowRated = rated && needsReason(ratings);
+  const lowAreas = lowCriteria(ratings);
+  const visibleOptions = reasonOptions.filter((o) =>
+    lowAreas.includes((o.category ?? "service") as FeedbackCriterion),
+  );
+  const activeReasons = reasons.filter((id) =>
+    visibleOptions.some((o) => o.id === id),
+  );
   const missing: FeedbackMissing | null = missingFeedbackField({
     tableNumber,
     staffRequired: staff.length > 0,
     staffId,
     ratings,
     comment,
-    reasons,
+    reasons: activeReasons,
   });
 
   function toggleReason(id: string) {
@@ -344,8 +348,8 @@ export default function FeedbackModal({
         foodRating: ratings.food,
         speedRating: ratings.speed,
         comment: comment.trim() || null,
-        // Yalnızca düşük puanda anlamlı; sonradan puan yükseltilirse eski seçimler gönderilmez.
-        reasons: lowRated ? reasons : [],
+        // Yükseltilen puanın eski sebepleri gönderilmez.
+        reasons: lowRated ? activeReasons : [],
       });
       setDone(true);
     } catch (err) {
@@ -385,7 +389,7 @@ export default function FeedbackModal({
           }`}
           style={cardGlow ? { animationDelay: glowDelay } : undefined}
         >
-          {/* Kaydırma alanı kartın içinde ve kenarlardan içeride: çubuk yuvarlak köşelere taşmaz */}
+          {/* Kaydırma alanı kartın içinde: çubuk köşelere taşmaz */}
           <div className="mx-1.5 my-2 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5">
             {done ? (
               <div className="flex flex-col items-center gap-3 py-8 text-center">
@@ -497,11 +501,11 @@ export default function FeedbackModal({
                   ))}
                 </div>
 
-                {lowRated && reasonOptions.length > 0 && (
+                {visibleOptions.length > 0 && (
                   <div className="flex flex-col gap-2.5">
                     <p className="text-sm font-semibold">{t.reasonsTitle}</p>
                     <div className="flex flex-wrap gap-2">
-                      {reasonOptions.map((option) => {
+                      {visibleOptions.map((option) => {
                         const on = reasons.includes(option.id ?? "");
                         return (
                           <button
@@ -535,9 +539,9 @@ export default function FeedbackModal({
                     onChange={(e) => setComment(e.target.value)}
                     className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base outline-none ring-accent/30 focus:ring-2"
                   />
-                  {lowRated && reasons.length === 0 && !comment.trim() && (
+                  {lowRated && activeReasons.length === 0 && !comment.trim() && (
                     <p className="text-xs text-red-400">
-                      {reasonOptions.length > 0 ? t.reasonHint : t.writeReason}
+                      {visibleOptions.length > 0 ? t.reasonHint : t.writeReason}
                     </p>
                   )}
                 </div>
@@ -551,7 +555,6 @@ export default function FeedbackModal({
                   </p>
                 )}
 
-                {/* Gönder düğmesi kartın altında sabit: uzun formda da kaydırmadan görünür */}
                 <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-col gap-2 bg-card/95 px-5 pb-5 pt-3 backdrop-blur">
                   {missing && (
                     <p className="text-center text-xs text-muted-foreground">

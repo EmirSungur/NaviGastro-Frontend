@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Lang } from "@/lib/types";
 
-/** Restoran paneli ve süper admin paneli dili birbirinden bağımsız saklar (ayrı anahtar). */
 export const ADMIN_LANG_STORAGE_KEY = "navigastro_admin_lang";
 export const SUPERADMIN_LANG_STORAGE_KEY = "navigastro_superadmin_lang";
 
@@ -485,7 +484,10 @@ export const ADMIN_DICT = {
     settings_google_review_link: "Google Değerlendirme Linki",
     settings_feedback_title: "Müşteri değerlendirmesi",
     settings_feedback_reasons_title: "Düşük puan sebepleri",
-    settings_feedback_reasons_hint: "2 yıldız ve altı veren müşteriye seçenek olarak gösterilir. Boş bırakırsanız müşteri yalnızca not yazar.",
+    settings_feedback_reasons_hint: "İlgili puana 1-2 yıldız veren müşteriye seçenek olarak gösterilir. Boş bırakırsanız müşteri yalnızca not yazar.",
+    settings_feedback_cat_service: "Hizmet kalitesi",
+    settings_feedback_cat_food: "Yemek kalitesi",
+    settings_feedback_cat_speed: "Hizmet hızı",
     settings_feedback_reason_placeholder: "Örn. Yemek soğuktu",
     settings_feedback_reason_add: "Sebep ekle",
     settings_feedback_reason_remove: "Sebebi sil",
@@ -1002,7 +1004,10 @@ export const ADMIN_DICT = {
     settings_google_review_link: "Google Review Link",
     settings_feedback_title: "Customer ratings",
     settings_feedback_reasons_title: "Low-rating reasons",
-    settings_feedback_reasons_hint: "Shown as options to customers who give 2 stars or below. If empty, customers only write a note.",
+    settings_feedback_reasons_hint: "Shown to customers who give that rating 1-2 stars. If empty, customers only write a note.",
+    settings_feedback_cat_service: "Service quality",
+    settings_feedback_cat_food: "Food quality",
+    settings_feedback_cat_speed: "Service speed",
     settings_feedback_reason_placeholder: "e.g. Food was cold",
     settings_feedback_reason_add: "Add reason",
     settings_feedback_reason_remove: "Delete reason",
@@ -1519,7 +1524,10 @@ export const ADMIN_DICT = {
     settings_google_review_link: "Ссылка на отзывы Google",
     settings_feedback_title: "Оценки гостей",
     settings_feedback_reasons_title: "Причины низкой оценки",
-    settings_feedback_reasons_hint: "Показываются гостям, поставившим 2 звезды и ниже. Если пусто, гость пишет только комментарий.",
+    settings_feedback_reasons_hint: "Показываются гостям, поставившим этому пункту 1-2 звезды. Если пусто, гость пишет только комментарий.",
+    settings_feedback_cat_service: "Качество обслуживания",
+    settings_feedback_cat_food: "Качество еды",
+    settings_feedback_cat_speed: "Скорость обслуживания",
     settings_feedback_reason_placeholder: "Напр. Еда была холодной",
     settings_feedback_reason_add: "Добавить причину",
     settings_feedback_reason_remove: "Удалить причину",
@@ -2037,7 +2045,10 @@ export const ADMIN_DICT = {
     settings_google_review_link: "Google-Bewertungslink",
     settings_feedback_title: "Gästebewertungen",
     settings_feedback_reasons_title: "Gründe bei schlechter Bewertung",
-    settings_feedback_reasons_hint: "Wird Gästen mit 2 Sternen oder weniger als Auswahl gezeigt. Wenn leer, schreiben Gäste nur eine Anmerkung.",
+    settings_feedback_reasons_hint: "Wird Gästen gezeigt, die diesen Bereich mit 1-2 Sternen bewerten. Wenn leer, schreiben Gäste nur eine Anmerkung.",
+    settings_feedback_cat_service: "Servicequalität",
+    settings_feedback_cat_food: "Essensqualität",
+    settings_feedback_cat_speed: "Servicegeschwindigkeit",
     settings_feedback_reason_placeholder: "z. B. Essen war kalt",
     settings_feedback_reason_add: "Grund hinzufügen",
     settings_feedback_reason_remove: "Grund löschen",
@@ -2085,9 +2096,7 @@ interface AdminLangContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
   t: (key: AdminDictKey) => string;
-  /** Parametreli metin: "{email}" gibi yer tutucuları params ile doldurur. */
   tf: (key: AdminDictKey, params: Record<string, string | number>) => string;
-  /** Seçili dile uygun tarih/saat biçimi için BCP-47 yerel kodu. */
   locale: string;
 }
 
@@ -2105,7 +2114,7 @@ export function AdminLangProvider({
   useEffect(() => {
     const stored = localStorage.getItem(storageKey);
     if (stored === "tr" || stored === "en" || stored === "ru" || stored === "de") {
-      // Client-only değer, hydration mismatch olmasın diye mount sonrası okunuyor.
+      // Client-only değer: hydration uyuşmazlığı olmasın diye mount sonrası okunur.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLangState(stored);
     }

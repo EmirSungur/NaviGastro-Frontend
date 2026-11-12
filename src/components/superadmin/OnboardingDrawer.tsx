@@ -21,7 +21,6 @@ interface FormState {
 
 const EMPTY: FormState = { name: "", slug: "", email: "", username: "", password: "" };
 
-/** Yeni müşteri: restoran + yönetici hesabı tek adımda. Biri başarısız olursa hiçbiri oluşmaz (backend tek işlemde yapar). */
 function OnboardingForm({ onClose, onDone }: { onClose: () => void; onDone: () => Promise<void> }) {
   const { t, tf } = useAdminLang();
   const toast = useToast();

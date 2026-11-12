@@ -254,7 +254,6 @@ export default function MenuClient({
       style={bgStyle}
     >
       {theme.tech && <div className="tech-scanlines" />}
-      {/* Language switcher, centered above the banner so it never blocks the image */}
       <div className="flex justify-center px-4 pt-4">
         <div
           className={`flex rounded-full border border-border bg-card p-0.5 shadow-sm ${
@@ -275,7 +274,6 @@ export default function MenuClient({
         </div>
       </div>
 
-      {/* Hero */}
       <div className="px-4 pt-4">
         <div
           className={`relative mx-auto h-52 w-full max-w-2xl overflow-hidden rounded-3xl bg-background shadow-[0_16px_36px_-14px_rgba(0,0,0,0.45)] sm:h-64 ${
@@ -296,7 +294,6 @@ export default function MenuClient({
             enlargeLabel={t.enlargeImage}
             closeLabel={t.closeLabel}
           />
-          {/* Faint bottom scrim, just enough for the slide dots to stay legible */}
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 h-12"
             style={{ background: "linear-gradient(to top, rgba(0,0,0,0.25), transparent)" }}
@@ -304,7 +301,6 @@ export default function MenuClient({
         </div>
       </div>
 
-      {/* Header identity */}
       <div className="relative z-10 mx-auto mt-5 flex max-w-2xl flex-col items-center gap-2 px-4 text-center">
         {settings?.showLogoInMenu && settings.logoUrl && (
           <Image
@@ -325,7 +321,6 @@ export default function MenuClient({
         </h1>
       </div>
 
-      {/* Sticky search + category nav */}
       <div className="sticky top-0 z-20 mt-5 glass border-b border-border">
         <div className="mx-auto max-w-2xl">
           <div className="px-4 pt-3 pb-3">

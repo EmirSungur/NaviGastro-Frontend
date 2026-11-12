@@ -15,7 +15,6 @@ export default function ImageCropModal({
 }: {
   source: File | string;
   aspect: number;
-  /** Önizlemenin köşe yuvarlaklığı — görselin son kullanılacağı yerdekiyle eşleşmeli. */
   roundedClassName?: string;
   onCancel: () => void;
   onCropped: (blob: Blob) => void;
@@ -122,7 +121,6 @@ export default function ImageCropModal({
     const newScale = baseScale(natural.w, natural.h) * newZoom;
     const cx = CONTAINER_W / 2;
     const cy = containerH / 2;
-    // Keep the image point currently under the viewport center fixed while zooming.
     const imgPointX = (cx - offset.x) / oldScale;
     const imgPointY = (cy - offset.y) / oldScale;
     const nextX = cx - imgPointX * newScale;

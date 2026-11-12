@@ -46,8 +46,7 @@ export default function HeroBanner({
   const [viewingSrc, setViewingSrc] = useState<string | null>(null);
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
-  // Kullanıcı elle kaydırdığında bir sonraki otomatik geçiş 45sn'ye uzatılır — banner'ı okuması
-  // için zaman tanır. Elle müdahale olmadıkça normal süre (intervalMs) hep aynı kalır.
+  // Elle kaydırınca sonraki otomatik geçiş 45 sn'ye uzar.
   const nextDelayMs = useRef(intervalMs);
 
   useEffect(() => {

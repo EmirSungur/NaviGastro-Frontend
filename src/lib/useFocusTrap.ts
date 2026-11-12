@@ -3,7 +3,7 @@ import { useEffect, type RefObject } from "react";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Traps Tab focus in the container, autofocuses the first element on mount, restores focus on unmount. */
+/** Tab odağını kapsayıcıda tutar, ilk öğeye odaklanır, kapanınca eski odağı geri verir. */
 export function useFocusTrap(containerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const container = containerRef.current;

@@ -1,12 +1,10 @@
 import type { components } from "@/api/schema";
 
-// Alan nesneleri backend sözleşmesinden (src/api/schema.d.ts, `npm run gen:api` ile üretilir) türetilir; elle
-// yazılmış kopyalar yoktur. Yalnızca aşağıdaki iki daraltma frontend'e özgüdür: çok dilli metin ve dil kodu.
+// Alan tipleri backend sözleşmesinden (npm run gen:api) türetilir; yalnızca çok dilli metin ve dil kodu daraltması frontend'e özgü.
 type S = components["schemas"];
 
 export type Lang = "tr" | "en" | "ru" | "de";
 
-/** Backend çok dilli metni {tr, en, ...} sözlüğü olarak taşır; frontend bunu bilinen dillerle daraltır. */
 export interface LocalizedText {
   tr: string;
   en?: string | null;
@@ -16,10 +14,8 @@ export interface LocalizedText {
 
 type WithLocalizedName<T extends { name: unknown }> = Omit<T, "name"> & { name: LocalizedText };
 
-/** Müşteri menüsüne giden ayarlar; qrToken ve yönetim alanları içermez. */
 export type SettingsPublic = Omit<S["SettingsPublicResponse"], "defaultLanguage"> & { defaultLanguage: Lang };
 
-/** Yönetim panelindeki ayarlar: müşteri menüsü alanlarına ek olarak restoran kimliği ve QR bilgisi. */
 export type Settings = Omit<S["SettingsAdminResponse"], "defaultLanguage"> & { defaultLanguage: Lang };
 
 export type Allergen = WithLocalizedName<S["AllergenResponse"]>;
@@ -59,7 +55,7 @@ export function localizedIngredients(item: { ingredients: LocalizedText | null }
   return item.ingredients[lang] || item.ingredients.en || item.ingredients.tr || null;
 }
 
-/** Backend'e giden çok dilli metin: boş (null/undefined) diller çıkarılır, sözleşmedeki {dil: metin} biçimi korunur. */
+/** Boş diller çıkarılır, {dil: metin} biçimi korunur. */
 export function toLocalizedMap(text: LocalizedText): { [lang: string]: string } {
   return Object.fromEntries(Object.entries(text).filter(([, v]) => typeof v === "string"));
 }

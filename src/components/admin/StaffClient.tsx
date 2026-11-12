@@ -17,7 +17,6 @@ import ImageCropModal from "./ImageCropModal";
 const inputClass =
   "w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2";
 
-/** Personel fotoğrafı: dikey (vesikalık, 3:4) dikdörtgen. Fotoğraf yoksa kişi ikonu. */
 function Photo({ url, name, width }: { url: string | null; name: string; width: number }) {
   const height = Math.round((width * 4) / 3);
   return url ? (
@@ -33,7 +32,6 @@ function Photo({ url, name, width }: { url: string | null; name: string; width: 
   );
 }
 
-/** Müşteri değerlendirme formunda seçilen personel (fotoğraf + ad soyad) listesi. */
 export default function StaffClient({
   initialStaff,
   feedbackEnabled,
@@ -52,7 +50,6 @@ export default function StaffClient({
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [originalPhotoUrl, setOriginalPhotoUrl] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
-  /** Mevcut fotoğrafı yeniden kırpmak için: yeni dosya seçmeden, yüklü görselin adresiyle kırpma açılır. */
   const [recropUrl, setRecropUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +66,7 @@ export default function StaffClient({
   }
 
   function closeForm() {
-    // Bu formda yüklenip kaydedilmemiş yeni fotoğraf diskte artık gereksiz.
+    // Kaydedilmemiş yeni fotoğraf diskte gereksiz.
     if (photoUrl && photoUrl !== originalPhotoUrl) uploadService.remove(restaurant.slug, photoUrl);
     setFormOpen(false);
     setEditingId(null);
@@ -89,7 +86,6 @@ export default function StaffClient({
     setBusy(true);
     try {
       const url = await uploadService.upload(restaurant.slug, "staff", blob);
-      // Aynı formda art arda fotoğraf değiştirilirse ara görsel de silinir.
       if (photoUrl && photoUrl !== originalPhotoUrl) uploadService.remove(restaurant.slug, photoUrl);
       setPhotoUrl(url);
     } catch (err) {
@@ -175,7 +171,7 @@ export default function StaffClient({
               {locked ? t("common_locked") : t("common_unlocked")}
             </button>
           )}
-          {/* Form açıkken iptal zaten formun içinde: üstteki ekle düğmesi gizlenir */}
+          {/* Form açıkken iptal formun içinde */}
           {!formOpen && (
             <button
               onClick={() => openForm()}

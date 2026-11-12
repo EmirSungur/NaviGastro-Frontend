@@ -66,7 +66,7 @@ export default function ProductsClient({
     if (locked) return;
     setError(null);
     try {
-      // PUT tüm alanları koşulsuz yazar, bu yüzden sadece isActive değişse de ürünün tüm verisi gönderilmeli.
+      // PUT tüm alanları yazar: tek alan değişse de tüm veri gönderilmeli.
       await productService.update(restaurant.slug, p.id, {
         name: p.name,
         description: p.description,

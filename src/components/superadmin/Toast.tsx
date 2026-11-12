@@ -21,7 +21,6 @@ const ToastContext = createContext<ToastApi | null>(null);
 
 let nextId = 1;
 
-/** İşlem sonrası kısa geri bildirim: kaydedildi, silindi, hata oluştu. Kendiliğinden kaybolur. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { t } = useAdminLang();
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -32,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (kind: Kind, text: string) => {
       const id = nextId++;
       setItems((list) => [...list.slice(-3), { id, kind, text }]);
-      // Hatalar daha uzun kalır: okumaya zaman ver.
+      // Hatalar daha uzun kalır.
       setTimeout(() => dismiss(id), kind === "error" ? 9000 : 4500);
     },
     [dismiss],
@@ -78,7 +77,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Sağlayıcı yoksa sessizce hiçbir şey yapmaz (bileşen tek başına da çalışır). */
 export function useToast(): ToastApi {
   return useContext(ToastContext) ?? { success: () => {}, error: () => {} };
 }

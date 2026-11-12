@@ -8,18 +8,13 @@ interface ConfirmOptions {
   message: string;
   confirmLabel?: string;
   danger?: boolean;
-  /** Doluysa onay düğmesi, kullanıcı bu metni aynen yazana kadar kapalı kalır (geri alınamaz işlemler için). */
+  /** Doluysa onay düğmesi bu metin aynen yazılana kadar kapalı. */
   requireText?: string;
-  /** Onaydan önce yapılabilecek ek işlem (ör. silmeden önce yedek indir). Pencere açık kalır. */
+  /** Onaydan önce yapılabilecek ek işlem (ör. silmeden önce yedek). */
   secondaryAction?: { label: string; run: () => Promise<void> | void };
 }
 
-/**
- * Bir işlem yapılmadan önce onay ister. Kullanım:
- *   const [confirm, dialog] = useConfirm();
- *   if (!(await confirm({ title, message }))) return;
- *   ... return (<>{dialog} ...</>)
- */
+/** Onay ister: const [confirm, dialog] = useConfirm(); if (!(await confirm({ title, message }))) return; */
 export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, ReactNode] {
   const { t } = useAdminLang();
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
@@ -62,7 +57,7 @@ export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, Re
       aria-label={options.title}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          // Altta bir yan panel açıksa Esc'yi o görmesin: yalnızca bu pencere kapansın.
+          // Altta yan panel açıksa Esc'yi o görmesin.
           e.stopPropagation();
           close(false);
         }

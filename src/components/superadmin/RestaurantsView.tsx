@@ -6,7 +6,6 @@ import RestaurantsSection from "./RestaurantsSection";
 import { useSuperAdminData } from "./SuperAdminShell";
 import { buildRestaurantsQuery, type RestaurantFilter, type RestaurantsUrlState } from "./panelUrl";
 
-/** Restoranlar sayfası: filtre ve arama burada tutulur, adres çubuğuna yansır. Liste kabuktaki ortak veriden gelir. */
 export default function RestaurantsView({ initialState }: { initialState: RestaurantsUrlState }) {
   const { t } = useAdminLang();
   const { restaurants, options, reload } = useSuperAdminData();

@@ -1,6 +1,5 @@
 import type { UserListParams } from "./backendTypes";
 
-/** Kullanıcı listesi parametrelerini API sorgu dizgesine çevirir (sunucu ve istemci aynı kodu kullanır). */
 export function userListQuery(params: UserListParams): string {
   const qs = new URLSearchParams({
     page: String(params.page),

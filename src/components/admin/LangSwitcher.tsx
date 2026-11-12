@@ -3,7 +3,6 @@
 import FlagIcon from "@/components/menu/FlagIcon";
 import { useAdminLang } from "@/lib/admin-i18n";
 
-/** Yönetim ve süper admin panellerinin ortak dil seçici (bayrak) düğmeleri. */
 export default function LangSwitcher() {
   const { lang, setLang } = useAdminLang();
   return (

@@ -5,11 +5,7 @@ import { ArrowLeft, Eye, Pencil, Store } from "lucide-react";
 import { useEditLockBanner } from "@/lib/edit-lock";
 import { useAdminLang } from "@/lib/admin-i18n";
 
-/**
- * Süper admin bir restoran panelindeyken sayfanın en üstüne sabitlenen şerit (kaydırınca da görünür).
- * Solda süper admin ekranına dönüş, ortada "süper admin olarak bu restorandasın" bilgisi, sağda (yalnızca başkasının
- * restoranında) salt okunur / düzenleme anahtarı. Yüksekliği (3rem) layout'ta --sa-bar ile menü ve içerik konumuna eklenir.
- */
+/** Süper admin restoran panelindeyken sabit şerit: dönüş düğmesi, restoran adı, (başkasının restoranında) salt okunur/düzenleme anahtarı. Yüksekliği --sa-bar ile menü/içerik konumuna eklenir. */
 export default function SuperAdminViewBanner({
   restaurantName,
   superAdmin,
@@ -40,7 +36,6 @@ export default function SuperAdminViewBanner({
         unlocked ? "border-red-500/50 bg-red-500/10" : "border-border bg-card/90"
       }`}
     >
-      {/* İnce vurgu çizgisi: şerit ile sayfa arasındaki ayrımı belirginleştirir */}
       <div className={`absolute inset-x-0 top-0 h-0.5 ${unlocked ? "bg-red-500" : "accent-gradient"}`} />
 
       <div className="flex h-full items-center gap-3 px-3 md:px-4">

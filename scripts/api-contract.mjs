@@ -1,11 +1,7 @@
-// Backend API sözleşmesi (OpenAPI) ↔ frontend tipleri.
-//
-//   node scripts/api-contract.mjs gen    backend sözleşmesini api/openapi.json'a kopyalar, src/api/schema.d.ts'i üretir
-//   node scripts/api-contract.mjs check  (1) schema.d.ts, api/openapi.json'dan üretilenle aynı mı?
-//                                        (2) api/openapi.json, backend'in güncel sözleşmesiyle aynı mı?
-//
-// Backend sözleşmesinin yeri: BACKEND_SPEC ortam değişkeni, yoksa yan klasör ../NaviGastro-Backend/openapi/openapi.json.
-// (2) için backend'e erişilemezse uyarı verilir ve atlanır; (1) her zaman çalışır.
+// Backend OpenAPI sözleşmesi ↔ frontend tipleri.
+//   gen    sözleşmeyi api/openapi.json'a kopyalar, src/api/schema.d.ts üretir
+//   check  tipler kopyayla, kopya da backend'in güncel sözleşmesiyle aynı mı (backend yoksa ikincisi atlanır)
+// Backend yolu: BACKEND_SPEC ya da ../NaviGastro-Backend/openapi/openapi.json
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,7 +38,6 @@ if (command === "gen") {
 } else if (command === "check") {
   if (!existsSync(LOCAL)) fail(`${LOCAL} yok. 'npm run gen:api' çalıştırın.`);
 
-  // (1) Üretilmiş tipler, kopyalanan sözleşmeyle uyumlu mu?
   const tmp = join(mkdtempSync(join(tmpdir(), "navigastro-api-")), "schema.d.ts");
   generate(LOCAL, tmp);
   if (read(tmp) !== read(TYPES)) {
@@ -50,7 +45,6 @@ if (command === "gen") {
   }
   console.log("✓ Tipler, kopyalanan sözleşmeyle uyumlu.");
 
-  // (2) Kopyalanan sözleşme, backend'in güncel sözleşmesiyle aynı mı?
   if (existsSync(BACKEND)) {
     if (read(BACKEND) !== read(LOCAL)) {
       fail(`Backend sözleşmesi değişmiş (${BACKEND}). 'npm run gen:api' çalıştırıp tipleri güncelleyin ve commit edin.`);

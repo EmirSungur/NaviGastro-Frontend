@@ -166,9 +166,7 @@ body {
 .animate-float-in {
   animation: float-in 0.45s ease both;
 }
-/* animate-float-in ile animate-border-glow aynı elementte birlikte kullanıldığında
-   ikisi de "animation" kısayolunu set ettiği için biri diğerini komple eziyor —
-   bu yüzden ikisini tek bir bileşik kural altında birleştiriyoruz. */
+/* İkisi de "animation" kısayolunu set ettiğinden aynı elementte biri ezilirdi: tek kuralda birleşik. */
 .animate-float-in.animate-border-glow {
   animation:
     float-in 0.45s ease both,
@@ -195,7 +193,6 @@ button:active {
   transform: scale(0.95);
 }
 
-/* Chip / pill style used for category nav, quick filters, etc. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -237,7 +234,6 @@ button:active {
   box-shadow: var(--shadow-glow);
 }
 
-/* iOS-style toggle switch */
 .switch-track {
   position: relative;
   width: 2.75rem;
@@ -372,7 +368,6 @@ button:active {
   }
 }
 
-/* Süper admin yan paneli (Drawer): sağdan kayarak açılır. Hareket azaltma tercihi olanlarda animasyon yok. */
 @media (prefers-reduced-motion: no-preference) {
   .animate-drawer {
     animation: drawer-in 180ms ease-out;
@@ -389,7 +384,6 @@ button:active {
   }
 }
 
-/* Değerlendirme teşekkür ekranındaki onay işareti: küçükten büyüyerek yerine oturur. */
 @keyframes pop-in {
   0% {
     transform: scale(0.4);

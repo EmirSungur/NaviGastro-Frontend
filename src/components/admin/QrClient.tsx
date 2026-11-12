@@ -42,12 +42,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
 
   const url = origin ? `${origin}/${restaurant.slug}/menu${settings?.qrToken ? `?t=${settings.qrToken}` : ""}` : "";
 
-  // qrcode.react'in kendi logo çizimi çıplak bırakıyor (QR modülleriyle direkt bitişik,
-  // dengesiz görünüyor) — bunun yerine ekranda yuvarlak köşeli beyaz bir "plaka" ve logoyu
-  // QR canvas'ının üzerine ayrı bir HTML katmanı olarak koyuyoruz. QRCodeCanvas her
-  // render'da kendi canvas'ını yeniden çizdiğinden, canvas'ın üzerine doğrudan çizim
-  // yapmak yarış durumuna yol açıyordu (bazen canvas yeniden çizilip üstündeki logo siliniyordu).
-  // İndirilen dosyaya plaka+logo, handleDownload() içinde ayrıca çiziliyor.
+  // Logo, QR canvas'ının üstüne ayrı HTML katmanı (plaka) olarak konur: canvas'a çizmek yeniden çizimde silinme yarışı yaratıyordu. İndirilen dosyaya handleDownload'da çizilir.
   function loadLogoImage(logoUrl: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -58,7 +53,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
     });
   }
 
-  // Yenileme kuralı (ayda 1 kez) backend'de; burada yalnızca backend'in söylediği sonuç ve tarih gösterilir.
+  // Yenileme kuralı (ayda 1) backend'de.
   const canRegenerate = settings?.qrCanRegenerate ?? false;
   const daysLeft = (() => {
     if (!settings?.qrNextRegenerationAt) return 0;
@@ -72,9 +67,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
     if (!canvas) return;
     const filename = `${(settings?.name ?? "menu").replace(/\s+/g, "-").toLowerCase()}-qr.png`;
 
-    // Ekrandaki beyaz kenar boşluğu indirilen dosyaya dahil değildi — QR taramada
-    // güvenli bir "sessiz bölge" bırakması ve baskıda kenara yapışık durmaması için
-    // dışa aktarırken de aynı boşluğu ekliyoruz.
+    // Ekrandaki beyaz kenar boşluğu dışa aktarırken de eklenir (QR için sessiz bölge).
     const padded = document.createElement("canvas");
     padded.width = canvas.width + DOWNLOAD_PADDING * 2;
     padded.height = canvas.height + DOWNLOAD_PADDING * 2;
@@ -102,24 +95,21 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
         pctx.drawImage(img, center - logo / 2, center - logo / 2, logo, logo);
         pctx.restore();
       } catch {
-        // Logo yüklenemezse, logosuz QR indirmeye devam et.
+        // Logo yüklenemezse logosuz indir.
       }
     }
 
     padded.toBlob(async (blob) => {
       if (!blob) return;
 
-      // iOS Safari, <a download> ile tetiklenen otomatik indirmeyi desteklemiyor —
-      // görseli yeni sekmede açıp kaydetmiyor. Dosya paylaşımını destekleyen
-      // cihazlarda (iPhone dahil) native paylaşım menüsünden "Resme Kaydet" ile
-      // Fotoğraflar'a kaydedilebiliyor; desteklenmiyorsa normal indirmeye düşülür.
+      // iOS Safari <a download>'ı desteklemiyor: paylaşım destekliyse native menü, değilse normal indirme.
       const file = new File([blob], filename, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file] });
           return;
         } catch {
-          // Kullanıcı paylaşımı iptal etti — aşağıdaki normal indirmeye düş.
+          // Paylaşım iptal edildi: normal indirmeye düş.
         }
       }
 
@@ -204,11 +194,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
               <span className="text-xs text-red-400">{t("qr_regenerate_confirm_text")}</span>
               <label className="flex flex-col gap-1">
                 <span className="text-xs text-muted-foreground">{t("qr_regenerate_password_label")}</span>
-                {/* type="password" olduğu sürece tarayıcı dokunulduğu an kayıtlı şifreyi öneriyor —
-                    okunaklılık/readonly gibi taktikler bunu engellemedi. Bunun yerine alanı
-                    type="text" yapıp CSS ile (webkit-text-security) görsel olarak noktalarla
-                    maskeliyoruz; tarayıcı artık bunu bir şifre alanı olarak tanımadığı için
-                    kayıtlı şifre önerisi hiç çıkmıyor. */}
+                {/* type="text" + CSS maskesi: tarayıcı şifre alanı saymadığı için kayıtlı şifre önerisi çıkmaz. */}
                 <input
                   type="text"
                   inputMode="text"

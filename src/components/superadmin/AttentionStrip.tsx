@@ -5,10 +5,6 @@ import { CircleCheck, TriangleAlert } from "lucide-react";
 import type { SuperAdminStatsDto } from "@/services/backendTypes";
 import { useAdminLang } from "@/lib/admin-i18n";
 
-/**
- * "Dikkat gerektirenler": bugün listeyi tek tek gezerek bulunan sorunları toplar. Her madde, ilgili sayfayı o filtreyle
- * açar. Sorun yoksa kısa bir "her şey yolunda" gösterir.
- */
 export default function AttentionStrip({ stats }: { stats: SuperAdminStatsDto }) {
   const { tf, t } = useAdminLang();
 

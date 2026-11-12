@@ -15,8 +15,6 @@ import type {
   UserRefDto,
 } from "./backendTypes";
 
-// Süper admin uçları backend'de SUPER_ADMIN rolüne kısıtlıdır; yetkisiz çağrılar 403 döner.
-
 export async function listUsers(params: UserListParams): Promise<PageDto<SuperAdminUserDto>> {
   return apiFetch<PageDto<SuperAdminUserDto>>(`/superadmin/users?${userListQuery(params)}`);
 }
@@ -33,7 +31,6 @@ export async function listRestaurants(): Promise<SuperAdminRestaurantDto[]> {
   return apiFetch<SuperAdminRestaurantDto[]>("/superadmin/restaurants");
 }
 
-/** Restoran adından okunur, boş bir adres önerir ("Lezzet Sofrası" -> "lezzet-sofrasi"). */
 export async function suggestSlug(name: string): Promise<string> {
   const res = await apiFetch<{ slug: string }>(`/superadmin/restaurants/slug-suggestion?name=${encodeURIComponent(name)}`);
   return res.slug;
@@ -89,24 +86,21 @@ export async function setRestaurantAdmins(id: string, userIds: string[]): Promis
   });
 }
 
-/** Geri alınamaz: restoranı ve tüm verisini siler. confirmSlug restoranın adresiyle aynen eşleşmeli. */
+/** Geri alınamaz; confirmSlug adresle aynen eşleşmeli. */
 export async function removeRestaurant(id: string, confirmSlug: string): Promise<void> {
   await apiFetch<void>(`/superadmin/restaurants/${id}?confirm=${encodeURIComponent(confirmSlug)}`, {
     method: "DELETE",
   });
 }
 
-/** Yeni müşteri: restoran + yönetici + atama tek adımda (biri başarısızsa hiçbiri oluşmaz). */
 export async function onboard(payload: OnboardingRequestDto): Promise<OnboardingResponseDto> {
   return apiFetch<OnboardingResponseDto>("/superadmin/onboarding", { method: "POST", body: JSON.stringify(payload) });
 }
 
-/** Birden fazla kullanıcıya aynı işlem; her biri ayrı denenir, başarısızlar yanıtta listelenir. */
 export async function bulkUsers(payload: BulkUserActionRequestDto): Promise<BulkUserActionResponseDto> {
   return apiFetch<BulkUserActionResponseDto>("/superadmin/users/bulk", { method: "POST", body: JSON.stringify(payload) });
 }
 
-/** Restoran menüsünün yedeği (ZIP: menu.json + görseller). */
 export async function downloadRestaurantBackup(id: string): Promise<Blob> {
   return apiFetchBlob(`/superadmin/restaurants/${id}/backup`);
 }

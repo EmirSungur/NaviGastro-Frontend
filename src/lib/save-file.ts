@@ -1,12 +1,4 @@
-/**
- * Dosyayı kullanıcının seçeceği yere kaydetme.
- *
- * Tarayıcı "Farklı kaydet" penceresini destekliyorsa (Chrome, Edge) klasörü ve dosya adını kullanıcı seçer;
- * desteklemiyorsa (ör. Firefox, Safari) normal indirme olarak tarayıcının indirme klasörüne iner.
- *
- * Konum penceresi kullanıcının tıklamasından hemen sonra açılmak zorundadır (tarayıcı kuralı). Bu yüzden önce
- * {@link pickSaveTarget} çağrılır (tıklamayla birlikte), dosya sonra indirilir ve {@link SaveTarget.write} ile yazılır.
- */
+/** Dosyayı kullanıcının seçtiği yere kaydeder ("Farklı kaydet" destekleniyorsa, yoksa normal indirme). Konum penceresi tıklamayla açılmalı: önce pickSaveTarget, sonra indirip write. */
 interface FileHandleLike {
   createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }>;
 }
@@ -19,14 +11,10 @@ interface SaveFilePickerWindow {
 }
 
 export interface SaveTarget {
-  /** Dosyayı seçilen yere yazar. "saved": seçilen konuma yazıldı, "downloaded": tarayıcı indirmesi başlatıldı. */
   write: (blob: Blob) => Promise<"saved" | "downloaded">;
 }
 
-/**
- * Kaydedilecek yeri seçtirir. Kullanıcı pencereyi kapatırsa null döner (vazgeçti, hata değil).
- * Konum seçimini desteklemeyen tarayıcılarda anında bir "indirme" hedefi döner.
- */
+/** Kaydedilecek yeri seçtirir; pencere kapatılırsa null (vazgeçildi). Desteklenmeyen tarayıcıda indirme hedefi döner. */
 export async function pickSaveTarget(
   suggestedName: string,
   mime = "application/zip",

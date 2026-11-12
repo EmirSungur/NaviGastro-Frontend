@@ -176,7 +176,6 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         setOverIndex(hit.index);
         setDropPosition(hit.position);
       }
-      // Ekran kenarına yaklaşınca otomatik kaydır, uzun listelerde alt/üst satırlara erişilebilsin.
       const EDGE = 80;
       if (e.clientY < EDGE) window.scrollBy(0, -14);
       else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 14);

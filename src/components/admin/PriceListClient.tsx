@@ -46,8 +46,6 @@ export default function PriceListClient({
     );
   }, [products, query]);
 
-  // Menüdeki sırayla aynı: önce kategoriler kendi sortOrder'ına göre, içindeki ürünler de
-  // kendi sortOrder'ına göre — products/categories API'den zaten bu sırayla geliyor.
   const groups = useMemo(() => {
     const byCategory = new Map<string, Product[]>();
     for (const c of categories) byCategory.set(c.id, []);

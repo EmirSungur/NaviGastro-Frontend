@@ -18,7 +18,7 @@ export default async function MenuPage({
     result = await menuService.getPublicMenu(slug, t);
   } catch (err) {
     console.error("Menü verisi alınamadı:", err instanceof Error ? err.message : err);
-    // Hata sayfasını döndürmek 30 sn ISR önbelleğine yazılırdı; fırlatınca önbelleğe girmez (bkz. error.tsx).
+    // Fırlatınca 30 sn ISR önbelleğine girmez (bkz. error.tsx).
     throw err;
   }
 

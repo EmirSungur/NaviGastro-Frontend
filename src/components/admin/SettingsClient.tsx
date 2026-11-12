@@ -28,13 +28,20 @@ type ViewTarget = "logo" | "bg";
 
 const CURRENCIES = ["TRY", "USD", "EUR", "GBP"];
 
-/** Ayarlar formunda düzenlenen düşük puan sebebi; key yalnızca liste satırı kimliğidir, kaydedilmez. */
+/** key yalnızca liste satırı kimliği, kaydedilmez. */
 interface ReasonDraft {
   key: string;
   id: string;
+  category: string;
   name: Record<string, string>;
 }
 const MAX_REASONS = 12;
+const REASON_CATEGORIES = ["service", "food", "speed"] as const;
+const REASON_CATEGORY_LABEL_KEYS = {
+  service: "settings_feedback_cat_service",
+  food: "settings_feedback_cat_food",
+  speed: "settings_feedback_cat_speed",
+} as const;
 let reasonCounter = 0;
 
 type SettingsTab = "general" | "appearance" | "banners" | "contact";
@@ -103,7 +110,12 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [feedbackByEmail, setFeedbackByEmail] = useState(settings?.feedbackByEmail ?? false);
   const [feedbackEmail, setFeedbackEmail] = useState(settings?.feedbackEmail ?? "");
   const [feedbackReasons, setFeedbackReasons] = useState<ReasonDraft[]>(
-    (settings?.feedbackReasons ?? []).map((r, i) => ({ key: r.id ?? `r${i}`, id: r.id ?? "", name: { ...r.name } })),
+    (settings?.feedbackReasons ?? []).map((r, i) => ({
+      key: r.id ?? `r${i}`,
+      id: r.id ?? "",
+      category: r.category ?? "service",
+      name: { ...r.name },
+    })),
   );
   const [instagramUrl, setInstagramUrl] = useState(settings?.instagramUrl ?? "");
   const [tiktokUrl, setTiktokUrl] = useState(settings?.tiktokUrl ?? "");
@@ -356,7 +368,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       setBgImageUrl(url);
       setUploadingBg(false);
     }
-    // Eski görsel burada silinmiyor — "Kaydet" başarılı olduktan sonra silinir.
+    // Eski görsel "Kaydet" başarılı olunca silinir.
   }
 
   function isValidUrl(value: string): boolean {
@@ -422,7 +434,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       feedbackEmail: feedbackEmail.trim() || null,
       feedbackReasons: feedbackReasons
         .filter((r) => (r.name.tr ?? "").trim())
-        .map((r) => ({ id: r.id, name: r.name })),
+        .map((r) => ({ id: r.id, category: r.category, name: r.name })),
       instagramUrl: instagramUrl.trim() || null,
       tiktokUrl: tiktokUrl.trim() || null,
       xUrl: xUrl.trim() || null,
@@ -1052,7 +1064,12 @@ export default function SettingsClient({ settings }: { settings: Settings | null
               <div className="mt-3 flex flex-col gap-2">
                 <p className="text-sm font-medium">{t("settings_feedback_reasons_title")}</p>
                 <p className="text-xs text-muted-foreground">{t("settings_feedback_reasons_hint")}</p>
-                {feedbackReasons.map((reason) => (
+                {REASON_CATEGORIES.map((category) => (
+                  <div key={category} className="flex flex-col gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {t(REASON_CATEGORY_LABEL_KEYS[category])}
+                    </p>
+                {feedbackReasons.filter((r) => r.category === category).map((reason) => (
                   <div key={reason.key} className="rounded-lg border border-border bg-background p-2">
                     <div className="flex items-center gap-2">
                       <input
@@ -1097,17 +1114,22 @@ export default function SettingsClient({ settings }: { settings: Settings | null
                     </details>
                   </div>
                 ))}
-                {feedbackReasons.length < MAX_REASONS && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFeedbackReasons((list) => [...list, { key: `new${++reasonCounter}`, id: "", name: { tr: "" } }])
-                    }
-                    className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:border-accent/50 hover:text-foreground"
-                  >
-                    <Plus size={15} /> {t("settings_feedback_reason_add")}
-                  </button>
-                )}
+                    {feedbackReasons.length < MAX_REASONS && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFeedbackReasons((list) => [
+                            ...list,
+                            { key: `new${++reasonCounter}`, id: "", category, name: { tr: "" } },
+                          ])
+                        }
+                        className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                      >
+                        <Plus size={15} /> {t("settings_feedback_reason_add")}
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -1218,10 +1240,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       {(cropFile || recropUrl) && cropTarget && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          // Oranlar menüdeki gerçek görsel kapsayıcılarının boyutlarından ölçülerek belirlendi
-          // (mobil görünümde canlı ölçüm) — admin'de kırpılan çerçeve, menüde çıkan sonuçla
-          // birebir eşleşsin diye. Kapak: Hero kutusu ~345x195, karşılama: kart ~345x686,
-          // arkaplan: telefon ekranı oranı (background-size:cover, tam ekranı kaplıyor).
+          // Oranlar menüdeki gerçek kapsayıcılardan ölçüldü: kapak ~345x195, karşılama ~345x686, arka plan telefon ekranı.
           aspect={cropTarget === "logo" ? 1 : cropTarget === "cover" ? 1.77 : cropTarget === "welcome" ? 0.5 : 9 / 19.5}
           roundedClassName={cropTarget === "logo" || cropTarget === "cover" ? "rounded-3xl" : "rounded-xl"}
           onCancel={() => {

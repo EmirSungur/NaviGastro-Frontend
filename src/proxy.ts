@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const TOKEN_COOKIE = "navigastro_token";
 
-/** Sadece UX kısayolu (gereksiz login'e düşürmemek); gerçek yetkilendirme her istekte backend'de yapılır. */
+/** UX kısayolu; gerçek yetkilendirme backend'de. */
 function isTokenExpired(token: string): boolean {
   try {
     const payloadB64 = token.split(".")[1];
@@ -22,7 +22,6 @@ export async function proxy(request: NextRequest) {
   const isAuthenticated = !!token && !isTokenExpired(token);
 
   const path = request.nextUrl.pathname;
-  // Süper admin paneli de aynı token ile korunur; rol kontrolü backend'de yapılır.
   const isAdminRoute = path.startsWith("/admin") || path.startsWith("/superadmin");
   const isLoginRoute = path === "/admin/login";
 

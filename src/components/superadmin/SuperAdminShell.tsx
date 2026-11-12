@@ -13,14 +13,10 @@ interface SuperAdminData {
   stats: SuperAdminStatsDto;
   restaurants: SuperAdminRestaurantDto[];
   options: UserRefDto[];
-  /** Sayaçları, restoranları ve kullanıcı seçeneklerini yeniden okur (bir işlemden sonra). */
   reload: () => Promise<void>;
-  /** Yeni müşteri panelini açar (menüden ve her sayfadan erişilir). */
   openOnboarding: () => void;
-  /** Bu ekranın tema rengi (tarayıcıda saklanır). */
   themeId: string;
   setThemeId: (id: string) => void;
-  /** Aydınlık / karanlık mod (tarayıcıda saklanır). */
   mode: "dark" | "light";
   setMode: (mode: "dark" | "light") => void;
 }
@@ -29,7 +25,6 @@ const THEME_STORAGE_KEY = "navigastro_superadmin_theme";
 
 const MODE_STORAGE_KEY = "navigastro_superadmin_mode";
 
-/** Aydınlık mod yüzey renkleri; vurgu rengi temadan gelir. */
 const LIGHT_SURFACE = {
   ["--background" as string]: "#f5f8f8",
   ["--foreground" as string]: "#0f1a1a",
@@ -42,17 +37,12 @@ const LIGHT_SURFACE = {
 
 const DataContext = createContext<SuperAdminData | null>(null);
 
-/** Süper admin sayfalarının ortak verisi: menüdeki sayaçlar, restoran listesi, kullanıcı seçenekleri. */
 export function useSuperAdminData(): SuperAdminData {
   const ctx = useContext(DataContext);
   if (!ctx) throw new Error("useSuperAdminData must be used within SuperAdminShell");
   return ctx;
 }
 
-/**
- * Süper admin kabuğu: sol menü + içerik alanı. Sayfalar arasında kalıcıdır (gezinirken yeniden kurulmaz), bu yüzden
- * menüdeki sayaçlar ve "Yeni müşteri" paneli her sayfada aynı kalır.
- */
 export default function SuperAdminShell({
   initialStats,
   initialRestaurants,
@@ -75,12 +65,12 @@ export default function SuperAdminShell({
   useEffect(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      // Depolama yalnızca tarayıcıda okunabilir; sunucu çıktısıyla uyuşmazlık olmasın diye mount sonrası uygulanır.
+      // localStorage yalnızca mount sonrası okunabilir.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setThemeIdState(saved);
       if (localStorage.getItem(MODE_STORAGE_KEY) === "light") setModeState("light");
     } catch {
-      /* depolama kapalıysa varsayılan tema */
+      /* yoksay */
     }
   }, []);
 
@@ -89,7 +79,7 @@ export default function SuperAdminShell({
     try {
       localStorage.setItem(MODE_STORAGE_KEY, m);
     } catch {
-      /* kalıcı olmasa da seçim bu oturumda geçerli */
+      /* yoksay */
     }
   }, []);
 
@@ -98,7 +88,7 @@ export default function SuperAdminShell({
     try {
       localStorage.setItem(THEME_STORAGE_KEY, id);
     } catch {
-      /* kalıcı olmasa da seçim bu oturumda geçerli */
+      /* yoksay */
     }
   }, []);
 
@@ -132,7 +122,6 @@ export default function SuperAdminShell({
           onClose={() => setOnboardingOpen(false)}
           onDone={async () => {
             await reload();
-            // Yeni müşteri oluşunca doğrudan restoranlar sayfasına götür (sunucu verisi yeniden çekilir).
             router.push("/superadmin/restaurants");
             router.refresh();
           }}
