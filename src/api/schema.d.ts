@@ -11,9 +11,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28,9 +28,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_4"];
+        put: operations["update_5"];
         post?: never;
-        delete: operations["delete_3"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -43,9 +43,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -61,7 +61,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reorder_2"];
+        post: operations["reorder_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -76,9 +76,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -91,9 +91,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -109,7 +109,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reorder_1"];
+        post: operations["reorder_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -124,9 +124,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -140,7 +140,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -159,6 +159,54 @@ export interface paths {
         put?: never;
         post: operations["regenerateQrToken"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/{slug}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/{slug}/staff/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reorder_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/{slug}/staff/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_1"];
+        post?: never;
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -222,7 +270,7 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["upload"];
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -270,6 +318,22 @@ export interface paths {
         get: operations["getMenu"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/menu/{slug}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendFeedback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -586,7 +650,7 @@ export interface components {
             url: string;
         };
         /** @enum {string} */
-        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "SLUG_RESERVED" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "SUPER_ADMIN_NOT_DELETABLE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
+        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "SLUG_RESERVED" | "STAFF_NOT_FOUND" | "FEEDBACK_DISABLED" | "FEEDBACK_INVALID_TOKEN" | "FEEDBACK_STAFF_REQUIRED" | "FEEDBACK_REASON_REQUIRED" | "FEEDBACK_RATE_LIMITED" | "FEEDBACK_SEND_FAILED" | "FEEDBACK_EMAIL_REQUIRED" | "FEEDBACK_EMAIL_INVALID" | "FEEDBACK_REASON_INVALID" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "SUPER_ADMIN_NOT_DELETABLE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
         ErrorResponse: {
             code: components["schemas"]["ErrorCode"];
             error: string;
@@ -603,6 +667,25 @@ export interface components {
             email?: string;
             /** Format: uuid */
             userId?: string;
+        };
+        FeedbackReasonItem: {
+            id?: string;
+            name?: {
+                [key: string]: string;
+            };
+        };
+        FeedbackRequest: {
+            comment?: string | null;
+            /** Format: int32 */
+            foodRating: number;
+            reasons?: string[] | null;
+            /** Format: int32 */
+            serviceRating: number;
+            /** Format: int32 */
+            speedRating: number;
+            /** Format: uuid */
+            staffId?: string | null;
+            tableNumber: string;
         };
         LoginRequest: {
             identifier: string;
@@ -706,6 +789,7 @@ export interface components {
             products: components["schemas"]["ProductResponse"][] | null;
             reason: string | null;
             settings: components["schemas"]["SettingsPublicResponse"] | null;
+            staff: components["schemas"]["StaffResponse"][] | null;
             tags: components["schemas"]["TagResponse"][] | null;
         };
         RegenerateQrTokenRequest: {
@@ -742,6 +826,9 @@ export interface components {
             currency: string;
             defaultLanguage: string;
             facebookUrl: string | null;
+            feedbackByEmail: boolean;
+            feedbackEmail: string | null;
+            feedbackReasons: components["schemas"]["FeedbackReasonItem"][];
             googleReviewUrl: string | null;
             instagramUrl: string | null;
             locationUrl: string | null;
@@ -783,6 +870,8 @@ export interface components {
             currency: string;
             defaultLanguage: string;
             facebookUrl: string | null;
+            feedbackByEmail: boolean;
+            feedbackReasons: components["schemas"]["FeedbackReasonItem"][];
             googleReviewUrl: string | null;
             instagramUrl: string | null;
             locationUrl: string | null;
@@ -816,6 +905,9 @@ export interface components {
             currency?: string | null;
             defaultLanguage?: string | null;
             facebookUrl?: string | null;
+            feedbackByEmail?: boolean | null;
+            feedbackEmail?: string | null;
+            feedbackReasons?: components["schemas"]["FeedbackReasonItem"][] | null;
             googleReviewUrl?: string | null;
             instagramUrl?: string | null;
             locationUrl?: string | null;
@@ -837,6 +929,18 @@ export interface components {
         };
         SlugSuggestionResponse: {
             slug: string;
+        };
+        StaffRequest: {
+            fullName: string;
+            photoUrl?: string | null;
+        };
+        StaffResponse: {
+            fullName: string;
+            /** Format: uuid */
+            id: string;
+            photoUrl: string | null;
+            /** Format: int32 */
+            sortOrder: number;
         };
         StreamingResponseBody: unknown;
         SuperAdminActiveRequest: {
@@ -951,7 +1055,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -973,6 +1077,102 @@ export interface operations {
             };
         };
     };
+    create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllergenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AllergenResponse"];
+                };
+            };
+        };
+    };
+    update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                allergenId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllergenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AllergenResponse"];
+                };
+            };
+        };
+    };
+    delete_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                allergenId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"][];
+                };
+            };
+        };
+    };
     create_3: {
         parameters: {
             query?: never;
@@ -984,7 +1184,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AllergenRequest"];
+                "application/json": components["schemas"]["CategoryRequest"];
             };
         };
         responses: {
@@ -994,8 +1194,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AllergenResponse"];
+                    "*/*": components["schemas"]["CategoryResponse"];
                 };
+            };
+        };
+    };
+    reorder_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1005,13 +1229,13 @@ export interface operations {
             header?: never;
             path: {
                 slug: string;
-                allergenId: string;
+                categoryId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AllergenRequest"];
+                "application/json": components["schemas"]["CategoryRequest"];
             };
         };
         responses: {
@@ -1021,7 +1245,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AllergenResponse"];
+                    "*/*": components["schemas"]["CategoryResponse"];
                 };
             };
         };
@@ -1032,7 +1256,7 @@ export interface operations {
             header?: never;
             path: {
                 slug: string;
-                allergenId: string;
+                categoryId: string;
             };
             cookie?: never;
         };
@@ -1064,7 +1288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CategoryResponse"][];
+                    "*/*": components["schemas"]["ProductResponse"][];
                 };
             };
         };
@@ -1080,7 +1304,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CategoryRequest"];
+                "application/json": components["schemas"]["ProductRequest"];
             };
         };
         responses: {
@@ -1090,7 +1314,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CategoryResponse"];
+                    "*/*": components["schemas"]["ProductResponse"];
                 };
             };
         };
@@ -1125,126 +1349,6 @@ export interface operations {
             header?: never;
             path: {
                 slug: string;
-                categoryId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CategoryRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CategoryResponse"];
-                };
-            };
-        };
-    };
-    delete_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                categoryId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    list_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProductResponse"][];
-                };
-            };
-        };
-    };
-    create_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProductRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProductResponse"];
-                };
-            };
-        };
-    };
-    reorder_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReorderRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
                 productId: string;
             };
             cookie?: never;
@@ -1266,7 +1370,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1309,7 +1413,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1358,6 +1462,126 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["SettingsAdminResponse"];
                 };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffResponse"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffResponse"];
+                };
+            };
+        };
+    };
+    reorder_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1512,7 +1736,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1601,6 +1825,32 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PublicMenuResponse"];
                 };
+            };
+        };
+    };
+    sendFeedback: {
+        parameters: {
+            query?: {
+                t?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -7,7 +7,7 @@ import Image from "next/image";
 import * as settingsService from "@/services/settingsService";
 import * as uploadService from "@/services/uploadService";
 import type { Lang, Settings } from "@/lib/types";
-import { Upload, Loader2, Check, UtensilsCrossed, Eye, Crop, X, GripVertical, Lock, LockOpen } from "lucide-react";
+import { Upload, Loader2, Check, UtensilsCrossed, Eye, Crop, X, GripVertical, Lock, LockOpen, Plus, Trash2 } from "lucide-react";
 import ImageCropModal from "./ImageCropModal";
 import ImageViewerModal from "@/components/shared/ImageViewerModal";
 import { THEMES, CUSTOM_THEME_ID } from "@/lib/themes";
@@ -27,6 +27,24 @@ type CropTarget = "logo" | "cover" | "bg" | "welcome";
 type ViewTarget = "logo" | "bg";
 
 const CURRENCIES = ["TRY", "USD", "EUR", "GBP"];
+
+/** Ayarlar formunda düzenlenen düşük puan sebebi; key yalnızca liste satırı kimliğidir, kaydedilmez. */
+interface ReasonDraft {
+  key: string;
+  id: string;
+  name: Record<string, string>;
+}
+const MAX_REASONS = 12;
+let reasonCounter = 0;
+
+type SettingsTab = "general" | "appearance" | "banners" | "contact";
+const SETTINGS_TABS: SettingsTab[] = ["general", "appearance", "banners", "contact"];
+const TAB_LABEL_KEYS = {
+  general: "settings_tab_general",
+  appearance: "settings_tab_appearance",
+  banners: "settings_tab_banners",
+  contact: "settings_tab_contact",
+} as const;
 
 export default function SettingsClient({ settings }: { settings: Settings | null }) {
   const router = useRouter();
@@ -82,6 +100,11 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [categoryCards, setCategoryCards] = useState(settings?.categoryCards ?? false);
   const [cardGlow, setCardGlow] = useState(settings?.cardGlow ?? true);
   const [googleReviewUrl, setGoogleReviewUrl] = useState(settings?.googleReviewUrl ?? "");
+  const [feedbackByEmail, setFeedbackByEmail] = useState(settings?.feedbackByEmail ?? false);
+  const [feedbackEmail, setFeedbackEmail] = useState(settings?.feedbackEmail ?? "");
+  const [feedbackReasons, setFeedbackReasons] = useState<ReasonDraft[]>(
+    (settings?.feedbackReasons ?? []).map((r, i) => ({ key: r.id ?? `r${i}`, id: r.id ?? "", name: { ...r.name } })),
+  );
   const [instagramUrl, setInstagramUrl] = useState(settings?.instagramUrl ?? "");
   const [tiktokUrl, setTiktokUrl] = useState(settings?.tiktokUrl ?? "");
   const [xUrl, setXUrl] = useState(settings?.xUrl ?? "");
@@ -91,6 +114,7 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   const [contactAddress, setContactAddress] = useState(settings?.contactAddress ?? "");
   const [locationUrl, setLocationUrl] = useState(settings?.locationUrl ?? "");
   const { locked, setLocked, showLockButton } = useEditLock();
+  const [tab, setTab] = useState<SettingsTab>("general");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -350,6 +374,11 @@ export default function SettingsClient({ settings }: { settings: Settings | null
   async function handleSave() {
     setError(null);
 
+    if (feedbackByEmail && !feedbackEmail.trim()) {
+      setError(t("settings_feedback_email_required"));
+      return;
+    }
+
     const urlFields: [string, string][] = [
       [t("settings_google_review_link"), googleReviewUrl.trim()],
       [t("settings_instagram_link"), instagramUrl.trim()],
@@ -389,6 +418,11 @@ export default function SettingsClient({ settings }: { settings: Settings | null
       categoryCards: categoryCards,
       cardGlow: cardGlow,
       googleReviewUrl: googleReviewUrl.trim() || null,
+      feedbackByEmail,
+      feedbackEmail: feedbackEmail.trim() || null,
+      feedbackReasons: feedbackReasons
+        .filter((r) => (r.name.tr ?? "").trim())
+        .map((r) => ({ id: r.id, name: r.name })),
       instagramUrl: instagramUrl.trim() || null,
       tiktokUrl: tiktokUrl.trim() || null,
       xUrl: xUrl.trim() || null,
@@ -456,7 +490,27 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         )}
       </div>
 
+      <div role="tablist" aria-label={t("settings_title")} className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
+        {SETTINGS_TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`settings-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`settings-panel-${id}`}
+            onClick={() => setTab(id)}
+            className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              tab === id ? "accent-gradient text-accent-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            {t(TAB_LABEL_KEYS[id])}
+          </button>
+        ))}
+      </div>
+
       <fieldset disabled={locked} className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6">
+        <div role="tabpanel" id="settings-panel-general" aria-labelledby="settings-tab-general" className={tab === "general" ? "contents" : "hidden"}>
         <div>
           <p className="mb-2 text-sm font-medium">{t("common_image")}</p>
           <p className="mb-2 text-xs text-muted-foreground">{t("settings_logo_hint")}</p>
@@ -521,6 +575,41 @@ export default function SettingsClient({ settings }: { settings: Settings | null
         </div>
 
         <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-medium">{t("settings_restaurant_name")}</label>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+          <label className="text-sm font-medium">{t("settings_currency")}</label>
+          <label className="text-sm font-medium">{t("settings_default_language")}</label>
+          <select
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+            className="w-full min-w-0 self-start rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select
+            value={defaultLanguage}
+            onChange={(e) => setDefaultLanguage(e.target.value as Lang)}
+            className="w-full min-w-0 self-start rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+          >
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="de">Deutsch</option>
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium">{t("settings_splash_duration")}</label>
             <span className="text-sm text-muted-foreground">
@@ -538,7 +627,202 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           />
           <p className="text-xs text-muted-foreground">{t("settings_splash_duration_hint")}</p>
         </div>
+        </div>
 
+        <div role="tabpanel" id="settings-panel-appearance" aria-labelledby="settings-tab-appearance" className={tab === "appearance" ? "contents" : "hidden"}>
+        <div>
+          <p className="mb-1 text-sm font-medium">{t("settings_theme_title")}</p>
+          <p className="mb-3 text-xs text-muted-foreground">{t("settings_theme_hint")}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {THEMES.map((themeOpt) => (
+              <button
+                key={themeOpt.id}
+                onClick={() => setTheme(themeOpt.id)}
+                title={themeOpt.description}
+                className={`flex flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
+                  theme === themeOpt.id ? "border-accent bg-muted" : "border-border hover:border-accent/40"
+                }`}
+              >
+                <span
+                  className="h-8 w-full rounded-lg"
+                  style={{ background: `linear-gradient(120deg, ${themeOpt.accent}, ${themeOpt.accent2})` }}
+                />
+                <span className="flex items-center gap-1 text-xs font-medium">
+                  {themeOpt.tech && <span>⚡</span>}
+                  {themeOpt.label}
+                </span>
+              </button>
+            ))}
+
+            <div className="relative col-span-2 sm:col-span-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setTheme(CUSTOM_THEME_ID);
+                  setPickingCustomColor(true);
+                }}
+                title={t("settings_pick_custom_color")}
+                className={`flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
+                  theme === CUSTOM_THEME_ID ? "border-accent bg-muted" : "border-border hover:border-accent/40"
+                }`}
+              >
+                <span
+                  className="h-8 w-full rounded-lg border border-border"
+                  style={{ background: customColor }}
+                />
+                <span className="text-xs font-medium">{t("settings_custom")}</span>
+              </button>
+              {pickingCustomColor && (
+                <ColorWheelPicker
+                  value={customColor}
+                  onChange={setCustomColor}
+                  onClose={() => setPickingCustomColor(false)}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-1 text-sm font-medium">{t("settings_bg_title")}</p>
+          <p className="mb-3 text-xs text-muted-foreground">{t("settings_bg_hint")}</p>
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {BG_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setBgColor(p.color)}
+                className={`flex flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
+                  bgColor === p.color ? "border-accent bg-muted" : "border-border hover:border-accent/40"
+                }`}
+              >
+                <span className="h-8 w-full rounded-lg border border-border" style={{ background: p.color }} />
+                <span className="text-xs font-medium">{p.label}</span>
+              </button>
+            ))}
+
+            <div className="relative col-span-2 sm:col-span-3">
+              <button
+                type="button"
+                onClick={() => setPickingBgColor(true)}
+                title={t("settings_pick_custom_color")}
+                className={`flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
+                  !BG_PRESETS.some((p) => p.color === bgColor) ? "border-accent bg-muted" : "border-border hover:border-accent/40"
+                }`}
+              >
+                <span className="h-8 w-full rounded-lg border border-border" style={{ background: bgColor }} />
+                <span className="text-xs font-medium">{t("settings_custom")}</span>
+              </button>
+              {pickingBgColor && (
+                <ColorWheelPicker value={bgColor} onChange={setBgColor} onClose={() => setPickingBgColor(false)} />
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex flex-1 flex-col gap-2">
+              <button
+                onClick={() => bgInputRef.current?.click()}
+                disabled={uploadingBg}
+                className="flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50"
+              >
+                {uploadingBg ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+                {uploadingBg ? t("common_uploading") : bgImageUrl ? t("settings_replace_image") : t("settings_upload_bg_image")}
+              </button>
+              {bgImageUrl && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => setViewingImage("bg")}
+                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+                  >
+                    <Eye size={15} /> {t("common_view")}
+                  </button>
+                  <button
+                    onClick={() => openRecrop("bg")}
+                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+                  >
+                    <Crop size={15} /> {t("common_edit")}
+                  </button>
+                  <button
+                    onClick={() => setBgImageUrl("")}
+                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-red-600"
+                  >
+                    <X size={15} /> {t("settings_remove")}
+                  </button>
+                </div>
+              )}
+            </div>
+            <input ref={bgInputRef} type="file" accept="image/*" hidden onChange={handleBgFileChange} />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-medium">{t("settings_restaurant_name_font")}</label>
+          <div className="flex items-center gap-3">
+            <select
+              value={nameFont}
+              onChange={(e) => setNameFont(e.target.value)}
+              className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+            >
+              {NAME_FONTS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+            <span className={`accent-gradient-text shrink-0 truncate text-lg ${activeNameFont.className}`}>
+              {name || t("settings_restaurant_name")}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+          <div>
+            <p className="text-sm font-medium">{t("settings_apply_font_everywhere")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings_apply_font_everywhere_hint")}</p>
+          </div>
+          <button
+            onClick={() => setApplyFontEverywhere((v) => !v)}
+            role="switch"
+            aria-checked={applyFontEverywhere}
+            className={`switch-track shrink-0 ${applyFontEverywhere ? "switch-track-on" : ""}`}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+          <div>
+            <p className="text-sm font-medium">{t("settings_category_cards")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings_category_cards_hint")}</p>
+          </div>
+          <button
+            onClick={() => setCategoryCards((v) => !v)}
+            role="switch"
+            aria-checked={categoryCards}
+            className={`switch-track shrink-0 ${categoryCards ? "switch-track-on" : ""}`}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+          <div>
+            <p className="text-sm font-medium">{t("settings_card_glow")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings_card_glow_hint")}</p>
+          </div>
+          <button
+            onClick={() => setCardGlow((v) => !v)}
+            role="switch"
+            aria-checked={cardGlow}
+            className={`switch-track shrink-0 ${cardGlow ? "switch-track-on" : ""}`}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
+        </div>
+
+        <div role="tabpanel" id="settings-panel-banners" aria-labelledby="settings-tab-banners" className={tab === "banners" ? "contents" : "hidden"}>
         <div>
           <p className="mb-1 text-sm font-medium">{t("settings_cover_images_title")}</p>
           <p className="mb-2 text-xs text-muted-foreground">{t("settings_cover_images_hint")}</p>
@@ -730,84 +1014,110 @@ export default function SettingsClient({ settings }: { settings: Settings | null
             <p className="text-xs text-muted-foreground">{t("settings_welcome_slide_speed_hint")}</p>
           </div>
         )}
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">{t("settings_restaurant_name")}</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
-          />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">{t("settings_restaurant_name_font")}</label>
-          <div className="flex items-center gap-3">
-            <select
-              value={nameFont}
-              onChange={(e) => setNameFont(e.target.value)}
-              className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
-            >
-              {NAME_FONTS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
-            <span className={`accent-gradient-text shrink-0 truncate text-lg ${activeNameFont.className}`}>
-              {name || t("settings_restaurant_name")}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-          <div>
-            <p className="text-sm font-medium">{t("settings_apply_font_everywhere")}</p>
-            <p className="text-xs text-muted-foreground">{t("settings_apply_font_everywhere_hint")}</p>
-          </div>
-          <button
-            onClick={() => setApplyFontEverywhere((v) => !v)}
-            role="switch"
-            aria-checked={applyFontEverywhere}
-            className={`switch-track shrink-0 ${applyFontEverywhere ? "switch-track-on" : ""}`}
-          >
-            <span className="switch-knob" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-          <label className="text-sm font-medium">{t("settings_currency")}</label>
-          <label className="text-sm font-medium">{t("settings_default_language")}</label>
-          <select
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="w-full min-w-0 self-start rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            value={defaultLanguage}
-            onChange={(e) => setDefaultLanguage(e.target.value as Lang)}
-            className="w-full min-w-0 self-start rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
-          >
-            <option value="tr">Türkçe</option>
-            <option value="en">English</option>
-            <option value="ru">Русский</option>
-            <option value="de">Deutsch</option>
-          </select>
-        </div>
-
+        <div role="tabpanel" id="settings-panel-contact" aria-labelledby="settings-tab-contact" className={tab === "contact" ? "contents" : "hidden"}>
         <div className="flex flex-col gap-3">
-          <div>
+          <div className="rounded-xl border border-border bg-muted p-3">
+            <p className="mb-2 text-sm font-semibold">{t("settings_feedback_title")}</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-medium">{t("settings_feedback_switch")}</p>
+              <button
+                type="button"
+                onClick={() => setFeedbackByEmail((v) => !v)}
+                role="switch"
+                aria-checked={feedbackByEmail}
+                aria-label={t("settings_feedback_switch")}
+                className={`switch-track shrink-0 ${feedbackByEmail ? "switch-track-on" : ""}`}
+              >
+                <span className="switch-knob" />
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {feedbackByEmail ? t("settings_feedback_on_hint") : t("settings_feedback_off_hint")}
+            </p>
+            {feedbackByEmail && (
+              <div className="mt-3">
+                <label className="mb-1 block text-sm font-medium">{t("settings_feedback_email")}</label>
+                <input
+                  type="email"
+                  value={feedbackEmail}
+                  onChange={(e) => setFeedbackEmail(e.target.value)}
+                  placeholder="yonetici@ornek.com"
+                  className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
+                />
+              </div>
+            )}
+            {feedbackByEmail && (
+              <div className="mt-3 flex flex-col gap-2">
+                <p className="text-sm font-medium">{t("settings_feedback_reasons_title")}</p>
+                <p className="text-xs text-muted-foreground">{t("settings_feedback_reasons_hint")}</p>
+                {feedbackReasons.map((reason) => (
+                  <div key={reason.key} className="rounded-lg border border-border bg-background p-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        value={reason.name.tr ?? ""}
+                        maxLength={60}
+                        onChange={(e) =>
+                          setFeedbackReasons((list) =>
+                            list.map((r) => (r.key === reason.key ? { ...r, name: { ...r.name, tr: e.target.value } } : r)),
+                          )
+                        }
+                        placeholder={t("settings_feedback_reason_placeholder")}
+                        className="w-full min-w-0 rounded-md border border-border bg-card px-2.5 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackReasons((list) => list.filter((r) => r.key !== reason.key))}
+                        aria-label={t("settings_feedback_reason_remove")}
+                        title={t("settings_feedback_reason_remove")}
+                        className="shrink-0 rounded-md p-1.5 text-red-500 hover:bg-red-500/10"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                    <details className="mt-1.5">
+                      <summary className="cursor-pointer text-xs text-muted-foreground">{t("settings_feedback_translations")}</summary>
+                      <div className="mt-1.5 grid gap-1.5">
+                        {(["en", "ru", "de"] as const).map((lang) => (
+                          <input
+                            key={lang}
+                            value={reason.name[lang] ?? ""}
+                            maxLength={60}
+                            onChange={(e) =>
+                              setFeedbackReasons((list) =>
+                                list.map((r) => (r.key === reason.key ? { ...r, name: { ...r.name, [lang]: e.target.value } } : r)),
+                              )
+                            }
+                            placeholder={lang.toUpperCase()}
+                            className="w-full min-w-0 rounded-md border border-border bg-card px-2.5 py-1.5 text-sm outline-none ring-accent/30 focus:ring-2"
+                          />
+                        ))}
+                      </div>
+                    </details>
+                  </div>
+                ))}
+                {feedbackReasons.length < MAX_REASONS && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFeedbackReasons((list) => [...list, { key: `new${++reasonCounter}`, id: "", name: { tr: "" } }])
+                    }
+                    className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                  >
+                    <Plus size={15} /> {t("settings_feedback_reason_add")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          <div className={feedbackByEmail ? "opacity-50" : ""}>
             <label className="mb-1 block text-sm font-medium">{t("settings_google_review_link")}</label>
             <input
               value={googleReviewUrl}
               onChange={(e) => setGoogleReviewUrl(e.target.value)}
               placeholder="https://g.page/r/..."
+              disabled={feedbackByEmail}
               className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
             />
           </div>
@@ -891,161 +1201,6 @@ export default function SettingsClient({ settings }: { settings: Settings | null
           </div>
           <p className="text-xs text-muted-foreground">{t("settings_contact_hint")}</p>
         </div>
-
-        <div>
-          <p className="mb-1 text-sm font-medium">{t("settings_theme_title")}</p>
-          <p className="mb-3 text-xs text-muted-foreground">{t("settings_theme_hint")}</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {THEMES.map((themeOpt) => (
-              <button
-                key={themeOpt.id}
-                onClick={() => setTheme(themeOpt.id)}
-                title={themeOpt.description}
-                className={`flex flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
-                  theme === themeOpt.id ? "border-accent bg-muted" : "border-border hover:border-accent/40"
-                }`}
-              >
-                <span
-                  className="h-8 w-full rounded-lg"
-                  style={{ background: `linear-gradient(120deg, ${themeOpt.accent}, ${themeOpt.accent2})` }}
-                />
-                <span className="flex items-center gap-1 text-xs font-medium">
-                  {themeOpt.tech && <span>⚡</span>}
-                  {themeOpt.label}
-                </span>
-              </button>
-            ))}
-
-            <div className="relative col-span-2 sm:col-span-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setTheme(CUSTOM_THEME_ID);
-                  setPickingCustomColor(true);
-                }}
-                title={t("settings_pick_custom_color")}
-                className={`flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
-                  theme === CUSTOM_THEME_ID ? "border-accent bg-muted" : "border-border hover:border-accent/40"
-                }`}
-              >
-                <span
-                  className="h-8 w-full rounded-lg border border-border"
-                  style={{ background: customColor }}
-                />
-                <span className="text-xs font-medium">{t("settings_custom")}</span>
-              </button>
-              {pickingCustomColor && (
-                <ColorWheelPicker
-                  value={customColor}
-                  onChange={setCustomColor}
-                  onClose={() => setPickingCustomColor(false)}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <p className="mb-1 text-sm font-medium">{t("settings_bg_title")}</p>
-          <p className="mb-3 text-xs text-muted-foreground">{t("settings_bg_hint")}</p>
-          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {BG_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setBgColor(p.color)}
-                className={`flex flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
-                  bgColor === p.color ? "border-accent bg-muted" : "border-border hover:border-accent/40"
-                }`}
-              >
-                <span className="h-8 w-full rounded-lg border border-border" style={{ background: p.color }} />
-                <span className="text-xs font-medium">{p.label}</span>
-              </button>
-            ))}
-
-            <div className="relative col-span-2 sm:col-span-3">
-              <button
-                type="button"
-                onClick={() => setPickingBgColor(true)}
-                title={t("settings_pick_custom_color")}
-                className={`flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
-                  !BG_PRESETS.some((p) => p.color === bgColor) ? "border-accent bg-muted" : "border-border hover:border-accent/40"
-                }`}
-              >
-                <span className="h-8 w-full rounded-lg border border-border" style={{ background: bgColor }} />
-                <span className="text-xs font-medium">{t("settings_custom")}</span>
-              </button>
-              {pickingBgColor && (
-                <ColorWheelPicker value={bgColor} onChange={setBgColor} onClose={() => setPickingBgColor(false)} />
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="flex flex-1 flex-col gap-2">
-              <button
-                onClick={() => bgInputRef.current?.click()}
-                disabled={uploadingBg}
-                className="flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50"
-              >
-                {uploadingBg ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-                {uploadingBg ? t("common_uploading") : bgImageUrl ? t("settings_replace_image") : t("settings_upload_bg_image")}
-              </button>
-              {bgImageUrl && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => setViewingImage("bg")}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
-                  >
-                    <Eye size={15} /> {t("common_view")}
-                  </button>
-                  <button
-                    onClick={() => openRecrop("bg")}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
-                  >
-                    <Crop size={15} /> {t("common_edit")}
-                  </button>
-                  <button
-                    onClick={() => setBgImageUrl("")}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-red-600"
-                  >
-                    <X size={15} /> {t("settings_remove")}
-                  </button>
-                </div>
-              )}
-            </div>
-            <input ref={bgInputRef} type="file" accept="image/*" hidden onChange={handleBgFileChange} />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-          <div>
-            <p className="text-sm font-medium">{t("settings_category_cards")}</p>
-            <p className="text-xs text-muted-foreground">{t("settings_category_cards_hint")}</p>
-          </div>
-          <button
-            onClick={() => setCategoryCards((v) => !v)}
-            role="switch"
-            aria-checked={categoryCards}
-            className={`switch-track shrink-0 ${categoryCards ? "switch-track-on" : ""}`}
-          >
-            <span className="switch-knob" />
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-          <div>
-            <p className="text-sm font-medium">{t("settings_card_glow")}</p>
-            <p className="text-xs text-muted-foreground">{t("settings_card_glow_hint")}</p>
-          </div>
-          <button
-            onClick={() => setCardGlow((v) => !v)}
-            role="switch"
-            aria-checked={cardGlow}
-            className={`switch-track shrink-0 ${cardGlow ? "switch-track-on" : ""}`}
-          >
-            <span className="switch-knob" />
-          </button>
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}

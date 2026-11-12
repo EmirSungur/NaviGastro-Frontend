@@ -60,6 +60,9 @@ export default async function MenuPage({
       products={result.products}
       allergens={result.allergens}
       tags={result.tags}
+      staff={result.staff}
+      slug={slug}
+      token={t ?? null}
     />
   );
 }

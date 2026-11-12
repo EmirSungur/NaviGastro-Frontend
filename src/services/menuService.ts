@@ -1,4 +1,4 @@
-import type { Allergen, Category, Product, SettingsPublic, Tag } from "@/lib/types";
+import type { Allergen, Category, Product, SettingsPublic, StaffMember, Tag } from "@/lib/types";
 import { apiRequest } from "./apiClient";
 
 export interface PublicMenuResult {
@@ -9,6 +9,7 @@ export interface PublicMenuResult {
   products: Product[];
   allergens: Allergen[];
   tags: Tag[];
+  staff: StaffMember[];
 }
 
 /** Backend'in menü cevabı; liste alanları hata durumunda null gelebilir. */
@@ -20,6 +21,7 @@ interface PublicMenuResponse {
   products: Product[] | null;
   allergens: Allergen[] | null;
   tags: Tag[] | null;
+  staff: StaffMember[] | null;
 }
 
 /** Herkese açık — /api/menu/{slug}?t=token. Kimlik doğrulama gerektirmez (token=null). */
@@ -35,5 +37,23 @@ export async function getPublicMenu(slug: string, token?: string | null): Promis
     products: res.products ?? [],
     allergens: res.allergens ?? [],
     tags: res.tags ?? [],
+    staff: res.staff ?? [],
   };
+}
+
+export interface FeedbackPayload {
+  tableNumber: string;
+  staffId: string | null;
+  serviceRating: number;
+  foodRating: number;
+  speedRating: number;
+  comment: string | null;
+  /** Düşük puanda seçilen hazır sebep kodları (backend FeedbackReason). */
+  reasons: string[];
+}
+
+/** Müşteri değerlendirmesi: veritabanına yazılmaz, restoranın e-postasına gönderilir. Hata olursa ApiError (code) fırlatır. */
+export async function sendFeedback(slug: string, token: string | null, payload: FeedbackPayload): Promise<void> {
+  const query = token ? `?t=${encodeURIComponent(token)}` : "";
+  await apiRequest<void>(`/menu/${slug}/feedback${query}`, null, { method: "POST", body: JSON.stringify(payload) });
 }

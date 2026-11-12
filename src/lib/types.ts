@@ -23,6 +23,8 @@ export type SettingsPublic = Omit<S["SettingsPublicResponse"], "defaultLanguage"
 export type Settings = Omit<S["SettingsAdminResponse"], "defaultLanguage"> & { defaultLanguage: Lang };
 
 export type Allergen = WithLocalizedName<S["AllergenResponse"]>;
+export type StaffMember = S["StaffResponse"];
+export type FeedbackReasonItem = S["FeedbackReasonItem"];
 export type Tag = WithLocalizedName<S["TagResponse"]>;
 export type Category = WithLocalizedName<S["CategoryResponse"]>;
 

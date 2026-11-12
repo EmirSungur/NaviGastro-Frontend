@@ -1,6 +1,6 @@
 import { apiFetch } from "./apiClient";
 
-export type UploadContext = "products" | "categories" | "logo" | "cover" | "bg" | "welcome";
+export type UploadContext = "products" | "categories" | "logo" | "cover" | "bg" | "welcome" | "staff";
 
 /** Kırpılmış görseli backend'e yükler, herkese açık URL döner. */
 export async function upload(slug: string, context: UploadContext, blob: Blob): Promise<string> {

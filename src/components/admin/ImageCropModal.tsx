@@ -166,7 +166,7 @@ export default function ImageCropModal({
         role="dialog"
         aria-modal="true"
         aria-label="Görseli Kırp"
-        className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-border bg-card p-4 outline-none"
+        className="flex max-h-[94dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-4 outline-none"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold">Görseli Kırp</h3>
@@ -175,7 +175,7 @@ export default function ImageCropModal({
           </button>
         </div>
 
-        <div ref={wrapRef} className="w-full" style={{ maxWidth: MAX_CONTAINER_W }}>
+        <div ref={wrapRef} className="mx-auto w-full" style={{ maxWidth: MAX_CONTAINER_W }}>
         <div
           className={`relative mx-auto touch-none select-none overflow-hidden border border-border bg-muted ${roundedClassName}`}
           style={{ width: CONTAINER_W, height: containerH }}

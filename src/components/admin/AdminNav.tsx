@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   Tag,
   Tags,
+  Users,
 } from "lucide-react";
 import { useAdminLang, type AdminDictKey } from "@/lib/admin-i18n";
 import LangSwitcher from "@/components/admin/LangSwitcher";
@@ -23,6 +24,7 @@ const links: { href: string; labelKey: AdminDictKey; icon: typeof UtensilsCrosse
   { href: "/categories", labelKey: "nav_categories", icon: LayoutGrid },
   { href: "/allergens", labelKey: "nav_allergens", icon: ShieldAlert },
   { href: "/tags", labelKey: "nav_tags", icon: Tag },
+  { href: "/staff", labelKey: "nav_staff", icon: Users },
   { href: "/qr", labelKey: "nav_qr", icon: QrCode },
   { href: "/settings", labelKey: "nav_settings", icon: SettingsIcon },
 ];

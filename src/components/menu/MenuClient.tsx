@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Search, SearchX, UtensilsCrossed, ArrowLeft, ChevronRight, Star, Phone, MapPin, Flame } from "lucide-react";
 import BrandIcon from "@/components/shared/BrandIcon";
-import type { Allergen, Category, Lang, Product, SettingsPublic, Tag } from "@/lib/types";
+import type { Allergen, Category, Lang, Product, SettingsPublic, StaffMember, Tag } from "@/lib/types";
 import { localizedName, localizedDescription, localizedAllergenName, localizedTagName } from "@/lib/types";
 import ProductDetailModal from "./ProductDetailModal";
 import ImageWithSkeleton from "./ImageWithSkeleton";
@@ -19,6 +19,7 @@ import { getTheme, themeCssVars, surfaceTokensFromBackground } from "@/lib/theme
 import { getNameFont } from "@/lib/fonts";
 import { similarity } from "@/lib/search";
 import { formatPrice, discountPercent } from "@/lib/currency";
+import FeedbackModal from "./FeedbackModal";
 
 function isValidHttpUrl(value?: string | null): value is string {
   if (!value) return false;
@@ -111,12 +112,18 @@ export default function MenuClient({
   products,
   allergens,
   tags,
+  staff,
+  slug,
+  token,
 }: {
   settings: SettingsPublic | null;
   categories: Category[];
   products: Product[];
   allergens: Allergen[];
   tags: Tag[];
+  staff: StaffMember[];
+  slug: string;
+  token: string | null;
 }) {
   const [lang, setLang] = useState<Lang>(settings?.defaultLanguage ?? "tr");
   const glowDelay = useGlowDelay();
@@ -125,6 +132,7 @@ export default function MenuClient({
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [enteredCategory, setEnteredCategory] = useState<string | null>(null);
   const [quickFilter, setQuickFilter] = useState<string | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const allergenMap = useMemo(() => new Map(allergens.map((a) => [a.id, a])), [allergens]);
   const tagMap = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
@@ -653,7 +661,8 @@ export default function MenuClient({
 
         <footer className="mt-12 flex flex-col items-center gap-5 pb-4 text-center">
           {(() => {
-            const hasReview = isValidHttpUrl(settings?.googleReviewUrl);
+            const feedbackByEmail = settings?.feedbackByEmail === true;
+            const hasReview = feedbackByEmail || isValidHttpUrl(settings?.googleReviewUrl);
             const hasInstagram = isValidHttpUrl(settings?.instagramUrl);
             const hasTiktok = isValidHttpUrl(settings?.tiktokUrl);
             const hasX = isValidHttpUrl(settings?.xUrl);
@@ -669,17 +678,27 @@ export default function MenuClient({
                 }`}
                 style={settings?.cardGlow ? { animationDelay: glowDelay } : undefined}
               >
-                {hasReview && (
-                  <a
-                    href={settings!.googleReviewUrl!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-full accent-gradient px-5 py-2.5 text-sm font-semibold text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03]"
-                  >
-                    <Star size={15} />
-                    {t.reviewCta}
-                  </a>
-                )}
+                {hasReview &&
+                  (feedbackByEmail ? (
+                    <button
+                      type="button"
+                      onClick={() => setFeedbackOpen(true)}
+                      className="flex items-center gap-2 rounded-full accent-gradient px-5 py-2.5 text-sm font-semibold text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03]"
+                    >
+                      <Star size={15} />
+                      {t.reviewCta}
+                    </button>
+                  ) : (
+                    <a
+                      href={settings!.googleReviewUrl!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 rounded-full accent-gradient px-5 py-2.5 text-sm font-semibold text-accent-foreground shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.03]"
+                    >
+                      <Star size={15} />
+                      {t.reviewCta}
+                    </a>
+                  ))}
 
                 {hasSocial && (
                   <div className="flex items-center justify-center gap-3">
@@ -796,6 +815,10 @@ export default function MenuClient({
           cardGlow={settings?.cardGlow}
           onClose={() => setSelectedProduct(null)}
         />
+      )}
+
+      {feedbackOpen && (
+        <FeedbackModal slug={slug} token={token} staff={staff} reasons={settings?.feedbackReasons ?? []} cardGlow={settings?.cardGlow} lang={lang} onClose={() => setFeedbackOpen(false)} />
       )}
 
       <ScrollToTopButton label={t.backToTop} />

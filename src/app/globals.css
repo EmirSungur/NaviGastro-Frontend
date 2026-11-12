@@ -388,3 +388,21 @@ button:active {
     opacity: 1;
   }
 }
+
+/* Değerlendirme teşekkür ekranındaki onay işareti: küçükten büyüyerek yerine oturur. */
+@keyframes pop-in {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop {
+  animation: pop-in 0.5s ease-out both;
+}

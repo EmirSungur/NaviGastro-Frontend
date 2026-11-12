@@ -4,7 +4,7 @@ import { apiFetch } from "./apiClient";
 import { revalidateMenu } from "./revalidateMenu";
 
 /** Ayarlar formunun gönderdiği alanlar; yönetim alanları (restoran kimliği, QR bilgisi) backend tarafından yönetilir. */
-export type SettingsUpdatePayload = SettingsPublic;
+export type SettingsUpdatePayload = SettingsPublic & { feedbackEmail?: string | null };
 
 export function toUpdateBody(payload: SettingsUpdatePayload): components["schemas"]["SettingsUpdateRequest"] {
   return {
@@ -26,6 +26,9 @@ export function toUpdateBody(payload: SettingsUpdatePayload): components["schema
     categoryCards: payload.categoryCards,
     cardGlow: payload.cardGlow,
     googleReviewUrl: payload.googleReviewUrl,
+    feedbackByEmail: payload.feedbackByEmail,
+    feedbackEmail: payload.feedbackEmail ?? null,
+    feedbackReasons: payload.feedbackReasons,
     instagramUrl: payload.instagramUrl,
     tiktokUrl: payload.tiktokUrl,
     xUrl: payload.xUrl,
