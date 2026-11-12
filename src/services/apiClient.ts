@@ -52,31 +52,44 @@ export async function apiRequest<T>(path: string, token: string | null, options:
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers });
 
-  if (!res.ok) {
-    let message = res.statusText;
-    let code: string | undefined;
-    let params: Record<string, string | number> | undefined;
-    try {
-      const body = (await res.json()) as {
-        message?: string;
-        code?: string;
-        params?: Record<string, string | number>;
-      };
-      message = body.message ?? message;
-      code = body.code;
-      params = body.params;
-    } catch {
-      // JSON olmayan bir hata gövdesi — statusText ile devam edilir.
-    }
-    throw new ApiError(res.status, message, code, params);
-  }
+  if (!res.ok) throw await toApiError(res);
 
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/** Hatalı yanıttan ApiError üretir (backend gövdesi: code + params; JSON değilse yalnızca durum metni). */
+async function toApiError(res: Response): Promise<ApiError> {
+  let message = res.statusText;
+  let code: string | undefined;
+  let params: Record<string, string | number> | undefined;
+  try {
+    const body = (await res.json()) as {
+      message?: string;
+      code?: string;
+      params?: Record<string, string | number>;
+    };
+    message = body.message ?? message;
+    code = body.code;
+    params = body.params;
+  } catch {
+    // JSON olmayan bir hata gövdesi — statusText ile devam edilir.
+  }
+  return new ApiError(res.status, message, code, params);
+}
+
 /** İstemci (Client Component) tarafında kullanılır — token'ı otomatik olarak cookie'den okur. */
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   return apiRequest<T>(path, getStoredToken(), options);
+}
+
+/** İkili (dosya) indirme: yetkili GET isteği, yanıtı Blob olarak döndürür. Hatalar ApiError olarak fırlatılır. */
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const token = getStoredToken();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(`${API_URL}${path}`, { headers });
+  if (!res.ok) throw await toApiError(res);
+  return res.blob();
 }

@@ -371,3 +371,20 @@ button:active {
     display: none;
   }
 }
+
+/* Süper admin yan paneli (Drawer): sağdan kayarak açılır. Hareket azaltma tercihi olanlarda animasyon yok. */
+@media (prefers-reduced-motion: no-preference) {
+  .animate-drawer {
+    animation: drawer-in 180ms ease-out;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}

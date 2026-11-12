@@ -1,4 +1,4 @@
-/** Admin panelde menüyü etkileyen bir değişiklik kaydedildikten sonra çağrılır; /menu/[slug] ISR önbelleğini boşaltır. */
+/** Admin panelde menüyü etkileyen bir değişiklik kaydedildikten sonra çağrılır; /[slug]/menu ISR önbelleğini boşaltır. */
 export async function revalidateMenu(slug: string): Promise<void> {
   try {
     await fetch("/api/revalidate-menu", {

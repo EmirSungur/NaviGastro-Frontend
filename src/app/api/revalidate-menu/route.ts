@@ -7,7 +7,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * Admin panelde bir kayıt (ayarlar, kategori, ürün, etiket) değiştiğinde çağrılır.
- * /menu/[slug] sayfası 30sn ISR ile önbelleğe alınıyor; bu olmadan değişiklikler
+ * /[slug]/menu sayfası 30sn ISR ile önbelleğe alınıyor; bu olmadan değişiklikler
  * önbellek süresi dolana kadar müşteri menüsüne yansımıyordu.
  *
  * Yalnızca o restorana erişimi olan (ya da süper admin) oturum açmış kullanıcı çağırabilir:
@@ -31,6 +31,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "doğrulanamadı" }, { status: 502 });
   }
 
-  revalidatePath(`/menu/${slug}`);
+  revalidatePath(`/${slug}/menu`);
   return NextResponse.json({ revalidated: true });
 }

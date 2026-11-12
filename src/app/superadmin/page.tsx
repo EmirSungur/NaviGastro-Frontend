@@ -1,34 +1,11 @@
-import { ApiError } from "@/services/apiClient";
+import OverviewView from "@/components/superadmin/OverviewView";
+import { DEFAULT_PARAMS } from "@/components/superadmin/panelConstants";
 import * as superAdminService from "@/services/superAdminService.server";
-import AccessDenied from "@/components/superadmin/AccessDenied";
-import SuperAdminPanel from "@/components/superadmin/SuperAdminPanel";
-import { PAGE_SIZE } from "@/components/superadmin/panelConstants";
 
 export const revalidate = 0;
 
-export default async function SuperAdminUsersPage() {
-  let users, restaurants, options, stats;
-  try {
-    [users, restaurants, options, stats] = await Promise.all([
-      superAdminService.listUsersServer(PAGE_SIZE),
-      superAdminService.listRestaurantsServer(),
-      superAdminService.listUserOptionsServer(),
-      superAdminService.getStatsServer(),
-    ]);
-  } catch (err) {
-    // Backend 403 döndüyse kullanıcı giriş yapmış ama süper admin değil.
-    if (err instanceof ApiError && (err.status === 403 || err.status === 401)) {
-      return <AccessDenied />;
-    }
-    throw err;
-  }
-
-  return (
-    <SuperAdminPanel
-      initialUsers={users}
-      initialRestaurants={restaurants}
-      initialOptions={options}
-      initialStats={stats}
-    />
-  );
+/** Genel bakış: özet, dikkat gerektirenler, son eklenen restoranlar ve son girişler. */
+export default async function SuperAdminOverviewPage() {
+  const recent = await superAdminService.listUsersServer({ ...DEFAULT_PARAMS, size: 5, sort: "lastLogin", dir: "desc" });
+  return <OverviewView recentLogins={recent.items} />;
 }

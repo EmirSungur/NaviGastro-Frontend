@@ -109,7 +109,7 @@ Giriş sayfası: `/admin/login` (e-posta veya kullanıcı adı).
 - **Çoklu restoran**: ürün, kategori, alerjen, etiket ve ayarlar bir restorana
   bağlıdır. Admin rotaları `/admin/[slug]/...` şeklindedir; bir admin birden
   fazla restoranı yönetebilir. Yetkilendirme backend'de JWT ile yapılır.
-- **Müşteri menüsü**: `/menu/[slug]?t=<token>`. QR token bir güvenlik sırrı
+- **Müşteri menüsü**: `/[slug]/menu?t=<token>`. QR token bir güvenlik sırrı
   değil, eski basılı QR kodlarını geçersiz kılmak için bir sürüm numarasıdır.
   QR yenileme şifre korumalıdır ve aylık 1 kez ile sınırlıdır.
 - **Görseller**: backend'e yüklenir, `/uploads/**` altından sunulur. Boyut sınırını backend belirler ve `GET /api/config` ile bildirir.

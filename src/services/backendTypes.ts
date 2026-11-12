@@ -18,6 +18,11 @@ export type UserRefDto = S["UserRef"];
 export type SuperAdminStatsDto = S["SuperAdminStatsResponse"];
 /** Sunucunun uyguladığı sınırlar (GET /api/config); istemci kendi kopyasını tutmaz. */
 export type AppConfigDto = S["AppConfigResponse"];
+export type OnboardingRequestDto = S["OnboardingRequest"];
+export type OnboardingResponseDto = S["OnboardingResponse"];
+export type BulkUserActionRequestDto = S["BulkUserActionRequest"];
+export type BulkUserActionResponseDto = S["BulkUserActionResponse"];
+export type BulkAction = BulkUserActionRequestDto["action"];
 export type ApiErrorCode = S["ErrorCode"];
 export type PageDto<T> = Omit<S["PageResponseSuperAdminUserResponse"], "items"> & { items: T[] };
 
@@ -31,6 +36,8 @@ export interface UserListParams {
   role: "" | UserRoleDto;
   restaurantId: string;
   status: "" | "active" | "inactive";
+  /** "Dikkat gerektirenler" şeridinden gelen özel filtreler. */
+  flag: "" | "defaultPassword" | "neverLoggedIn";
   sort: UserSort;
   dir: "asc" | "desc";
 }

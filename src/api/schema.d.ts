@@ -308,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/superadmin/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["onboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/superadmin/restaurants": {
         parameters: {
             query?: never;
@@ -318,6 +334,22 @@ export interface paths {
         get: operations["listRestaurants"];
         put?: never;
         post: operations["createRestaurant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/superadmin/restaurants/slug-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["suggestSlug"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -372,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/superadmin/restaurants/{restaurantId}/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["backupRestaurant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/superadmin/stats": {
         parameters: {
             query?: never;
@@ -398,6 +446,22 @@ export interface paths {
         get: operations["listUsers"];
         put?: never;
         post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/superadmin/users/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bulk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -482,6 +546,18 @@ export interface components {
             /** Format: int32 */
             passwordMinLength: number;
         };
+        BulkUserActionRequest: {
+            /** @enum {string} */
+            action: "ENABLE" | "DISABLE" | "ADD_RESTAURANT";
+            /** Format: uuid */
+            restaurantId?: string | null;
+            userIds: string[];
+        };
+        BulkUserActionResponse: {
+            failures: components["schemas"]["Failure"][];
+            /** Format: int32 */
+            succeeded: number;
+        };
         CategoryRequest: {
             imageUrl?: string | null;
             isActive?: boolean | null;
@@ -510,7 +586,7 @@ export interface components {
             url: string;
         };
         /** @enum {string} */
-        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "LAST_SUPER_ADMIN_DELETE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
+        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "SLUG_RESERVED" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "SUPER_ADMIN_NOT_DELETABLE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
         ErrorResponse: {
             code: components["schemas"]["ErrorCode"];
             error: string;
@@ -521,6 +597,12 @@ export interface components {
             status: unknown;
             /** Format: date-time */
             timestamp: string;
+        };
+        Failure: {
+            code?: string;
+            email?: string;
+            /** Format: uuid */
+            userId?: string;
         };
         LoginRequest: {
             identifier: string;
@@ -535,6 +617,18 @@ export interface components {
             token: string;
             /** Format: uuid */
             userId: string;
+        };
+        OnboardingRequest: {
+            /** Format: email */
+            adminEmail: string;
+            adminPassword: string;
+            adminUsername?: string | null;
+            restaurantName: string;
+            slug?: string | null;
+        };
+        OnboardingResponse: {
+            admin: components["schemas"]["SuperAdminUserResponse"];
+            restaurant: components["schemas"]["SuperAdminRestaurantResponse"];
         };
         PageResponseSuperAdminUserResponse: {
             items: components["schemas"]["SuperAdminUserResponse"][];
@@ -625,6 +719,7 @@ export interface components {
             id: string;
             name: string;
             slug: string;
+            superAdmin: boolean;
             superAdminView: boolean;
         };
         RestaurantSummary: {
@@ -740,6 +835,10 @@ export interface components {
             welcomeSlideSeconds?: number | null;
             xUrl?: string | null;
         };
+        SlugSuggestionResponse: {
+            slug: string;
+        };
+        StreamingResponseBody: unknown;
         SuperAdminActiveRequest: {
             active?: boolean | null;
         };
@@ -777,7 +876,13 @@ export interface components {
             /** Format: int64 */
             restaurants: number;
             /** Format: int64 */
+            restaurantsWithoutAdmin: number;
+            /** Format: int64 */
+            restaurantsWithoutSettings: number;
+            /** Format: int64 */
             users: number;
+            /** Format: int64 */
+            usersNeverLoggedIn: number;
         };
         SuperAdminUserRequest: {
             /** Format: email */
@@ -1541,6 +1646,30 @@ export interface operations {
             };
         };
     };
+    onboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OnboardingResponse"];
+                };
+            };
+        };
+    };
     listRestaurants: {
         parameters: {
             query?: never;
@@ -1581,6 +1710,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SuperAdminRestaurantResponse"];
+                };
+            };
+        };
+    };
+    suggestSlug: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SlugSuggestionResponse"];
                 };
             };
         };
@@ -1685,6 +1836,28 @@ export interface operations {
             };
         };
     };
+    backupRestaurant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StreamingResponseBody"];
+                };
+            };
+        };
+    };
     stats: {
         parameters: {
             query?: never;
@@ -1714,6 +1887,7 @@ export interface operations {
                 role?: "RESTAURANT_ADMIN" | "SUPER_ADMIN";
                 restaurantId?: string;
                 status?: string;
+                flag?: string;
                 sort?: string;
                 dir?: string;
             };
@@ -1754,6 +1928,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SuperAdminUserResponse"];
+                };
+            };
+        };
+    };
+    bulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUserActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkUserActionResponse"];
                 };
             };
         };

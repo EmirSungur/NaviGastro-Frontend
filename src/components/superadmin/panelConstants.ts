@@ -9,6 +9,7 @@ export const DEFAULT_PARAMS: UserListParams = {
   role: "",
   restaurantId: "",
   status: "",
+  flag: "",
   sort: "createdAt",
   dir: "asc",
 };

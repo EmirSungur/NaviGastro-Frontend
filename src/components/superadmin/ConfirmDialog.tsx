@@ -10,6 +10,8 @@ interface ConfirmOptions {
   danger?: boolean;
   /** Doluysa onay düğmesi, kullanıcı bu metni aynen yazana kadar kapalı kalır (geri alınamaz işlemler için). */
   requireText?: string;
+  /** Onaydan önce yapılabilecek ek işlem (ör. silmeden önce yedek indir). Pencere açık kalır. */
+  secondaryAction?: { label: string; run: () => Promise<void> | void };
 }
 
 /**
@@ -22,10 +24,12 @@ export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, Re
   const { t } = useAdminLang();
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const [typed, setTyped] = useState("");
+  const [secondaryBusy, setSecondaryBusy] = useState(false);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
   const confirm = useCallback((opts: ConfirmOptions) => {
     setTyped("");
+    setSecondaryBusy(false);
     setOptions(opts);
     return new Promise<boolean>((resolve) => {
       resolver.current = resolve;
@@ -38,6 +42,16 @@ export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, Re
     setOptions(null);
   }
 
+  async function runSecondary() {
+    if (!options?.secondaryAction) return;
+    setSecondaryBusy(true);
+    try {
+      await options.secondaryAction.run();
+    } finally {
+      setSecondaryBusy(false);
+    }
+  }
+
   const blocked = options?.requireText !== undefined && typed !== options.requireText;
 
   const dialog = options ? (
@@ -46,11 +60,26 @@ export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, Re
       role="dialog"
       aria-modal="true"
       aria-label={options.title}
-      onKeyDown={(e) => e.key === "Escape" && close(false)}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          // Altta bir yan panel açıksa Esc'yi o görmesin: yalnızca bu pencere kapansın.
+          e.stopPropagation();
+          close(false);
+        }
+      }}
     >
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5 shadow-xl">
         <h2 className="text-base font-semibold">{options.title}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{options.message}</p>
+        {options.secondaryAction && (
+          <button
+            onClick={runSecondary}
+            disabled={secondaryBusy}
+            className="mt-3 w-full rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          >
+            {secondaryBusy ? t("sa_saving") : options.secondaryAction.label}
+          </button>
+        )}
         {options.requireText !== undefined && (
           <div className="mt-3 flex flex-col gap-1.5">
             <label htmlFor="confirm-text" className="text-xs text-muted-foreground">

@@ -34,6 +34,7 @@ const ERROR_KEYS = {
   QR_REGENERATE_LIMIT: "err_qr_regenerate_limit",
   SLUG_TAKEN: "err_slug_taken",
   SLUG_INVALID: "err_slug_invalid",
+  SLUG_RESERVED: "err_slug_reserved",
   DELETE_CONFIRM_MISMATCH: "err_delete_confirm_mismatch",
   PASSWORD_REQUIRED: "err_password_required",
   PASSWORD_TOO_SHORT: "err_password_too_short",
@@ -44,7 +45,7 @@ const ERROR_KEYS = {
   CANNOT_DELETE_SELF: "err_cannot_delete_self",
   LAST_SUPER_ADMIN_DEMOTE: "err_last_super_admin_demote",
   LAST_SUPER_ADMIN_DISABLE: "err_last_super_admin_disable",
-  LAST_SUPER_ADMIN_DELETE: "err_last_super_admin_delete",
+  SUPER_ADMIN_NOT_DELETABLE: "err_super_admin_not_deletable",
   VALIDATION_FAILED: "err_validation_failed",
   INTERNAL_ERROR: "err_internal_error",
 } as const satisfies Record<ApiErrorCode, AdminDictKey>;

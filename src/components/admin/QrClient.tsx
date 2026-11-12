@@ -40,7 +40,7 @@ export default function QrClient({ settings: initialSettings }: { settings: Sett
     setOrigin(window.location.origin);
   }, []);
 
-  const url = origin ? `${origin}/menu/${restaurant.slug}${settings?.qrToken ? `?t=${settings.qrToken}` : ""}` : "";
+  const url = origin ? `${origin}/${restaurant.slug}/menu${settings?.qrToken ? `?t=${settings.qrToken}` : ""}` : "";
 
   // qrcode.react'in kendi logo çizimi çıplak bırakıyor (QR modülleriyle direkt bitişik,
   // dengesiz görünüyor) — bunun yerine ekranda yuvarlak köşeli beyaz bir "plaka" ve logoyu

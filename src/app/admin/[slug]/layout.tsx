@@ -39,6 +39,7 @@ export default async function AdminRestaurantLayout({
   const theme = getTheme(settings?.theme, settings?.themeCustomColor);
   const bgStyle = {
     ...themeCssVars(theme),
+    ...(restaurant.superAdmin ? { ["--sa-bar" as string]: "3rem" } : {}),
     ...(settings?.menuBgColor ? surfaceTokensFromBackground(settings.menuBgColor) : {}),
     ...(settings?.menuBgImageUrl
       ? {
@@ -55,10 +56,10 @@ export default async function AdminRestaurantLayout({
     <RestaurantProvider restaurant={restaurant}>
       <EditLockProvider superAdminView={restaurant.superAdminView}>
         <div className="min-h-screen bg-background text-foreground" style={bgStyle}>
+          <SuperAdminViewBanner restaurantName={restaurant.name} superAdmin={restaurant.superAdmin} />
           <AdminNav />
-          <main className="px-4 pb-24 pt-[68px] md:px-8 md:pb-8 md:pl-64 md:pt-8">
+          <main className="px-4 pb-24 pt-[calc(68px+var(--sa-bar,0px))] md:px-8 md:pb-8 md:pl-64 md:pt-[calc(2rem+var(--sa-bar,0px))]">
             <div className="mx-auto max-w-4xl">
-              <SuperAdminViewBanner restaurantName={restaurant.name} />
               {children}
             </div>
           </main>

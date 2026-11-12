@@ -1,8 +1,16 @@
 import { apiFetchServer } from "./apiServer";
-import type { PageDto, SuperAdminRestaurantDto, SuperAdminStatsDto, SuperAdminUserDto, UserRefDto } from "./backendTypes";
+import type {
+  PageDto,
+  SuperAdminRestaurantDto,
+  SuperAdminStatsDto,
+  SuperAdminUserDto,
+  UserListParams,
+  UserRefDto,
+} from "./backendTypes";
+import { userListQuery } from "./userListQuery";
 
-export async function listUsersServer(size: number): Promise<PageDto<SuperAdminUserDto>> {
-  return apiFetchServer<PageDto<SuperAdminUserDto>>(`/superadmin/users?page=0&size=${size}`);
+export async function listUsersServer(params: UserListParams): Promise<PageDto<SuperAdminUserDto>> {
+  return apiFetchServer<PageDto<SuperAdminUserDto>>(`/superadmin/users?${userListQuery(params)}`);
 }
 
 export async function listUserOptionsServer(): Promise<UserRefDto[]> {

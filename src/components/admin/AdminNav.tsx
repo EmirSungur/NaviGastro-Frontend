@@ -43,7 +43,7 @@ export default function AdminNav() {
   return (
     <>
       {/* Desktop sidebar */}
-      <nav className="hidden w-56 border-r border-border glass md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:flex-col md:gap-1 md:overflow-y-auto md:p-4">
+      <nav className="hidden w-56 border-r border-border glass md:fixed md:bottom-0 md:top-[var(--sa-bar,0px)] md:left-0 md:z-30 md:flex md:flex-col md:gap-1 md:overflow-y-auto md:p-4">
         <div className="mb-3 flex items-center gap-2 px-2">
           <Image src="/brand-logo.png" alt="" width={32} height={32} className="size-8 rounded-full object-cover" />
           <span className="font-bold tracking-tight">NaviGastro</span>
@@ -79,7 +79,7 @@ export default function AdminNav() {
       </nav>
 
       {/* Mobile top bar */}
-      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b border-border glass px-4 py-3 md:hidden">
+      <div className="fixed inset-x-0 top-[var(--sa-bar,0px)] z-30 flex items-center justify-between border-b border-border glass px-4 py-3 md:hidden">
         <div className="flex items-center gap-2">
           <Image src="/brand-logo.png" alt="" width={28} height={28} className="size-7 rounded-full object-cover" />
           <span className="font-bold tracking-tight">NaviGastro</span>

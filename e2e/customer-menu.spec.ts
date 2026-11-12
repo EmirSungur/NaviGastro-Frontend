@@ -8,7 +8,7 @@ const token = process.env.TEST_MENU_TOKEN;
 test.skip(!slug, "TEST_MENU_SLUG tanımlı değil, müşteri menüsü testi atlanıyor.");
 
 test("müşteri menüsü açılır ve bir ürüne tıklayınca detay modalı görünür", async ({ page }) => {
-  const url = token ? `/menu/${slug}?t=${token}` : `/menu/${slug}`;
+  const url = token ? `/${slug}/menu?t=${token}` : `/${slug}/menu`;
   await page.goto(url);
 
   // Menü önce kategori kartlarını gösterir; ürünler kategoriye girince listelenir.
