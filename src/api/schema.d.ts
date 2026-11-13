@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -286,6 +302,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -650,7 +682,7 @@ export interface components {
             url: string;
         };
         /** @enum {string} */
-        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "SLUG_RESERVED" | "STAFF_NOT_FOUND" | "FEEDBACK_DISABLED" | "FEEDBACK_INVALID_TOKEN" | "FEEDBACK_STAFF_REQUIRED" | "FEEDBACK_REASON_REQUIRED" | "FEEDBACK_RATE_LIMITED" | "FEEDBACK_SEND_FAILED" | "FEEDBACK_EMAIL_REQUIRED" | "FEEDBACK_EMAIL_INVALID" | "FEEDBACK_REASON_INVALID" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "SUPER_ADMIN_NOT_DELETABLE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
+        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "SLUG_RESERVED" | "STAFF_NOT_FOUND" | "FEEDBACK_DISABLED" | "FEEDBACK_INVALID_TOKEN" | "FEEDBACK_STAFF_REQUIRED" | "FEEDBACK_REASON_REQUIRED" | "FEEDBACK_RATE_LIMITED" | "FEEDBACK_SEND_FAILED" | "FEEDBACK_EMAIL_REQUIRED" | "FEEDBACK_EMAIL_INVALID" | "FEEDBACK_REASON_INVALID" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "PASSWORD_RESET_INVALID" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "SUPER_ADMIN_NOT_DELETABLE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
         ErrorResponse: {
             code: components["schemas"]["ErrorCode"];
             error: string;
@@ -687,6 +719,9 @@ export interface components {
             /** Format: uuid */
             staffId?: string | null;
             tableNumber: string;
+        };
+        ForgotPasswordRequest: {
+            email: string;
         };
         LoginRequest: {
             identifier: string;
@@ -798,6 +833,10 @@ export interface components {
         };
         ReorderRequest: {
             orderedIds: string[];
+        };
+        ResetPasswordRequest: {
+            newPassword: string;
+            token: string;
         };
         RestaurantAccessResponse: {
             /** Format: uuid */
@@ -1761,6 +1800,28 @@ export interface operations {
             };
         };
     };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -1782,6 +1843,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["LoginResponse"];
                 };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

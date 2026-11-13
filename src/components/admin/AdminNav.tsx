@@ -20,8 +20,8 @@ import LangSwitcher from "@/components/admin/LangSwitcher";
 
 const links: { href: string; labelKey: AdminDictKey; icon: typeof UtensilsCrossed }[] = [
   { href: "/products", labelKey: "nav_products", icon: UtensilsCrossed },
-  { href: "/prices", labelKey: "nav_prices", icon: Tags },
   { href: "/categories", labelKey: "nav_categories", icon: LayoutGrid },
+  { href: "/prices", labelKey: "nav_prices", icon: Tags },
   { href: "/allergens", labelKey: "nav_allergens", icon: ShieldAlert },
   { href: "/tags", labelKey: "nav_tags", icon: Tag },
   { href: "/staff", labelKey: "nav_staff", icon: Users },
@@ -36,8 +36,8 @@ export default function AdminNav() {
   const base = `/admin/${params.slug}`;
   const { t } = useAdminLang();
 
-  function handleLogout() {
-    authService.logout();
+  async function handleLogout() {
+    await authService.logout();
     router.push("/admin/login");
     router.refresh();
   }

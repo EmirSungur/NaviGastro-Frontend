@@ -3,7 +3,6 @@ const API_URL =
   (typeof window === "undefined" ? process.env.API_INTERNAL_URL : undefined) ??
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8080/api";
-const TOKEN_COOKIE = "navigastro_token";
 
 /** Backend hatası; code/params kullanıcının dilinde metin üretmek içindir (bkz. apiErrorText). */
 export class ApiError extends Error {
@@ -19,32 +18,19 @@ export class ApiError extends Error {
   }
 }
 
-function getStoredToken(): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(new RegExp(`(?:^|; )${TOKEN_COOKIE}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-export function setStoredToken(token: string, maxAgeSeconds: number): void {
-  if (typeof document === "undefined") return;
-  document.cookie = `${TOKEN_COOKIE}=${encodeURIComponent(token)}; path=/; max-age=${maxAgeSeconds}; samesite=lax`;
-}
-
-export function clearStoredToken(): void {
-  if (typeof document === "undefined") return;
-  document.cookie = `${TOKEN_COOKIE}=; path=/; max-age=0`;
-}
-
-export { TOKEN_COOKIE };
-
-export async function apiRequest<T>(path: string, token: string | null, options: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(
+  path: string,
+  token: string | null,
+  options: RequestInit = {},
+  base: string = API_URL,
+): Promise<T> {
   const headers = new Headers(options.headers);
   if (!(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const res = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const res = await fetch(`${base}${path}`, { ...options, headers });
 
   if (!res.ok) throw await toApiError(res);
 
@@ -72,15 +58,13 @@ async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, message, code, params);
 }
 
+/** Tarayıcıdan yetkili istek: /bff geçidi oturum çerezini (HttpOnly) okuyup backend'e token'ı ekler. */
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  return apiRequest<T>(path, getStoredToken(), options);
+  return apiRequest<T>(path, null, options, "/bff");
 }
 
 export async function apiFetchBlob(path: string): Promise<Blob> {
-  const token = getStoredToken();
-  const headers = new Headers();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`${API_URL}${path}`, { headers });
+  const res = await fetch(`/bff${path}`);
   if (!res.ok) throw await toApiError(res);
   return res.blob();
 }

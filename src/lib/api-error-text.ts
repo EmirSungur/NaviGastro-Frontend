@@ -45,6 +45,7 @@ const ERROR_KEYS = {
   DELETE_CONFIRM_MISMATCH: "err_delete_confirm_mismatch",
   PASSWORD_REQUIRED: "err_password_required",
   PASSWORD_TOO_SHORT: "err_password_too_short",
+  PASSWORD_RESET_INVALID: "err_password_reset_invalid",
   EMAIL_TAKEN: "err_email_taken",
   USERNAME_TAKEN: "err_username_taken",
   CANNOT_REMOVE_OWN_SUPER_ADMIN: "err_cannot_remove_own_super_admin",

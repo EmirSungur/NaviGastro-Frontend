@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import * as authService from "@/services/authService";
 import { useAdminLang } from "@/lib/admin-i18n";
 import { ApiError } from "@/services/apiClient";
@@ -106,6 +107,9 @@ export default function AdminLoginPage() {
             {loading ? t("login_submitting") : t("login_submit")}
           </button>
         </form>
+        <Link href="/admin/forgot-password" className="mt-4 block text-center text-sm text-muted-foreground underline-offset-2 hover:underline">
+          {t("forgot_link")}
+        </Link>
       </div>
     </div>
   );

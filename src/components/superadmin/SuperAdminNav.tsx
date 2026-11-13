@@ -23,8 +23,8 @@ export default function SuperAdminNav() {
   const { t } = useAdminLang();
   const { stats } = useSuperAdminData();
 
-  function handleLogout() {
-    authService.logout();
+  async function handleLogout() {
+    await authService.logout();
     router.push("/admin/login");
     router.refresh();
   }

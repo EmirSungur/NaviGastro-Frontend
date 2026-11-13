@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-
-const TOKEN_COOKIE = "navigastro_token";
+import { SESSION_COOKIE } from "@/lib/bff";
 
 /** UX kısayolu; gerçek yetkilendirme backend'de. */
 function isTokenExpired(token: string): boolean {
@@ -18,18 +17,19 @@ function isTokenExpired(token: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
-  const token = request.cookies.get(TOKEN_COOKIE)?.value ?? null;
+  const token = request.cookies.get(SESSION_COOKIE)?.value ?? null;
   const isAuthenticated = !!token && !isTokenExpired(token);
 
   const path = request.nextUrl.pathname;
   const isAdminRoute = path.startsWith("/admin") || path.startsWith("/superadmin");
   const isLoginRoute = path === "/admin/login";
+  const isPublicAuthRoute = path === "/admin/forgot-password" || path === "/admin/reset-password";
 
-  if (isAdminRoute && !isLoginRoute && !isAuthenticated) {
+  if (isAdminRoute && !isLoginRoute && !isPublicAuthRoute && !isAuthenticated) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     const response = NextResponse.redirect(url);
-    if (token) response.cookies.delete(TOKEN_COOKIE);
+    if (token) response.cookies.delete(SESSION_COOKIE);
     return response;
   }
 
