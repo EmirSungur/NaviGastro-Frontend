@@ -53,6 +53,10 @@ export default function ProductForm({
   const [ingrDe, setIngrDe] = useState(product?.ingredients?.de ?? "");
   const [price, setPrice] = useState(product?.price?.toString() ?? "");
   const [discountPrice, setDiscountPrice] = useState(product?.discountPrice?.toString() ?? "");
+  const [isSoldOut, setIsSoldOut] = useState(product?.isSoldOut ?? false);
+  const [timedPrice, setTimedPrice] = useState(product?.timedPrice?.toString() ?? "");
+  const [timedStart, setTimedStart] = useState(product?.timedStart ?? "");
+  const [timedEnd, setTimedEnd] = useState(product?.timedEnd ?? "");
   const [calories, setCalories] = useState(product?.calories?.toString() ?? "");
   const [proteinG, setProteinG] = useState(product?.proteinG?.toString() ?? "");
   const [carbsG, setCarbsG] = useState(product?.carbsG?.toString() ?? "");
@@ -210,6 +214,15 @@ export default function ProductForm({
       setError(t("error_discount_too_high"));
       return;
     }
+    const timedFilled = [timedPrice.trim(), timedStart, timedEnd].filter(Boolean).length;
+    if (timedFilled > 0 && timedFilled < 3) {
+      setError(t("error_timed_incomplete"));
+      return;
+    }
+    if (timedFilled === 3 && parseFloat(timedPrice) >= parseFloat(price)) {
+      setError(t("error_timed_price_too_high"));
+      return;
+    }
     setSaving(true);
     setError(null);
 
@@ -243,6 +256,10 @@ export default function ProductForm({
       ingredients: ingredientsObj,
       price: parseFloat(price),
       discountPrice: discountPrice.trim() ? parseFloat(discountPrice) : null,
+      isSoldOut,
+      timedPrice: timedFilled === 3 ? parseFloat(timedPrice) : null,
+      timedStart: timedFilled === 3 ? timedStart : null,
+      timedEnd: timedFilled === 3 ? timedEnd : null,
       categoryId: categoryId || null,
       tagIds: tagIds,
       allergenIds: allergenIds,
@@ -553,6 +570,41 @@ export default function ProductForm({
                 </select>
               </div>
             </div>
+
+            <div className="rounded-xl border border-border p-3">
+              <p className="text-sm font-medium">{t("product_timed_title")}</p>
+              <p className="mb-2 text-xs text-muted-foreground">{t("product_timed_hint")}</p>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="timed-price" className="text-xs font-medium text-muted-foreground">{t("product_timed_price")}</label>
+                  <input id="timed-price" type="number" step="0.01" min="0" value={timedPrice} onChange={(e) => setTimedPrice(e.target.value)} className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="timed-start" className="text-xs font-medium text-muted-foreground">{t("product_timed_start")}</label>
+                  <input id="timed-start" type="time" value={timedStart} onChange={(e) => setTimedStart(e.target.value)} className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="timed-end" className="text-xs font-medium text-muted-foreground">{t("product_timed_end")}</label>
+                  <input id="timed-end" type="time" value={timedEnd} onChange={(e) => setTimedEnd(e.target.value)} className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2" />
+                </div>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm">
+              <button
+                type="button"
+                onClick={() => setIsSoldOut((v) => !v)}
+                role="switch"
+                aria-checked={isSoldOut}
+                className={`switch-track shrink-0 ${isSoldOut ? "switch-track-on" : ""}`}
+              >
+                <span className="switch-knob" />
+              </button>
+              <span>
+                {t("product_sold_out_label")}
+                <span className="block text-xs font-normal text-muted-foreground">{t("product_sold_out_hint")}</span>
+              </span>
+            </label>
 
             <div>
               <p className="mb-1 text-sm font-medium">{t("product_nutrition_title")}</p>

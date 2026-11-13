@@ -46,6 +46,7 @@ export default function SuperAdminNav() {
       attention: stats.restaurantsWithoutAdmin + stats.restaurantsWithoutSettings > 0,
     },
     { href: "/superadmin/settings", label: t("sa_nav_settings"), icon: <Settings size={17} /> },
+    { href: "/superadmin/security", label: t("nav_security"), icon: <ShieldCheck size={17} /> },
   ];
 
   const isActive = (item: NavItem) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));

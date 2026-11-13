@@ -3,7 +3,7 @@ import type { components } from "@/api/schema";
 // Tipler backend sözleşmesinden türetilir (npm run gen:api).
 type S = components["schemas"];
 
-export type UserRoleDto = S["LoginResponse"]["role"];
+export type UserRoleDto = NonNullable<S["LoginResponse"]["role"]>;
 
 export type LoginResponseDto = S["LoginResponse"];
 export type RestaurantSummaryDto = S["RestaurantSummary"];

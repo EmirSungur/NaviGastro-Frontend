@@ -99,6 +99,40 @@ describe("ProductForm", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it("zamanlı fiyat eksikse ya da normalden pahalıysa kaydetmez", async () => {
+    const { save, name, price } = setup();
+    await userEvent.type(name, "Mercimek");
+    await userEvent.type(price, "50");
+    await userEvent.type(document.getElementById("timed-price")!, "40");
+    await userEvent.click(save);
+    expect(screen.getByText("Zamanlı fiyat için fiyat, başlangıç ve bitiş saati birlikte girilmeli.")).toBeTruthy();
+
+    await userEvent.type(document.getElementById("timed-start")!, "15:00");
+    await userEvent.type(document.getElementById("timed-end")!, "18:00");
+    await userEvent.clear(document.getElementById("timed-price")!);
+    await userEvent.type(document.getElementById("timed-price")!, "60");
+    await userEvent.click(save);
+    expect(screen.getByText("Zamanlı fiyat, normal fiyattan düşük olmalıdır.")).toBeTruthy();
+    expect(productService.create).not.toHaveBeenCalled();
+  });
+
+  it("zamanlı fiyat ve tükendi işaretini gönderir", async () => {
+    vi.mocked(productService.create).mockResolvedValue({} as Product);
+    const { save, name, price, onSaved } = setup();
+    await userEvent.type(name, "Mercimek");
+    await userEvent.type(price, "50");
+    await userEvent.type(document.getElementById("timed-price")!, "40");
+    await userEvent.type(document.getElementById("timed-start")!, "15:00");
+    await userEvent.type(document.getElementById("timed-end")!, "18:00");
+    await userEvent.click(screen.getByRole("switch", { name: /Bugün tükendi/ }));
+    await userEvent.click(save);
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(productService.create).toHaveBeenCalledWith(
+      "demo",
+      expect.objectContaining({ isSoldOut: true, timedPrice: 40, timedStart: "15:00", timedEnd: "18:00" }),
+    );
+  });
+
   it("Escape ile kapanır", async () => {
     const { onClose } = setup();
     await userEvent.keyboard("{Escape}");

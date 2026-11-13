@@ -31,7 +31,7 @@ const F = {
   tr: {
     title: "Bizi Değerlendirin",
     intro:
-      "Deneyiminizi bizimle paylaşın, sonuç doğrudan yöneticimize iletilir.",
+      "Deneyiminizi bizimle paylaşın.",
     table: "Masa numarası",
     tablePlaceholder: "Örn. 12 ya da A4",
     staff: "Sizinle kim ilgilendi?",
@@ -54,7 +54,7 @@ const F = {
     sending: "Gönderiliyor...",
     close: "Kapat",
     thanksTitle: "Teşekkürler!",
-    thanksText: "Değerlendirmeniz yöneticimize iletildi.",
+    thanksText: "Değerlendirmeniz alındı.",
     errors: {
       FEEDBACK_REASON_REQUIRED: "2 yıldız ve altı için sebep yazmanız gerekir.",
       FEEDBACK_STAFF_REQUIRED: "Lütfen sizinle ilgilenen personeli seçin.",
@@ -70,7 +70,7 @@ const F = {
   },
   en: {
     title: "Rate Us",
-    intro: "Share your experience with us; it goes straight to our manager.",
+    intro: "Share your experience with us.",
     table: "Table number",
     tablePlaceholder: "e.g. 12 or A4",
     staff: "Who looked after you?",
@@ -93,7 +93,7 @@ const F = {
     sending: "Sending...",
     close: "Close",
     thanksTitle: "Thank you!",
-    thanksText: "Your rating has been sent to our manager.",
+    thanksText: "Your rating has been received.",
     errors: {
       FEEDBACK_REASON_REQUIRED:
         "Please tell us the reason for a rating of 2 stars or below.",
@@ -111,7 +111,7 @@ const F = {
   },
   ru: {
     title: "Оцените нас",
-    intro: "Поделитесь впечатлениями, оценка сразу попадёт к управляющему.",
+    intro: "Поделитесь впечатлениями.",
     table: "Номер стола",
     tablePlaceholder: "Напр. 12 или A4",
     staff: "Кто вас обслуживал?",
@@ -134,7 +134,7 @@ const F = {
     sending: "Отправка...",
     close: "Закрыть",
     thanksTitle: "Спасибо!",
-    thanksText: "Ваша оценка передана управляющему.",
+    thanksText: "Ваша оценка получена.",
     errors: {
       FEEDBACK_REASON_REQUIRED: "Для оценки 2 звезды и ниже укажите причину.",
       FEEDBACK_STAFF_REQUIRED: "Выберите сотрудника, который вас обслуживал.",
@@ -151,7 +151,7 @@ const F = {
   de: {
     title: "Bewerten Sie uns",
     intro:
-      "Teilen Sie Ihre Erfahrung mit uns; sie geht direkt an unsere Leitung.",
+      "Teilen Sie Ihre Erfahrung mit uns.",
     table: "Tischnummer",
     tablePlaceholder: "z. B. 12 oder A4",
     staff: "Wer hat Sie bedient?",
@@ -174,7 +174,7 @@ const F = {
     sending: "Wird gesendet...",
     close: "Schließen",
     thanksTitle: "Vielen Dank!",
-    thanksText: "Ihre Bewertung wurde an unsere Leitung gesendet.",
+    thanksText: "Ihre Bewertung ist bei uns eingegangen.",
     errors: {
       FEEDBACK_REASON_REQUIRED:
         "Bei 2 Sternen oder weniger geben Sie bitte einen Grund an.",
@@ -476,9 +476,11 @@ export default function FeedbackModal({
                                   <Check size={14} strokeWidth={3} />
                                 </span>
                               )}
-                            </span>
-                            <span className="line-clamp-2 min-h-9 px-1.5 py-1.5 text-xs font-semibold leading-tight">
-                              {member.fullName}
+                              <span className="pointer-events-none absolute inset-x-0 bottom-0 flex min-h-[38%] items-end justify-center bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 pb-2.5 pt-8">
+                                <span className="line-clamp-2 text-[13px] font-semibold leading-tight tracking-wide text-white drop-shadow">
+                                  {member.fullName}
+                                </span>
+                              </span>
                             </span>
                           </button>
                         );

@@ -18,6 +18,7 @@ import { getNameFont } from "@/lib/fonts";
 import { similarity } from "@/lib/search";
 import FeedbackModal from "./FeedbackModal";
 import { MENU_TEXT, LOCALE_MAP } from "@/lib/menu-i18n";
+import { withActivePrice } from "@/lib/pricing";
 import ProductCard from "./ProductCard";
 import MenuFooter from "./MenuFooter";
 const UNCATEGORIZED_ID = "__uncategorized__";
@@ -34,7 +35,7 @@ const UNCATEGORIZED_CATEGORY: Category = {
 export default function MenuClient({
   settings,
   categories,
-  products,
+  products: rawProducts,
   allergens,
   tags,
   staff,
@@ -68,6 +69,14 @@ export default function MenuClient({
     document.documentElement.lang = lang;
   }, [lang]);
   const currency = settings?.currency ?? "TRY";
+
+  // Zamanlı fiyatlar (happy hour) dakikada bir yeniden değerlendirilir; sayfa açıkken de kendiliğinden devreye girer.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const products = useMemo(() => rawProducts.map((p) => withActivePrice(p, now)), [rawProducts, now]);
 
   const filteredProducts = useMemo(() => {
     let list = products;
@@ -456,6 +465,7 @@ export default function MenuClient({
                   <ProductCard
                     key={p.id}
                     p={p}
+                    soldOutText={t.soldOut}
                     lang={lang}
                    
                     currency={currency}

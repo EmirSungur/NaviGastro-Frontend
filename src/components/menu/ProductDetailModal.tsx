@@ -15,6 +15,7 @@ import { useFocusTrap } from "@/lib/useFocusTrap";
 import { discountPercent } from "@/lib/currency";
 import { useGlowDelay } from "@/lib/useGlowDelay";
 
+import { MENU_TEXT } from "@/lib/menu-i18n";
 const LOCALE_MAP: Record<Lang, string> = { tr: "tr-TR", en: "en-US", ru: "ru-RU", de: "de-DE" };
 const INGREDIENTS_LABEL: Record<Lang, string> = {
   tr: "İçindekiler",
@@ -189,6 +190,9 @@ export default function ProductDetailModal({
             <span className="animate-discount-pulse absolute left-3 top-3 rounded-full bg-gradient-to-br from-red-500 to-rose-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
               -%{discountPercent(product.price, product.discountPrice!)}
             </span>
+          )}
+          {product.isSoldOut && (
+            <span className="absolute bottom-3 left-3 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white">{MENU_TEXT[lang].soldOut}</span>
           )}
           <button
             onClick={onClose}

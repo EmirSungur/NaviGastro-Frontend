@@ -72,7 +72,7 @@ async function handle(request: NextRequest, { params }: Context): Promise<NextRe
     return NextResponse.json({ error: "backend'e ulaşılamadı" }, { status: 502 });
   }
 
-  if (route === "auth/login" && request.method === "POST" && upstream.ok) return finishLogin(upstream, request);
+  if ((route === "auth/login" || route === "auth/login/2fa") && request.method === "POST" && upstream.ok) return finishLogin(upstream, request);
 
   const out = new Headers();
   for (const h of PASS_HEADERS) {

@@ -8,14 +8,22 @@ import { localizedName } from "@/lib/types";
 import { Search, Lock, LockOpen, Save, CircleAlert } from "lucide-react";
 import { useAdminLang } from "@/lib/admin-i18n";
 import { useEditLock } from "@/lib/edit-lock";
+import { discountLabel } from "@/lib/currency";
+import BulkPricePanel, { type PriceInput } from "./BulkPricePanel";
 
-type RowInput = { price: string; discount: string };
+type RowInput = PriceInput;
 
 const UNCATEGORIZED_ID = "__uncategorized__";
 const UNCATEGORIZED_NAME = { tr: "Kategorisiz", en: "Uncategorized", ru: "Без категории", de: "Unkategorisiert" };
 
 function toInputs(p: Product): RowInput {
-  return { price: String(p.price), discount: p.discountPrice != null ? String(p.discountPrice) : "" };
+  return {
+    price: String(p.price),
+    discount: p.discountPrice != null ? String(p.discountPrice) : "",
+    timedPrice: p.timedPrice != null ? String(p.timedPrice) : "",
+    timedStart: p.timedStart ?? "",
+    timedEnd: p.timedEnd ?? "",
+  };
 }
 
 export default function PriceListClient({
@@ -26,7 +34,7 @@ export default function PriceListClient({
   categories: Category[];
 }) {
   const restaurant = useRestaurant();
-  const { t, lang } = useAdminLang();
+  const { t, tf, lang } = useAdminLang();
   const { locked, setLocked, showLockButton } = useEditLock();
 
   const [products, setProducts] = useState(initialProducts);
@@ -37,6 +45,7 @@ export default function PriceListClient({
   const [saving, setSaving] = useState(false);
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -62,13 +71,38 @@ export default function PriceListClient({
     return result.filter((g) => g.products.length > 0);
   }, [categories, filtered]);
 
+  const num = (text: string) => parseFloat(text.replace(",", "."));
+
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleGroup(ids: string[]) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      const allOn = ids.every((id) => next.has(id));
+      for (const id of ids) {
+        if (allOn) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
   const isDirty = useCallback((p: Product): boolean => {
     const row = inputs[p.id];
     if (!row) return false;
     const priceDirty = row.price.trim() !== String(p.price);
     const originalDiscount = p.discountPrice != null ? String(p.discountPrice) : "";
     const discountDirty = row.discount.trim() !== originalDiscount;
-    return priceDirty || discountDirty;
+    const original = toInputs(p);
+    const timedDirty = row.timedPrice.trim() !== original.timedPrice || row.timedStart !== original.timedStart || row.timedEnd !== original.timedEnd;
+    return priceDirty || discountDirty || timedDirty;
   }, [inputs]);
 
   const dirtyProducts = useMemo(() => products.filter(isDirty), [products, isDirty]);
@@ -90,7 +124,7 @@ export default function PriceListClient({
     setMessage(null);
 
     const errors: Record<string, string> = {};
-    const toSave: { product: Product; price: number; discount: number | null }[] = [];
+    const toSave: { product: Product; price: number; discount: number | null; timed: { price: number; start: string; end: string } | null }[] = [];
 
     for (const p of dirtyProducts) {
       const row = inputs[p.id];
@@ -104,29 +138,32 @@ export default function PriceListClient({
         errors[p.id] = t("error_discount_too_high");
         continue;
       }
-      toSave.push({ product: p, price, discount });
+      const timedPrice = row.timedPrice.trim() ? parseFloat(row.timedPrice.replace(",", ".")) : null;
+      if (timedPrice != null && (Number.isNaN(timedPrice) || timedPrice >= price || !row.timedStart || !row.timedEnd)) {
+        errors[p.id] = t("error_timed_price_too_high");
+        continue;
+      }
+      toSave.push({
+        product: p,
+        price,
+        discount,
+        timed: timedPrice != null ? { price: timedPrice, start: row.timedStart, end: row.timedEnd } : null,
+      });
     }
 
     const results = await Promise.allSettled(
-      toSave.map(({ product: p, price, discount }) =>
-        productService.update(restaurant.slug, p.id, {
-          name: p.name,
-          description: p.description,
-          ingredients: p.ingredients,
-          price,
-          discountPrice: discount,
-          categoryId: p.categoryId,
-          tagIds: p.tagIds,
-          allergenIds: p.allergenIds,
-          imageUrl: p.imageUrl,
-          galleryUrls: p.galleryUrls,
-          calories: p.calories,
-          proteinG: p.proteinG,
-          carbsG: p.carbsG,
-          fatG: p.fatG,
-          isActive: p.isActive,
-          sortOrder: p.sortOrder,
-        }),
+      toSave.map(({ product: p, price, discount, timed }) =>
+        productService.update(
+          restaurant.slug,
+          p.id,
+          productService.productToPayload(p, {
+            price,
+            discountPrice: discount,
+            timedPrice: timed?.price ?? null,
+            timedStart: timed?.start ?? null,
+            timedEnd: timed?.end ?? null,
+          }),
+        ),
       ),
     );
 
@@ -197,6 +234,15 @@ export default function PriceListClient({
         </div>
       </div>
 
+      <BulkPricePanel
+        selectedIds={selected}
+        inputs={inputs}
+        onApply={setInputs}
+        onSelectAll={() => setSelected(new Set(filtered.map((p) => p.id)))}
+        onClearSelection={() => setSelected(new Set())}
+        disabled={locked}
+      />
+
       <div className="group relative mb-4">
         <Search
           size={16}
@@ -220,11 +266,21 @@ export default function PriceListClient({
             {groups.map((g) => (
               <div key={g.id} className="flex flex-col gap-2">
                 <h2 className="mb-1 flex items-center gap-2 px-1 text-lg font-bold tracking-tight">
+                  <input
+                    type="checkbox"
+                    aria-label={t("bulk_select_group")}
+                    title={t("bulk_select_group")}
+                    disabled={locked}
+                    checked={g.products.every((p) => selected.has(p.id))}
+                    onChange={() => toggleGroup(g.products.map((p) => p.id))}
+                    className="size-4 shrink-0"
+                  />
                   <span className="h-5 w-1 shrink-0 rounded-full accent-gradient" />
                   {localizedName(g, lang)}
                 </h2>
                 <div className="flex gap-x-2 px-3 text-xs font-medium text-muted-foreground">
                   <span className="min-w-[140px] flex-1">{t("price_list_col_name")}</span>
+                  <span className="w-14" />
                   <span className="w-16">{t("price_list_col_price")}</span>
                   <span className="w-16">{t("price_list_col_discount")}</span>
                 </div>
@@ -239,7 +295,31 @@ export default function PriceListClient({
                         dirty ? "border-accent/50" : "border-border"
                       }`}
                     >
-                      <p className="min-w-[140px] flex-1 font-medium">{localizedName(p, lang)}</p>
+                      <div className="min-w-[140px] flex-1">
+                        <label className="flex cursor-pointer items-center gap-2 font-medium">
+                          <input
+                            type="checkbox"
+                            aria-label={t("bulk_select_row")}
+                            disabled={locked}
+                            checked={selected.has(p.id)}
+                            onChange={() => toggleOne(p.id)}
+                            className="size-4 shrink-0"
+                          />
+                          {localizedName(p, lang)}
+                        </label>
+                        {row?.timedPrice && (
+                          <p className="pl-6 text-xs text-accent">
+                            {tf("price_list_hh_row", { start: row.timedStart, end: row.timedEnd, price: `${row.timedPrice} ₺ ${discountLabel(num(row.price), num(row.timedPrice))}`.trim() })}
+                          </p>
+                        )}
+                      </div>
+                      <span className="flex w-14 justify-end">
+                        {row && discountLabel(num(row.price), num(row.discount)) && (
+                          <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-bold text-red-500" title={t("price_list_col_discount")}>
+                            {discountLabel(num(row.price), num(row.discount))}
+                          </span>
+                        )}
+                      </span>
                       <input
                         type="number"
                         inputMode="decimal"

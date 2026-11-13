@@ -9,6 +9,8 @@ import { useRestaurant } from "@/lib/restaurant-context";
 import type { Allergen, Category, Product, Tag } from "@/lib/types";
 import { localizedName } from "@/lib/types";
 import { Plus, Pencil, Trash2, Eye, EyeOff, UtensilsCrossed, GripVertical, Search, Lock, LockOpen } from "lucide-react";
+import { discountLabel } from "@/lib/currency";
+import ProductCsvTools from "./ProductCsvTools";
 import ProductForm from "./ProductForm";
 import { discountPercent } from "@/lib/currency";
 import { useAdminLang } from "@/lib/admin-i18n";
@@ -26,7 +28,7 @@ export default function ProductsClient({
   tags: Tag[];
 }) {
   const restaurant = useRestaurant();
-  const { t, lang } = useAdminLang();
+  const { t, tf, lang } = useAdminLang();
   const [products, setProducts] = useState(initialProducts);
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [editingProduct, setEditingProduct] = useState<Product | null | undefined>(undefined);
@@ -67,23 +69,19 @@ export default function ProductsClient({
     setError(null);
     try {
       // PUT tüm alanları yazar: tek alan değişse de tüm veri gönderilmeli.
-      await productService.update(restaurant.slug, p.id, {
-        name: p.name,
-        description: p.description,
-        ingredients: p.ingredients,
-        price: p.price,
-        discountPrice: p.discountPrice,
-        categoryId: p.categoryId,
-        tagIds: p.tagIds,
-        allergenIds: p.allergenIds,
-        imageUrl: p.imageUrl,
-        galleryUrls: p.galleryUrls,
-        calories: p.calories,
-        proteinG: p.proteinG,
-        carbsG: p.carbsG,
-        fatG: p.fatG,
-        isActive: !p.isActive,
-      });
+      await productService.update(restaurant.slug, p.id, productService.productToPayload(p, { isActive: !p.isActive }));
+    } catch (err) {
+      setError(t("error_update_failed") + ": " + apiErrorText(err, t));
+      return;
+    }
+    refresh();
+  }
+
+  async function toggleSoldOut(p: Product) {
+    if (locked) return;
+    setError(null);
+    try {
+      await productService.update(restaurant.slug, p.id, productService.productToPayload(p, { isSoldOut: !p.isSoldOut }));
     } catch (err) {
       setError(t("error_update_failed") + ": " + apiErrorText(err, t));
       return;
@@ -225,6 +223,8 @@ export default function ProductsClient({
 
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
 
+      <ProductCsvTools products={products} categories={categories} disabled={locked} onImported={refresh} />
+
       <div className="group relative mb-3">
         <Search
           size={16}
@@ -314,7 +314,23 @@ export default function ProductsClient({
                     <>{p.price} ₺</>
                   )}
                 </p>
+                {p.timedPrice != null && p.timedStart && p.timedEnd && (
+                  <p className="text-xs text-accent">
+                    {tf("price_list_hh_row", { start: p.timedStart, end: p.timedEnd, price: `${p.timedPrice} ₺ ${discountLabel(p.price, p.timedPrice)}`.trim() })}
+                  </p>
+                )}
               </div>
+              <button
+                onClick={() => toggleSoldOut(p)}
+                disabled={locked}
+                aria-pressed={p.isSoldOut}
+                className={`rounded-md border px-1.5 py-0.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-30 ${
+                  p.isSoldOut ? "border-red-500/50 bg-red-500/10 text-red-500" : "border-border text-muted-foreground"
+                }`}
+                title={locked ? t("unlock_to_toggle") : p.isSoldOut ? t("products_mark_in_stock") : t("products_mark_sold_out")}
+              >
+                {t("products_sold_out_badge")}
+              </button>
               <button
                 onClick={() => toggleActive(p)}
                 disabled={locked}

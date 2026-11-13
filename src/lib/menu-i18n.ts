@@ -3,6 +3,7 @@ import type { Lang } from "@/lib/types";
 /** Müşteri menüsünün sabit metinleri (4 dil). */
 export const MENU_TEXT = {
   tr: {
+    soldOut: "Tükendi",
     searchPlaceholder: "Canın ne çekiyor?",
     noResults: "Sonuç bulunamadı.",
     noResultsHint: "Şunu mu demek istediniz?",
@@ -17,6 +18,7 @@ export const MENU_TEXT = {
     backToTop: "Başa dön",
   },
   en: {
+    soldOut: "Sold out",
     searchPlaceholder: "What are you craving?",
     noResults: "No results found.",
     noResultsHint: "Did you mean?",
@@ -31,6 +33,7 @@ export const MENU_TEXT = {
     backToTop: "Back to top",
   },
   ru: {
+    soldOut: "Закончилось",
     searchPlaceholder: "Что вам хочется?",
     noResults: "Ничего не найдено.",
     noResultsHint: "Может быть, вы имели в виду?",
@@ -45,6 +48,7 @@ export const MENU_TEXT = {
     backToTop: "Наверх",
   },
   de: {
+    soldOut: "Ausverkauft",
     searchPlaceholder: "Worauf haben Sie Lust?",
     noResults: "Keine Ergebnisse gefunden.",
     noResultsHint: "Meinten Sie?",

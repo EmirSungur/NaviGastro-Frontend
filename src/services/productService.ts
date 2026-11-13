@@ -10,6 +10,10 @@ export interface ProductWritePayload {
   ingredients: LocalizedText | null;
   price: number;
   discountPrice: number | null;
+  isSoldOut?: boolean;
+  timedPrice?: number | null;
+  timedStart?: string | null;
+  timedEnd?: string | null;
   categoryId: string | null;
   tagIds: string[];
   allergenIds: string[];
@@ -23,6 +27,33 @@ export interface ProductWritePayload {
   sortOrder?: number;
 }
 
+/** Var olan üründen yazma verisi çıkarır (PUT tüm alanları yazar); değişen alanlar overrides ile verilir. */
+export function productToPayload(p: Product, overrides: Partial<ProductWritePayload> = {}): ProductWritePayload {
+  return {
+    name: p.name,
+    description: p.description,
+    ingredients: p.ingredients,
+    price: p.price,
+    discountPrice: p.discountPrice,
+    isSoldOut: p.isSoldOut,
+    timedPrice: p.timedPrice,
+    timedStart: p.timedStart,
+    timedEnd: p.timedEnd,
+    categoryId: p.categoryId,
+    tagIds: p.tagIds,
+    allergenIds: p.allergenIds,
+    imageUrl: p.imageUrl,
+    galleryUrls: p.galleryUrls,
+    calories: p.calories,
+    proteinG: p.proteinG,
+    carbsG: p.carbsG,
+    fatG: p.fatG,
+    isActive: p.isActive,
+    sortOrder: p.sortOrder,
+    ...overrides,
+  };
+}
+
 function toRequestBody(payload: ProductWritePayload): components["schemas"]["ProductRequest"] {
   return {
     categoryId: payload.categoryId,
@@ -31,6 +62,10 @@ function toRequestBody(payload: ProductWritePayload): components["schemas"]["Pro
     ingredients: payload.ingredients ? toLocalizedMap(payload.ingredients) : null,
     price: payload.price,
     discountPrice: payload.discountPrice,
+    isSoldOut: payload.isSoldOut,
+    timedPrice: payload.timedPrice ?? null,
+    timedStart: payload.timedStart ?? null,
+    timedEnd: payload.timedEnd ?? null,
     imageUrl: payload.imageUrl,
     galleryUrls: payload.galleryUrls,
     allergenIds: payload.allergenIds,

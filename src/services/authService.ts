@@ -11,6 +11,14 @@ export async function login(identifier: string, password: string): Promise<Login
   });
 }
 
+/** 2FA açık hesapta giriş ikinci adımı: authenticator ya da kurtarma kodu. */
+export async function loginWithTwoFactor(challenge: string, code: string): Promise<LoginResult> {
+  return apiFetch<LoginResult>("/auth/login/2fa", {
+    method: "POST",
+    body: JSON.stringify({ challenge, code }),
+  });
+}
+
 /** Oturum çerezini sunucu temizler (HttpOnly olduğu için JavaScript silemez). */
 export async function logout(): Promise<void> {
   await apiFetch<void>("/auth/logout", { method: "POST" }).catch(() => undefined);

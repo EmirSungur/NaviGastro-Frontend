@@ -7,6 +7,7 @@ import type { Allergen, Product, Tag, Lang } from "@/lib/types";
 import type { useGlowDelay } from "@/lib/useGlowDelay";
 
 interface ProductCardProps {
+  soldOutText: string;
   p: Product;
   lang: Lang;
   currency: string;
@@ -18,7 +19,7 @@ interface ProductCardProps {
 }
 
 /** Menüdeki tek ürün kartı: görsel, ad, açıklama, fiyat, etiket ve alerjenler. */
-export default function ProductCard({ p, lang, currency, cardGlow, glowDelay, allergenMap, tagMap, onSelect }: ProductCardProps) {
+export default function ProductCard({ p, lang, soldOutText, currency, cardGlow, glowDelay, allergenMap, tagMap, onSelect }: ProductCardProps) {
   return (
     <RevealOnScroll>
     <article
@@ -35,9 +36,9 @@ export default function ProductCard({ p, lang, currency, cardGlow, glowDelay, al
       style={cardGlow ? { animationDelay: glowDelay } : undefined}
       className={`group flex cursor-pointer gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-card-hover hover:shadow-[var(--shadow-glow)] focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.98] ${
         cardGlow ? "animate-border-glow" : ""
-      }`}
+      } ${p.isSoldOut ? "opacity-60" : ""}`}
     >
-      <div className="relative shrink-0">
+      <div className="relative shrink-0 self-start">
         {p.imageUrl ? (
           <ImageWithSkeleton
             src={p.imageUrl}
@@ -50,6 +51,11 @@ export default function ProductCard({ p, lang, currency, cardGlow, glowDelay, al
         ) : (
           <div className="flex size-18 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <UtensilsCrossed size={18} />
+          </div>
+        )}
+        {p.isSoldOut && (
+          <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/55">
+            <span className="rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">{soldOutText}</span>
           </div>
         )}
         {p.discountPrice != null && p.discountPrice < p.price && (

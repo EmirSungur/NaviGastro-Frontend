@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+    "/api/account/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/2fa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/2fa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/{slug}/allergens": {
         parameters: {
             query?: never;
@@ -302,6 +366,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["loginTwoFactor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -612,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/superadmin/users/{userId}/two-factor/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -682,7 +778,7 @@ export interface components {
             url: string;
         };
         /** @enum {string} */
-        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "SLUG_RESERVED" | "STAFF_NOT_FOUND" | "FEEDBACK_DISABLED" | "FEEDBACK_INVALID_TOKEN" | "FEEDBACK_STAFF_REQUIRED" | "FEEDBACK_REASON_REQUIRED" | "FEEDBACK_RATE_LIMITED" | "FEEDBACK_SEND_FAILED" | "FEEDBACK_EMAIL_REQUIRED" | "FEEDBACK_EMAIL_INVALID" | "FEEDBACK_REASON_INVALID" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "PASSWORD_RESET_INVALID" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "SUPER_ADMIN_NOT_DELETABLE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
+        ErrorCode: "ALLERGEN_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "TAG_NOT_FOUND" | "RESTAURANT_NOT_FOUND" | "USER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "SELECTED_USER_NOT_FOUND" | "SELECTED_RESTAURANT_NOT_FOUND" | "INVALID_CREDENTIALS" | "TWO_FACTOR_INVALID" | "TWO_FACTOR_CHALLENGE_INVALID" | "TWO_FACTOR_NOT_SETUP" | "TWO_FACTOR_ALREADY_ENABLED" | "WRONG_PASSWORD" | "ACCOUNT_DISABLED" | "TOO_MANY_LOGIN_ATTEMPTS" | "NOT_RESTAURANT_ADMIN" | "UPLOAD_INVALID_CONTEXT" | "UPLOAD_EMPTY" | "UPLOAD_TOO_LARGE" | "UPLOAD_NOT_IMAGE" | "UPLOAD_INVALID_PATH" | "INVALID_CATEGORY" | "INVALID_ALLERGENS" | "INVALID_TAGS" | "INVALID_TIMED_PRICE" | "QR_REGENERATE_LIMIT" | "SLUG_TAKEN" | "SLUG_INVALID" | "SLUG_RESERVED" | "STAFF_NOT_FOUND" | "FEEDBACK_DISABLED" | "FEEDBACK_INVALID_TOKEN" | "FEEDBACK_STAFF_REQUIRED" | "FEEDBACK_REASON_REQUIRED" | "FEEDBACK_RATE_LIMITED" | "FEEDBACK_SEND_FAILED" | "FEEDBACK_EMAIL_REQUIRED" | "FEEDBACK_EMAIL_INVALID" | "FEEDBACK_REASON_INVALID" | "DELETE_CONFIRM_MISMATCH" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_SHORT" | "PASSWORD_RESET_INVALID" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "CANNOT_REMOVE_OWN_SUPER_ADMIN" | "CANNOT_DISABLE_SELF" | "CANNOT_DELETE_SELF" | "LAST_SUPER_ADMIN_DEMOTE" | "LAST_SUPER_ADMIN_DISABLE" | "SUPER_ADMIN_NOT_DELETABLE" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
         ErrorResponse: {
             code: components["schemas"]["ErrorCode"];
             error: string;
@@ -728,14 +824,16 @@ export interface components {
             password: string;
         };
         LoginResponse: {
-            email: string;
+            challenge: string | null;
+            email: string | null;
             /** Format: int64 */
             expiresInSeconds: number;
-            /** @enum {string} */
-            role: "RESTAURANT_ADMIN" | "SUPER_ADMIN";
-            token: string;
+            /** @enum {string|null} */
+            role: "RESTAURANT_ADMIN" | "SUPER_ADMIN" | null;
+            token: string | null;
+            twoFactorRequired: boolean;
             /** Format: uuid */
-            userId: string;
+            userId: string | null;
         };
         OnboardingRequest: {
             /** Format: email */
@@ -776,6 +874,7 @@ export interface components {
                 [key: string]: string;
             } | null;
             isActive?: boolean | null;
+            isSoldOut?: boolean | null;
             name: {
                 [key: string]: string;
             };
@@ -784,6 +883,9 @@ export interface components {
             /** Format: int32 */
             sortOrder?: number | null;
             tagIds?: string[] | null;
+            timedEnd?: string | null;
+            timedPrice?: number | null;
+            timedStart?: string | null;
         };
         ProductResponse: {
             allergenIds: string[];
@@ -807,6 +909,7 @@ export interface components {
                 [key: string]: string;
             } | null;
             isActive: boolean;
+            isSoldOut: boolean;
             name: {
                 [key: string]: string;
             };
@@ -815,6 +918,9 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
             tagIds: string[];
+            timedEnd: string | null;
+            timedPrice: number | null;
+            timedStart: string | null;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -827,6 +933,9 @@ export interface components {
             settings: components["schemas"]["SettingsPublicResponse"] | null;
             staff: components["schemas"]["StaffResponse"][] | null;
             tags: components["schemas"]["TagResponse"][] | null;
+        };
+        RecoveryCodesResponse: {
+            codes: string[];
         };
         RegenerateQrTokenRequest: {
             password: string;
@@ -1050,6 +1159,7 @@ export interface components {
             restaurants: components["schemas"]["RestaurantSummary"][];
             /** @enum {string} */
             role: "RESTAURANT_ADMIN" | "SUPER_ADMIN";
+            twoFactorEnabled: boolean;
             username: string | null;
         };
         TagRequest: {
@@ -1076,6 +1186,26 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
         };
+        TwoFactorCodeRequest: {
+            code: string;
+        };
+        TwoFactorDisableRequest: {
+            code: string;
+            password: string;
+        };
+        TwoFactorLoginRequest: {
+            challenge: string;
+            code: string;
+        };
+        TwoFactorSetupResponse: {
+            otpauthUrl: string;
+            secret: string;
+        };
+        TwoFactorStatusResponse: {
+            enabled: boolean;
+            /** Format: int32 */
+            recoveryCodesLeft: number;
+        };
         UploadResponse: {
             url: string;
         };
@@ -1095,6 +1225,92 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TwoFactorStatusResponse"];
+                };
+            };
+        };
+    };
+    disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorDisableRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    enable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+        };
+    };
+    setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TwoFactorSetupResponse"];
+                };
+            };
+        };
+    };
     list_4: {
         parameters: {
             query?: never;
@@ -1846,6 +2062,30 @@ export interface operations {
             };
         };
     };
+    loginTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginResponse"];
+                };
+            };
+        };
+    };
     resetPassword: {
         parameters: {
             query?: never;
@@ -2379,6 +2619,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["SuperAdminUserResponse"];
                 };
+            };
+        };
+    };
+    resetTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

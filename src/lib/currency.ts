@@ -14,3 +14,9 @@ export function formatPrice(price: number, currency: string, lang: Lang): string
 export function discountPercent(price: number, discountPrice: number): number {
   return Math.round((1 - discountPrice / price) * 100);
 }
+
+/** "-%27" gibi indirim etiketi; fiyatlar geçersizse ya da indirim yoksa boş döner. */
+export function discountLabel(price: number, discountPrice: number): string {
+  if (!Number.isFinite(price) || !Number.isFinite(discountPrice) || price <= 0 || discountPrice <= 0 || discountPrice >= price) return "";
+  return `-%${discountPercent(price, discountPrice)}`;
+}

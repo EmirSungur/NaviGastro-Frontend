@@ -51,6 +51,11 @@ export async function setUserActive(id: string, active: boolean): Promise<SuperA
   });
 }
 
+/** Telefonunu ve kurtarma kodlarını kaybeden kullanıcının iki aşamalı doğrulamasını kapatır. */
+export async function resetTwoFactor(id: string): Promise<void> {
+  await apiFetch<void>(`/superadmin/users/${id}/two-factor/reset`, { method: "POST" });
+}
+
 export async function removeUser(id: string): Promise<void> {
   await apiFetch<void>(`/superadmin/users/${id}`, { method: "DELETE" });
 }

@@ -11,6 +11,7 @@ import {
   Settings as SettingsIcon,
   LogOut,
   ShieldAlert,
+  ShieldCheck,
   Tag,
   Tags,
   Users,
@@ -27,6 +28,7 @@ const links: { href: string; labelKey: AdminDictKey; icon: typeof UtensilsCrosse
   { href: "/staff", labelKey: "nav_staff", icon: Users },
   { href: "/qr", labelKey: "nav_qr", icon: QrCode },
   { href: "/settings", labelKey: "nav_settings", icon: SettingsIcon },
+  { href: "/security", labelKey: "nav_security", icon: ShieldCheck },
 ];
 
 export default function AdminNav() {

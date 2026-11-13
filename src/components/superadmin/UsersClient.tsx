@@ -462,6 +462,23 @@ export default function UsersClient({
     }
   }
 
+  async function resetTwoFactor(user: SuperAdminUserDto) {
+    const ok = await confirm({
+      title: t("sa_2fa_reset_title"),
+      message: tf("sa_2fa_reset_msg", { email: user.email }),
+      confirmLabel: t("sa_2fa_reset_confirm"),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await superAdminService.resetTwoFactor(user.id);
+      toast.success(tf("sa_toast_2fa_reset", { email: user.email }));
+      await onChanged();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
   async function remove(user: SuperAdminUserDto) {
     const ok = await confirm({
       title: t("sa_user_delete_title"),
@@ -747,6 +764,16 @@ export default function UsersClient({
                       icon: <KeyRound size={15} />,
                       onSelect: () => setResetUser(user),
                     },
+                    ...(user.twoFactorEnabled
+                      ? [
+                          {
+                            key: "reset-2fa",
+                            label: t("sa_2fa_reset"),
+                            icon: <ShieldCheck size={15} />,
+                            onSelect: () => void resetTwoFactor(user),
+                          },
+                        ]
+                      : []),
                     {
                       key: "toggle",
                       label: user.active ? t("sa_disable") : t("sa_enable"),
