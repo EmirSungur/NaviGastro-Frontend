@@ -26,8 +26,7 @@ if (process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_API !== "tr
 const isLocalApi = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(apiOrigin.hostname);
 
 const nextConfig: NextConfig = {
-  output: "standalone",
-  // Geliştirme rozeti kapalı (production'a zaten girmez).
+  output: "standalone",  // Geliştirme rozeti kapalı (production'a zaten girmez).
   devIndicators: false,
   images: {
     remotePatterns: [new URL("/uploads/**", apiOrigin.origin)],
@@ -39,6 +38,12 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        // Herkese açık menü: CDN 30 sn önbelleğe alır, sonrasında 60 sn eski sayfayı sunarken arkada yeniler.
+        // Fiyat/Tükendi değişiklikleri en geç ~30 sn içinde yansır; kaynak sunucuya gelen yük çok düşer.
+        source: "/:slug/menu",
+        headers: [{ key: "Cache-Control", value: "public, s-maxage=30, stale-while-revalidate=60" }],
       },
     ];
   },
