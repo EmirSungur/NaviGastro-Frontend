@@ -53,6 +53,7 @@ const ERROR_KEYS = {
   TWO_FACTOR_ALREADY_ENABLED: "err_two_factor_already_enabled",
   EMAIL_TAKEN: "err_email_taken",
   USERNAME_TAKEN: "err_username_taken",
+  USERNAME_INVALID: "err_username_invalid",
   CANNOT_REMOVE_OWN_SUPER_ADMIN: "err_cannot_remove_own_super_admin",
   CANNOT_DISABLE_SELF: "err_cannot_disable_self",
   CANNOT_DELETE_SELF: "err_cannot_delete_self",

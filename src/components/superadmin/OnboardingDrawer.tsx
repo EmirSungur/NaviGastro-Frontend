@@ -73,6 +73,7 @@ function OnboardingForm({ onClose, onDone }: { onClose: () => void; onDone: () =
         fieldErrorsFor<FieldKey>(err, t, {
           EMAIL_TAKEN: "email",
           USERNAME_TAKEN: "username",
+          USERNAME_INVALID: "username",
           SLUG_TAKEN: "slug",
           SLUG_INVALID: "slug",
           SLUG_RESERVED: "slug",

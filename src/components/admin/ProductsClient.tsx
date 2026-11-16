@@ -47,8 +47,8 @@ export default function ProductsClient({
 
   const filtered = useMemo(() => {
     let list = products;
-    if (filterCategory === "none") list = list.filter((p) => !p.categoryId);
-    else if (filterCategory !== "all") list = list.filter((p) => p.categoryId === filterCategory);
+    if (filterCategory === "none") list = list.filter((p) => p.categoryIds.length === 0);
+    else if (filterCategory !== "all") list = list.filter((p) => p.categoryIds.includes(filterCategory));
 
     const q = query.trim().toLowerCase();
     if (q) {
@@ -301,8 +301,10 @@ export default function ProductsClient({
                   )}
                 </div>
                 <p className="truncate text-sm text-muted-foreground">
-                  {p.categoryId
-                    ? (categoryMap.get(p.categoryId) && localizedName(categoryMap.get(p.categoryId)!, lang)) ?? "—"
+                  {p.categoryIds.length > 0
+                    ? p.categoryIds
+                        .map((id) => (categoryMap.get(id) ? localizedName(categoryMap.get(id)!, lang) : "—"))
+                        .join(", ")
                     : t("common_uncategorized")}{" "}
                   ·{" "}
                   {p.discountPrice != null && p.discountPrice < p.price ? (

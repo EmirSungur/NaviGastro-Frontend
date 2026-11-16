@@ -15,7 +15,7 @@ export function productsToCsv(products: Product[], categories: Category[]): stri
   const rows = products.map((p) =>
     [
       p.id,
-      p.categoryId ? (catName.get(p.categoryId) ?? "") : "",
+      p.categoryIds.map((id) => catName.get(id) ?? "").filter(Boolean).join("|"),
       p.name.tr,
       p.name.en ?? "",
       p.name.ru ?? "",
@@ -67,7 +67,7 @@ export type CsvReason = "columns" | "unknown_id" | "name_required" | "price_inva
 export interface CsvRow {
   line: number; // dosyadaki satır numarası (başlık 1)
   id: string | null;
-  categoryId: string | null;
+  categoryIds: string[];
   name: { tr: string; en: string | null; ru: string | null; de: string | null };
   price: number;
   discountPrice: number | null;
@@ -118,12 +118,18 @@ export function planCsvImport(text: string, existing: Product[], categories: Cat
     const discount = discountText ? parseNumber(discountText) : null;
     if (discountText && (discount === null || discount >= price)) return fail("discount_invalid");
     const catText = get(r, "kategori");
-    const categoryId = catText ? (catByName.get(catText.toLowerCase()) ?? undefined) : null;
-    if (categoryId === undefined) return fail("category_unknown");
+    const categoryIds: string[] = [];
+    for (const part of catText ? catText.split("|") : []) {
+      const name = part.trim().toLowerCase();
+      if (!name) continue;
+      const found = catByName.get(name);
+      if (!found) return fail("category_unknown");
+      if (!categoryIds.includes(found)) categoryIds.push(found);
+    }
     plan.rows.push({
       line,
       id: id || null,
-      categoryId,
+      categoryIds,
       name: { tr: nameTr, en: get(r, "ad_en") || null, ru: get(r, "ad_ru") || null, de: get(r, "ad_de") || null },
       price,
       discountPrice: discount,

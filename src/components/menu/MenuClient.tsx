@@ -99,9 +99,11 @@ export default function MenuClient({
     const map = new Map<string, Product[]>();
     for (const cat of categoriesWithUncategorized) map.set(cat.id, []);
     for (const p of filteredProducts) {
-      const key = p.categoryId ?? UNCATEGORIZED_ID;
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(p);
+      const keys = p.categoryIds.length > 0 ? p.categoryIds : [UNCATEGORIZED_ID];
+      for (const key of keys) {
+        if (!map.has(key)) map.set(key, []);
+        map.get(key)!.push(p);
+      }
     }
     return map;
   }, [categoriesWithUncategorized, filteredProducts]);

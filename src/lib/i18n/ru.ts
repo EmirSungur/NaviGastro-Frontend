@@ -188,6 +188,7 @@ export const ru = {
   err_password_too_short: "Пароль должен содержать не менее {min} символов",
   err_email_taken: "Этот e-mail уже используется: {email}",
   err_username_taken: "Это имя пользователя уже используется: {username}",
+  err_username_invalid: "Имя пользователя должно содержать 3-32 символа: только латинские буквы, цифры, подчёркивание (_) и точку (.)",
   err_cannot_remove_own_super_admin: "Нельзя снять с себя роль суперадминистратора",
   err_cannot_disable_self: "Нельзя отключить собственную учётную запись",
   err_cannot_delete_self: "Нельзя удалить собственную учётную запись",

@@ -5,7 +5,7 @@ import type { Category, Product } from "../types";
 
 const cats = [{ id: "c1", name: { tr: "Çorbalar" } }] as unknown as Category[];
 const prods = [
-  { id: "p1", categoryId: "c1", name: { tr: 'Mercimek; "özel"', en: "Lentil" }, price: 45.5, discountPrice: null, isSoldOut: false, isActive: true },
+  { id: "p1", categoryIds: ["c1"], name: { tr: 'Mercimek; "özel"', en: "Lentil" }, price: 45.5, discountPrice: null, isSoldOut: false, isActive: true },
 ] as unknown as Product[];
 
 describe("adjustPrice", () => {
@@ -27,7 +27,7 @@ describe("CSV", () => {
     expect(table[1][6]).toBe("45,5");
     const plan = planCsvImport(csv, prods, cats);
     expect(plan.errors).toEqual([]);
-    expect(plan.rows[0]).toMatchObject({ id: "p1", categoryId: "c1", price: 45.5, isSoldOut: false, isActive: true });
+    expect(plan.rows[0]).toMatchObject({ id: "p1", categoryIds: ["c1"], price: 45.5, isSoldOut: false, isActive: true });
   });
 
   it("id'siz satır yeni ürün olur, hatalı satırlar nedenleriyle bildirilir", () => {
@@ -42,7 +42,7 @@ describe("CSV", () => {
     ].join("\n");
     const plan = planCsvImport(csv, prods, cats);
     expect(plan.rows).toHaveLength(1);
-    expect(plan.rows[0]).toMatchObject({ id: null, categoryId: "c1", price: 30 });
+    expect(plan.rows[0]).toMatchObject({ id: null, categoryIds: ["c1"], price: 30 });
     expect(plan.errors.map((e) => `${e.line}:${e.reason}`)).toEqual([
       "3:unknown_id",
       "4:name_required",

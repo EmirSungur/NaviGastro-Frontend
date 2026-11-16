@@ -50,7 +50,7 @@ describe("ProductForm", () => {
 
   it("yeni ürünü kategorideki sıradan sonra olacak şekilde oluşturur", async () => {
     vi.mocked(productService.create).mockResolvedValue({} as Product);
-    const existing = [{ id: "p1", categoryId: "c1", sortOrder: 4 }] as Product[];
+    const existing = [{ id: "p1", categoryIds: ["c1"], sortOrder: 4 }] as Product[];
     const { save, name, price, discount, onSaved } = setup(null, existing);
     await userEvent.type(name, "  Mercimek  ");
     await userEvent.type(price, "45.5");
@@ -64,7 +64,7 @@ describe("ProductForm", () => {
         name: { tr: "Mercimek", en: null, ru: null, de: null },
         price: 45.5,
         discountPrice: 40,
-        categoryId: "c1",
+        categoryIds: ["c1"],
         sortOrder: 5,
         imageUrl: null,
         galleryUrls: [],
@@ -74,7 +74,7 @@ describe("ProductForm", () => {
 
   it("var olan ürünü günceller", async () => {
     vi.mocked(productService.update).mockResolvedValue({} as Product);
-    const product = { id: "p9", name: { tr: "Eski" }, price: 10, categoryId: "c1", tagIds: [], allergenIds: [], sortOrder: 1 } as unknown as Product;
+    const product = { id: "p9", name: { tr: "Eski" }, price: 10, categoryIds: ["c1"], tagIds: [], allergenIds: [], sortOrder: 1 } as unknown as Product;
     const { save, name, onSaved } = setup(product);
     expect((name as HTMLInputElement).value).toBe("Eski");
     await userEvent.clear(name);

@@ -6,7 +6,7 @@ import Image from "next/image";
 import * as productService from "@/services/productService";
 import * as uploadService from "@/services/uploadService";
 import type { Allergen, Category, Product, Tag } from "@/lib/types";
-import { X, Upload, Loader2, Eye, Crop, GripVertical } from "lucide-react";
+import { Check, ChevronDown, X, Upload, Loader2, Eye, Crop, GripVertical } from "lucide-react";
 import ImageCropModal from "./ImageCropModal";
 import ImageViewerModal from "@/components/shared/ImageViewerModal";
 import { useRestaurant } from "@/lib/restaurant-context";
@@ -61,7 +61,9 @@ export default function ProductForm({
   const [proteinG, setProteinG] = useState(product?.proteinG?.toString() ?? "");
   const [carbsG, setCarbsG] = useState(product?.carbsG?.toString() ?? "");
   const [fatG, setFatG] = useState(product?.fatG?.toString() ?? "");
-  const [categoryId, setCategoryId] = useState(product?.categoryId ?? categories[0]?.id ?? "");
+  const [categoryIds, setCategoryIds] = useState<string[]>(
+    product?.categoryIds ?? (categories[0] ? [categories[0].id] : []),
+  );
   const [tagIds, setTagIds] = useState<string[]>(product?.tagIds ?? []);
   const [allergenIds, setAllergenIds] = useState<string[]>(product?.allergenIds ?? []);
   // images[0] ana görsel, kalanı galeri.
@@ -96,6 +98,21 @@ export default function ProductForm({
     return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images]);
+
+  const [catOpen, setCatOpen] = useState(false);
+  const catRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!catOpen) return;
+    const close = (e: MouseEvent) => {
+      if (!catRef.current?.contains(e.target as Node)) setCatOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [catOpen]);
+
+  function toggleCategory(id: string) {
+    setCategoryIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
+  }
 
   function toggleTag(id: string) {
     setTagIds((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
@@ -260,7 +277,7 @@ export default function ProductForm({
       timedPrice: timedFilled === 3 ? parseFloat(timedPrice) : null,
       timedStart: timedFilled === 3 ? timedStart : null,
       timedEnd: timedFilled === 3 ? timedEnd : null,
-      categoryId: categoryId || null,
+      categoryIds,
       tagIds: tagIds,
       allergenIds: allergenIds,
       imageUrl: images[0] ?? null,
@@ -275,7 +292,11 @@ export default function ProductForm({
       if (product) {
         await productService.update(restaurant.slug, product.id, payload);
       } else {
-        const sameCategory = allProducts.filter((p) => (p.categoryId ?? null) === payload.categoryId);
+        const sameCategory = allProducts.filter((p) =>
+          payload.categoryIds.length === 0
+            ? p.categoryIds.length === 0
+            : p.categoryIds.some((c) => payload.categoryIds.includes(c)),
+        );
         const nextSort = sameCategory.reduce((m, p) => Math.max(m, p.sortOrder), -1) + 1;
         await productService.create(restaurant.slug, { ...payload, sortOrder: nextSort });
       }
@@ -556,18 +577,55 @@ export default function ProductForm({
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-muted-foreground">{t("product_category")}</label>
-                <select
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent/30 focus:ring-2"
-                >
-                  <option value="">{t("common_uncategorized")}</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name.tr}
-                    </option>
-                  ))}
-                </select>
+                <div ref={catRef} className="relative">
+                  <button
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={catOpen}
+                    onClick={() => setCatOpen((o) => !o)}
+                    className="flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-left text-sm outline-none ring-accent/30 focus:ring-2"
+                  >
+                    <span className="flex min-w-0 flex-wrap gap-1">
+                      {categoryIds.length > 0 ? (
+                        categories
+                          .filter((c) => categoryIds.includes(c.id))
+                          .map((c) => (
+                            <span key={c.id} className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                              {c.name.tr}
+                            </span>
+                          ))
+                      ) : (
+                        <span className="text-muted-foreground">{t("common_uncategorized")}</span>
+                      )}
+                    </span>
+                    <ChevronDown size={16} className="shrink-0 text-muted-foreground" />
+                  </button>
+                  {catOpen && (
+                    <ul
+                      role="listbox"
+                      aria-multiselectable="true"
+                      className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-background p-1 shadow-lg"
+                    >
+                      {categories.map((c) => {
+                        const active = categoryIds.includes(c.id);
+                        return (
+                          <li key={c.id} role="option" aria-selected={active}>
+                            <button
+                              type="button"
+                              onClick={() => toggleCategory(c.id)}
+                              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${active ? "bg-accent/15 font-semibold" : ""}`}
+                            >
+                              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border">
+                                {active && <Check size={14} className="text-accent" />}
+                              </span>
+                              {c.name.tr}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               </div>
             </div>
 

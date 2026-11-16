@@ -188,6 +188,7 @@ export const en = {
   err_password_too_short: "The password must be at least {min} characters",
   err_email_taken: "This email is already in use: {email}",
   err_username_taken: "This username is already in use: {username}",
+  err_username_invalid: "Username must be 3-32 characters; only letters, digits, underscore (_) and dot (.) are allowed",
   err_cannot_remove_own_super_admin: "You cannot remove your own super admin role",
   err_cannot_disable_self: "You cannot disable your own account",
   err_cannot_delete_self: "You cannot delete your own account",

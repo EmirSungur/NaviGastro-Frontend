@@ -145,6 +145,7 @@ function UserForm({
         fieldErrorsFor<FieldKey>(err, t, {
           EMAIL_TAKEN: "email",
           USERNAME_TAKEN: "username",
+          USERNAME_INVALID: "username",
           PASSWORD_REQUIRED: "password",
           PASSWORD_TOO_SHORT: "password",
         }),

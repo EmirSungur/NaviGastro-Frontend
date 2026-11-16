@@ -14,7 +14,7 @@ export interface ProductWritePayload {
   timedPrice?: number | null;
   timedStart?: string | null;
   timedEnd?: string | null;
-  categoryId: string | null;
+  categoryIds: string[];
   tagIds: string[];
   allergenIds: string[];
   imageUrl: string | null;
@@ -39,7 +39,7 @@ export function productToPayload(p: Product, overrides: Partial<ProductWritePayl
     timedPrice: p.timedPrice,
     timedStart: p.timedStart,
     timedEnd: p.timedEnd,
-    categoryId: p.categoryId,
+    categoryIds: p.categoryIds,
     tagIds: p.tagIds,
     allergenIds: p.allergenIds,
     imageUrl: p.imageUrl,
@@ -56,7 +56,7 @@ export function productToPayload(p: Product, overrides: Partial<ProductWritePayl
 
 function toRequestBody(payload: ProductWritePayload): components["schemas"]["ProductRequest"] {
   return {
-    categoryId: payload.categoryId,
+    categoryIds: payload.categoryIds,
     name: toLocalizedMap(payload.name),
     description: payload.description ? toLocalizedMap(payload.description) : null,
     ingredients: payload.ingredients ? toLocalizedMap(payload.ingredients) : null,

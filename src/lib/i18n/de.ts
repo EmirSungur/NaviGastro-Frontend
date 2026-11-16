@@ -188,6 +188,7 @@ export const de = {
   err_password_too_short: "Das Passwort muss mindestens {min} Zeichen lang sein",
   err_email_taken: "Diese E-Mail wird bereits verwendet: {email}",
   err_username_taken: "Dieser Benutzername wird bereits verwendet: {username}",
+  err_username_invalid: "Der Benutzername muss 3-32 Zeichen lang sein; erlaubt sind nur Buchstaben, Ziffern, Unterstrich (_) und Punkt (.)",
   err_cannot_remove_own_super_admin: "Sie können Ihre eigene Super-Admin-Rolle nicht entfernen",
   err_cannot_disable_self: "Sie können Ihr eigenes Konto nicht deaktivieren",
   err_cannot_delete_self: "Sie können Ihr eigenes Konto nicht löschen",

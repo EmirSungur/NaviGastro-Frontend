@@ -188,6 +188,7 @@ export const tr = {
   err_password_too_short: "Şifre en az {min} karakter olmalı",
   err_email_taken: "Bu e-posta zaten kullanılıyor: {email}",
   err_username_taken: "Bu kullanıcı adı zaten kullanılıyor: {username}",
+  err_username_invalid: "Kullanıcı adı 3-32 karakter olmalı; yalnızca harf, rakam, alt çizgi (_) ve nokta (.) kullanılabilir",
   err_cannot_remove_own_super_admin: "Kendi süper admin yetkinizi kaldıramazsınız",
   err_cannot_disable_self: "Kendi hesabınızı devre dışı bırakamazsınız",
   err_cannot_delete_self: "Kendi hesabınızı silemezsiniz",

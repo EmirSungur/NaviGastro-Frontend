@@ -60,9 +60,11 @@ export default function PriceListClient({
     for (const c of categories) byCategory.set(c.id, []);
     byCategory.set(UNCATEGORIZED_ID, []);
     for (const p of filtered) {
-      const key = p.categoryId ?? UNCATEGORIZED_ID;
-      if (!byCategory.has(key)) byCategory.set(key, []);
-      byCategory.get(key)!.push(p);
+      const keys = p.categoryIds.length > 0 ? p.categoryIds : [UNCATEGORIZED_ID];
+      for (const key of keys) {
+        if (!byCategory.has(key)) byCategory.set(key, []);
+        byCategory.get(key)!.push(p);
+      }
     }
     const result: { id: string; name: Category["name"]; products: Product[] }[] = [
       ...categories.map((c) => ({ id: c.id, name: c.name, products: byCategory.get(c.id) ?? [] })),
