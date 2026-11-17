@@ -9,6 +9,7 @@ import { useRestaurant } from "@/lib/restaurant-context";
 import ColorWheelPicker from "./ColorWheelPicker";
 import { useAdminLang } from "@/lib/admin-i18n";
 import { useEditLock } from "@/lib/edit-lock";
+import { useDragAutoScroll } from "@/lib/useDragAutoScroll";
 
 const DEFAULT_COLOR = "#64748b";
 const DEFAULT_EMOJI = "🏷️";
@@ -147,6 +148,28 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
     }
   }
 
+  function indexAtPoint(clientY: number): { index: number; position: "before" | "after" } | null {
+    for (let i = 0; i < rowRefs.current.length; i++) {
+      const el = rowRefs.current[i];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (clientY >= rect.top && clientY <= rect.bottom) {
+        const position = clientY < rect.top + rect.height / 2 ? "before" : "after";
+        return { index: i, position };
+      }
+    }
+    return null;
+  }
+
+  // Uzun listede satırı en başa/sona taşıyabilmek için, işaretçi kenardayken sayfa sürekli kayar.
+  useDragAutoScroll(dragIndex !== null, (y) => {
+    const hit = indexAtPoint(y);
+    if (hit) {
+      setOverIndex(hit.index);
+      setDropPosition(hit.position);
+    }
+  });
+
   function startDrag(index: number) {
     if (locked) return;
     setDragIndex(index);
@@ -156,19 +179,6 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
   useEffect(() => {
     if (dragIndex === null) return;
 
-    function indexAtPoint(clientY: number): { index: number; position: "before" | "after" } | null {
-      for (let i = 0; i < rowRefs.current.length; i++) {
-        const el = rowRefs.current[i];
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (clientY >= rect.top && clientY <= rect.bottom) {
-          const position = clientY < rect.top + rect.height / 2 ? "before" : "after";
-          return { index: i, position };
-        }
-      }
-      return null;
-    }
-
     function onMove(e: PointerEvent) {
       setGhostPos({ x: e.clientX, y: e.clientY });
       const hit = indexAtPoint(e.clientY);
@@ -176,9 +186,6 @@ export default function TagsClient({ initialTags }: { initialTags: Tag[] }) {
         setOverIndex(hit.index);
         setDropPosition(hit.position);
       }
-      const EDGE = 80;
-      if (e.clientY < EDGE) window.scrollBy(0, -14);
-      else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 14);
     }
 
     function onUp(e: PointerEvent) {

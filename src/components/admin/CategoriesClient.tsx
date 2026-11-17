@@ -29,6 +29,11 @@ import { useAppConfig } from "@/lib/app-config";
 import { useAdminLang } from "@/lib/admin-i18n";
 import { localizedName } from "@/lib/types";
 import { useEditLock } from "@/lib/edit-lock";
+import { useDragAutoScroll } from "@/lib/useDragAutoScroll";
+
+/** Kategori görseli kırpma oranları: normal kart ~5:4, duble kart menüde iki kat genişlikte (~2.5:1). */
+const NORMAL_CROP_ASPECT = 5 / 4;
+const WIDE_CROP_ASPECT = 5 / 2;
 
 export default function CategoriesClient({
   initialCategories,
@@ -53,6 +58,7 @@ export default function CategoriesClient({
   const [newDe, setNewDe] = useState("");
   const [newImageUrl, setNewImageUrl] = useState("");
   const [newWide, setNewWide] = useState(false);
+  const [newAuto, setNewAuto] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTr, setEditTr] = useState("");
   const [editEn, setEditEn] = useState("");
@@ -60,6 +66,7 @@ export default function CategoriesClient({
   const [editDe, setEditDe] = useState("");
   const [editImageUrl, setEditImageUrl] = useState("");
   const [editWide, setEditWide] = useState(false);
+  const [editAuto, setEditAuto] = useState(false);
   const [editOriginalImageUrl, setEditOriginalImageUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -138,6 +145,7 @@ export default function CategoriesClient({
         imageUrl: newImageUrl || null,
         sortOrder: maxSort + 1,
         isWide: newWide,
+        autoImage: newAuto,
       });
     } catch (err) {
       setBusy(false);
@@ -151,6 +159,7 @@ export default function CategoriesClient({
     setNewDe("");
     setNewImageUrl("");
     setNewWide(false);
+    setNewAuto(false);
     setAdding(false);
     refresh();
   }
@@ -164,6 +173,7 @@ export default function CategoriesClient({
     setEditImageUrl(cat.imageUrl ?? "");
     setEditOriginalImageUrl(cat.imageUrl ?? "");
     setEditWide(cat.isWide);
+    setEditAuto(cat.autoImage);
   }
 
   async function saveEdit(id: string) {
@@ -180,6 +190,7 @@ export default function CategoriesClient({
         },
         imageUrl: editImageUrl || null,
         isWide: editWide,
+        autoImage: editAuto,
       });
     } catch (err) {
       setBusy(false);
@@ -204,6 +215,7 @@ export default function CategoriesClient({
         imageUrl: cat.imageUrl,
         isActive: !cat.isActive,
         isWide: cat.isWide,
+        autoImage: cat.autoImage,
       });
     } catch (err) {
       setError(t("error_update_failed") + ": " + apiErrorText(err, t));
@@ -255,6 +267,28 @@ export default function CategoriesClient({
     }
   }
 
+  function indexAtPoint(clientY: number): { index: number; position: "before" | "after" } | null {
+    for (let i = 0; i < rowRefs.current.length; i++) {
+      const el = rowRefs.current[i];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (clientY >= rect.top && clientY <= rect.bottom) {
+        const position = clientY < rect.top + rect.height / 2 ? "before" : "after";
+        return { index: i, position };
+      }
+    }
+    return null;
+  }
+
+  // Uzun listede satırı en başa/sona taşıyabilmek için, işaretçi kenardayken sayfa sürekli kayar.
+  useDragAutoScroll(dragIndex !== null, (y) => {
+    const hit = indexAtPoint(y);
+    if (hit) {
+      setOverIndex(hit.index);
+      setDropPosition(hit.position);
+    }
+  });
+
   function startDrag(index: number) {
     if (locked) return;
     setDragIndex(index);
@@ -264,19 +298,6 @@ export default function CategoriesClient({
   useEffect(() => {
     if (dragIndex === null) return;
 
-    function indexAtPoint(clientY: number): { index: number; position: "before" | "after" } | null {
-      for (let i = 0; i < rowRefs.current.length; i++) {
-        const el = rowRefs.current[i];
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (clientY >= rect.top && clientY <= rect.bottom) {
-          const position = clientY < rect.top + rect.height / 2 ? "before" : "after";
-          return { index: i, position };
-        }
-      }
-      return null;
-    }
-
     function onMove(e: PointerEvent) {
       setGhostPos({ x: e.clientX, y: e.clientY });
       const hit = indexAtPoint(e.clientY);
@@ -284,9 +305,6 @@ export default function CategoriesClient({
         setOverIndex(hit.index);
         setDropPosition(hit.position);
       }
-      const EDGE = 80;
-      if (e.clientY < EDGE) window.scrollBy(0, -14);
-      else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 14);
     }
 
     function onUp(e: PointerEvent) {
@@ -400,6 +418,22 @@ export default function CategoriesClient({
               <span>
                 {t("categories_wide")}
                 <span className="block text-xs font-normal text-muted-foreground">{t("categories_wide_hint")}</span>
+              </span>
+            </label>
+            <label className="mt-3 flex items-center gap-2.5 text-sm">
+              <button
+                type="button"
+                onClick={() => setNewAuto((v) => !v)}
+                role="switch"
+                aria-checked={newAuto}
+                aria-label={t("categories_auto_image")}
+                className={`switch-track shrink-0 ${newAuto ? "switch-track-on" : ""}`}
+              >
+                <span className="switch-knob" />
+              </button>
+              <span>
+                {t("categories_auto_image")}
+                <span className="block text-xs font-normal text-muted-foreground">{t("categories_auto_image_hint")}</span>
               </span>
             </label>
           </div>
@@ -524,6 +558,22 @@ export default function CategoriesClient({
                     </button>
                     {t("categories_wide")}
                   </label>
+                  <label className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setEditAuto((v) => !v)}
+                      role="switch"
+                      aria-checked={editAuto}
+                      aria-label={t("categories_auto_image")}
+                      className={`switch-track shrink-0 ${editAuto ? "switch-track-on" : ""}`}
+                    >
+                      <span className="switch-knob" />
+                    </button>
+                    <span>
+                      {t("categories_auto_image")}
+                      <span className="block text-muted-foreground">{t("categories_auto_image_hint")}</span>
+                    </span>
+                  </label>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
                       autoFocus
@@ -621,8 +671,8 @@ export default function CategoriesClient({
       {(cropFile || recropUrl) && (
         <ImageCropModal
           source={cropFile ?? recropUrl!}
-          // Kart ~5:4 (duble 2.5:1, liste 1:1 olabilir): en sık görülen oran esas alındı.
-          aspect={5 / 4}
+          // Normal kart ~5:4; duble kart menüde iki kat genişlikte (~2.5:1) olduğundan ona göre kırpılır.
+          aspect={(cropContext === "new" ? newWide : editWide) ? WIDE_CROP_ASPECT : NORMAL_CROP_ASPECT}
           roundedClassName="rounded-2xl"
           onCancel={() => {
             setCropFile(null);

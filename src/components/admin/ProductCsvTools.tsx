@@ -73,6 +73,7 @@ export default function ProductCsvTools({
             productService.productToPayload(existing, {
               name: { ...existing.name, ...row.name },
               categoryIds: row.categoryIds,
+              primaryCategoryId: row.categoryIds[0] ?? null,
               price: row.price,
               discountPrice: row.discountPrice,
               isSoldOut: row.isSoldOut ?? existing.isSoldOut,
@@ -88,6 +89,7 @@ export default function ProductCsvTools({
             discountPrice: row.discountPrice,
             isSoldOut: row.isSoldOut ?? false,
             categoryIds: row.categoryIds,
+            primaryCategoryId: row.categoryIds[0] ?? null,
             tagIds: [],
             allergenIds: [],
             imageUrl: null,

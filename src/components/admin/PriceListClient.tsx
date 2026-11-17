@@ -73,6 +73,12 @@ export default function PriceListClient({
     return result.filter((g) => g.products.length > 0);
   }, [categories, filtered]);
 
+  const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+
+  // Fiyat yalnızca ürünün ana kategorisindeki satırda düzenlenir; yan kategorilerdeki satır aynı değeri salt okunur gösterir.
+  const isPrimaryIn = (p: Product, groupId: string) =>
+    groupId === UNCATEGORIZED_ID || !p.primaryCategoryId || p.primaryCategoryId === groupId;
+
   const num = (text: string) => parseFloat(text.replace(",", "."));
 
   function toggleOne(id: string) {
@@ -273,8 +279,8 @@ export default function PriceListClient({
                     aria-label={t("bulk_select_group")}
                     title={t("bulk_select_group")}
                     disabled={locked}
-                    checked={g.products.every((p) => selected.has(p.id))}
-                    onChange={() => toggleGroup(g.products.map((p) => p.id))}
+                    checked={g.products.some((p) => isPrimaryIn(p, g.id)) && g.products.filter((p) => isPrimaryIn(p, g.id)).every((p) => selected.has(p.id))}
+                    onChange={() => toggleGroup(g.products.filter((p) => isPrimaryIn(p, g.id)).map((p) => p.id))}
                     className="size-4 shrink-0"
                   />
                   <span className="h-5 w-1 shrink-0 rounded-full accent-gradient" />
@@ -288,13 +294,16 @@ export default function PriceListClient({
                 </div>
                 {g.products.map((p) => {
                   const row = inputs[p.id];
-                  const dirty = isDirty(p);
-                  const rowError = rowErrors[p.id];
+                  const editable = isPrimaryIn(p, g.id);
+                  const rowLocked = locked || !editable;
+                  const dirty = editable && isDirty(p);
+                  const rowError = editable ? rowErrors[p.id] : undefined;
+                  const primaryCat = p.primaryCategoryId ? categoryById.get(p.primaryCategoryId) : undefined;
                   return (
                     <div
                       key={p.id}
                       className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border bg-card p-3 ${
-                        dirty ? "border-accent/50" : "border-border"
+                        dirty ? "border-accent/50" : editable ? "border-border" : "border-dashed border-border opacity-75"
                       }`}
                     >
                       <div className="min-w-[140px] flex-1">
@@ -302,13 +311,18 @@ export default function PriceListClient({
                           <input
                             type="checkbox"
                             aria-label={t("bulk_select_row")}
-                            disabled={locked}
-                            checked={selected.has(p.id)}
+                            disabled={rowLocked}
+                            checked={editable && selected.has(p.id)}
                             onChange={() => toggleOne(p.id)}
                             className="size-4 shrink-0"
                           />
                           {localizedName(p, lang)}
                         </label>
+                        {!editable && primaryCat && (
+                          <p className="pl-6 text-xs text-muted-foreground">
+                            {tf("price_list_secondary_note", { name: localizedName(primaryCat, lang) })}
+                          </p>
+                        )}
                         {row?.timedPrice && (
                           <p className="pl-6 text-xs text-accent">
                             {tf("price_list_hh_row", { start: row.timedStart, end: row.timedEnd, price: `${row.timedPrice} ₺ ${discountLabel(num(row.price), num(row.timedPrice))}`.trim() })}
@@ -328,7 +342,7 @@ export default function PriceListClient({
                         step="0.01"
                         min="0"
                         value={row?.price ?? ""}
-                        disabled={locked}
+                        disabled={rowLocked}
                         onChange={(e) => updateRow(p.id, "price", e.target.value)}
                         className="h-9 w-16 rounded-lg border border-border bg-background px-1.5 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/25 disabled:opacity-50"
                       />
@@ -339,7 +353,7 @@ export default function PriceListClient({
                         min="0"
                         placeholder="---"
                         value={row?.discount ?? ""}
-                        disabled={locked}
+                        disabled={rowLocked}
                         onChange={(e) => updateRow(p.id, "discount", e.target.value)}
                         className="h-9 w-16 rounded-lg border border-border bg-background px-1.5 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/25 disabled:opacity-50"
                       />

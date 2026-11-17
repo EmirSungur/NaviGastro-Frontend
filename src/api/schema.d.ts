@@ -751,6 +751,7 @@ export interface components {
             succeeded: number;
         };
         CategoryRequest: {
+            autoImage?: boolean | null;
             imageUrl?: string | null;
             isActive?: boolean | null;
             isWide?: boolean | null;
@@ -761,6 +762,7 @@ export interface components {
             sortOrder?: number | null;
         };
         CategoryResponse: {
+            autoImage: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
@@ -878,6 +880,8 @@ export interface components {
                 [key: string]: string;
             };
             price: number;
+            /** Format: uuid */
+            primaryCategoryId?: string | null;
             proteinG?: number | null;
             /** Format: int32 */
             sortOrder?: number | null;
@@ -912,6 +916,8 @@ export interface components {
                 [key: string]: string;
             };
             price: number;
+            /** Format: uuid */
+            primaryCategoryId: string | null;
             proteinG: number | null;
             /** Format: int32 */
             sortOrder: number;

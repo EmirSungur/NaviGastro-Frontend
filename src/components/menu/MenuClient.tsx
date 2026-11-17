@@ -21,6 +21,7 @@ import { MENU_TEXT, LOCALE_MAP } from "@/lib/menu-i18n";
 import { withActivePrice } from "@/lib/pricing";
 import ProductCard from "./ProductCard";
 import MenuFooter from "./MenuFooter";
+import CategoryCollage, { collageProducts } from "./CategoryCollage";
 const UNCATEGORIZED_ID = "__uncategorized__";
 const UNCATEGORIZED_CATEGORY: Category = {
   id: UNCATEGORIZED_ID,
@@ -29,6 +30,7 @@ const UNCATEGORIZED_CATEGORY: Category = {
   sortOrder: Number.MAX_SAFE_INTEGER,
   isActive: true,
   isWide: false,
+  autoImage: false,
   createdAt: "",
 };
 
@@ -111,6 +113,12 @@ export default function MenuClient({
   const visibleCategories = categoriesWithUncategorized.filter(
     (c) => (productsByCategory.get(c.id)?.length ?? 0) > 0,
   );
+
+  // "Fotoğrafı ürünlerden oluştur" açık kategoride kart görseli, kategorideki ilk ürünlerin fotoğraflarıdır.
+  const collageFor = (cat: Category) => (cat.autoImage ? collageProducts(productsByCategory.get(cat.id), cat.isWide) : []);
+  const hasCardImage = (cat: Category) => collageFor(cat).length > 0 || !!cat.imageUrl;
+  const headerIcon = (cat: Category) =>
+    (cat.autoImage ? collageProducts(productsByCategory.get(cat.id), true)[0]?.imageUrl : null) ?? cat.imageUrl;
 
   const searchSuggestions = useMemo(() => {
     if (!query.trim() || filteredProducts.length > 0) return [];
@@ -401,36 +409,50 @@ export default function MenuClient({
                   cat.isWide ? "col-span-2" : ""
                 } ${settings?.cardGlow ? "animate-border-glow" : ""}`}
               >
-                {cat.imageUrl && (
+                {hasCardImage(cat) && (
                   <div className="absolute inset-0 overflow-hidden">
-                    <ImageWithSkeleton
-                      src={cat.imageUrl}
-                      alt=""
-                      fill
-                      sizes="(max-width: 640px) 50vw, 33vw"
-                      wrapperClassName="h-full w-full transition-transform duration-500 ease-out group-hover:scale-110"
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    {collageFor(cat).length > 0 ? (
+                      <div className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-110">
+                        <CategoryCollage products={collageFor(cat)} lang={lang} />
+                      </div>
+                    ) : (
+                      <ImageWithSkeleton
+                        src={cat.imageUrl!}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 50vw, 33vw"
+                        wrapperClassName="h-full w-full transition-transform duration-500 ease-out group-hover:scale-110"
+                        className="object-cover"
+                      />
+                    )}
+                    {collageFor(cat).length === 0 && (
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    )}
                   </div>
                 )}
                 <span
-                  className={`relative flex size-10 items-center justify-center rounded-xl accent-gradient text-accent-foreground ${cat.imageUrl ? "hidden" : ""}`}
+                  className={`relative flex size-10 items-center justify-center rounded-xl accent-gradient text-accent-foreground ${hasCardImage(cat) ? "hidden" : ""}`}
                 >
                   <UtensilsCrossed size={18} />
                 </span>
                 <div className="relative flex w-full items-center justify-between gap-1">
                   <span className="overflow-hidden">
                     <span
-                      style={{ animationDelay: `${idx * 40 + 150}ms` }}
-                      className={`animate-name-reveal block accent-gradient-text font-semibold leading-snug ${cat.imageUrl ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" : ""}`}
+                      style={{
+                        animationDelay: `${idx * 40 + 150}ms`,
+                        // Ürün fotoğraflı kartta zemin temaya göre açık/koyu olur: başlık düz, okunaklı bir renkte.
+                        ...(collageFor(cat).length > 0
+                          ? { backgroundImage: "none", WebkitTextFillColor: "color-mix(in srgb, var(--accent) 55%, var(--foreground))" }
+                          : {}),
+                      }}
+                      className={`animate-name-reveal block accent-gradient-text font-semibold leading-snug ${hasCardImage(cat) && collageFor(cat).length === 0 ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" : ""}`}
                     >
                       {localizedName(cat, lang)}
                     </span>
                   </span>
                   <ChevronRight
                     size={16}
-                    className={`shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${cat.imageUrl ? "text-white/80" : "text-muted-foreground"}`}
+                    className={`shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${collageFor(cat).length > 0 ? "text-foreground/70" : hasCardImage(cat) ? "text-white/80" : "text-muted-foreground"}`}
                   />
                 </div>
               </button>
@@ -446,9 +468,9 @@ export default function MenuClient({
               className="pt-7"
             >
               <h2 className="mb-4 flex items-center gap-3 text-xl font-bold tracking-tight">
-                {cat.imageUrl ? (
+                {headerIcon(cat) ? (
                   <ImageWithSkeleton
-                    src={cat.imageUrl}
+                    src={headerIcon(cat)!}
                     alt=""
                     width={36}
                     height={36}

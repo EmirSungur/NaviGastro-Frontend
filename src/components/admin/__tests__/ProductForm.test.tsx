@@ -88,6 +88,30 @@ describe("ProductForm", () => {
     );
   });
 
+  it("ana kategori seçilebilir: ilk kategori ana olur, \"Ana yap\" sırayı değiştirir", async () => {
+    vi.mocked(productService.update).mockResolvedValue({} as Product);
+    const two = [
+      { id: "c1", name: { tr: "Kahvaltı" }, sortOrder: 0 },
+      { id: "c2", name: { tr: "Kampanya" }, sortOrder: 1 },
+    ] as unknown as Category[];
+    const product = {
+      id: "p7", name: { tr: "Tabak" }, price: 100, categoryIds: ["c1", "c2"], primaryCategoryId: "c1",
+      tagIds: [], allergenIds: [], sortOrder: 1,
+    } as unknown as Product;
+    renderAdmin(<ProductForm product={product} categories={two} allergens={[]} tags={[]} allProducts={[]} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Kahvaltı/ }));
+    await userEvent.click(screen.getByRole("button", { name: "1. yap" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+
+    await waitFor(() => expect(productService.update).toHaveBeenCalled());
+    expect(productService.update).toHaveBeenCalledWith(
+      "demo",
+      "p7",
+      expect.objectContaining({ categoryIds: ["c2", "c1"], primaryCategoryId: "c2" }),
+    );
+  });
+
   it("kayıt hatasında formu açık tutar", async () => {
     vi.mocked(productService.create).mockRejectedValue(new Error("boom"));
     const { save, name, price, onSaved } = setup();

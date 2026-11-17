@@ -9,6 +9,7 @@ export interface CategoryWritePayload {
   sortOrder?: number;
   isActive?: boolean;
   isWide?: boolean;
+  autoImage?: boolean;
 }
 
 export function toRequestBody(payload: CategoryWritePayload): components["schemas"]["CategoryRequest"] {
@@ -18,6 +19,7 @@ export function toRequestBody(payload: CategoryWritePayload): components["schema
     sortOrder: payload.sortOrder,
     isActive: payload.isActive,
     isWide: payload.isWide,
+    autoImage: payload.autoImage,
   };
 }
 

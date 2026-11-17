@@ -110,8 +110,13 @@ export default function ProductForm({
     return () => document.removeEventListener("mousedown", close);
   }, [catOpen]);
 
+  // categoryIds sıralıdır: ilk eleman ana kategori, kalanlar yan kategoridir.
   function toggleCategory(id: string) {
     setCategoryIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
+  }
+
+  function makePrimary(id: string) {
+    setCategoryIds((prev) => [id, ...prev.filter((c) => c !== id)]);
   }
 
   function toggleTag(id: string) {
@@ -278,6 +283,7 @@ export default function ProductForm({
       timedStart: timedFilled === 3 ? timedStart : null,
       timedEnd: timedFilled === 3 ? timedEnd : null,
       categoryIds,
+      primaryCategoryId: categoryIds[0] ?? null,
       tagIds: tagIds,
       allergenIds: allergenIds,
       imageUrl: images[0] ?? null,
@@ -587,13 +593,20 @@ export default function ProductForm({
                   >
                     <span className="flex min-w-0 flex-wrap gap-1">
                       {categoryIds.length > 0 ? (
-                        categories
-                          .filter((c) => categoryIds.includes(c.id))
-                          .map((c) => (
-                            <span key={c.id} className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-                              {c.name.tr}
+                        categoryIds.map((id, index) => {
+                          const c = categories.find((x) => x.id === id);
+                          if (!c) return null;
+                          return (
+                            <span
+                              key={id}
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                index === 0 ? "bg-accent text-accent-foreground" : "border border-accent/50 text-foreground"
+                              }`}
+                            >
+                              {index === 0 ? `★ ${c.name.tr}` : c.name.tr}
                             </span>
-                          ))
+                          );
+                        })
                       ) : (
                         <span className="text-muted-foreground">{t("common_uncategorized")}</span>
                       )}
@@ -609,23 +622,45 @@ export default function ProductForm({
                       {categories.map((c) => {
                         const active = categoryIds.includes(c.id);
                         return (
-                          <li key={c.id} role="option" aria-selected={active}>
+                          <li
+                            key={c.id}
+                            role="option"
+                            aria-selected={active}
+                            className={`flex items-center gap-1 rounded-md ${active ? "bg-accent/15" : ""}`}
+                          >
                             <button
                               type="button"
                               onClick={() => toggleCategory(c.id)}
-                              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${active ? "bg-accent/15 font-semibold" : ""}`}
+                              className={`flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${active ? "font-semibold" : ""}`}
                             >
                               <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border">
                                 {active && <Check size={14} className="text-accent" />}
                               </span>
-                              {c.name.tr}
+                              <span className="truncate">{c.name.tr}</span>
                             </button>
+                            {active && categoryIds[0] === c.id && (
+                              <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                                {t("product_category_primary")}
+                              </span>
+                            )}
+                            {active && categoryIds[0] !== c.id && (
+                              <button
+                                type="button"
+                                onClick={() => makePrimary(c.id)}
+                                className="mr-1 shrink-0 rounded-full border border-accent/50 px-2 py-0.5 text-[11px] font-medium text-accent hover:bg-accent/10"
+                              >
+                                {t("product_category_make_primary")}
+                              </button>
+                            )}
                           </li>
                         );
                       })}
                     </ul>
                   )}
                 </div>
+                {categoryIds.length > 1 && (
+                  <p className="text-xs text-muted-foreground">{t("product_category_primary_hint")}</p>
+                )}
               </div>
             </div>
 
