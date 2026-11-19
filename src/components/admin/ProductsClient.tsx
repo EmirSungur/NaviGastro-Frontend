@@ -344,6 +344,7 @@ export default function ProductsClient({
               <button
                 onClick={() => editGuarded(p)}
                 disabled={locked}
+                aria-label={t("common_edit")}
                 className="text-muted-foreground disabled:cursor-not-allowed disabled:opacity-30"
                 title={locked ? t("unlock_to_edit") : undefined}
               >

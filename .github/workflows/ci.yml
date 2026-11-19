@@ -45,11 +45,23 @@ jobs:
           NEXT_PUBLIC_API_URL: http://localhost:8080/api
           ALLOW_LOCAL_API: "true"
 
-  # Çalışan bir backend (Spring Boot + Postgres) gerektirir. Repo ayarlarında
-  # RUN_E2E=true (Actions variable) tanımlı değilse job atlanır.
+  # Uçtan uca: gerçek Postgres + backend (test profili, 8081) + üretim derlemesi frontend (3001) + Playwright.
+  # Hesap ve adresler .env.test içindedir. Varsayılan olarak kapalıdır: açmak için BACKEND_REPO_TOKEN secret'ı (backend reposuna okuma yetkili) ve RUN_E2E=true repo değişkeni tanımlayın.
   e2e:
     runs-on: ubuntu-latest
     if: ${{ vars.RUN_E2E == 'true' }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: navigastro_test
+          POSTGRES_PASSWORD: "123"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -58,22 +70,58 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Backend reposunu çek
+        uses: actions/checkout@v4
+        with:
+          repository: EmirSungur/NaviGastro-Backend
+          path: backend
+          token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Backend derle ve başlat (8081)
+        working-directory: backend
+        run: |
+          ./mvnw -B -q -DskipTests package
+          JAR=$(ls target/*.jar | grep -v original | head -n 1)
+          nohup java -jar "$JAR" --spring.profiles.active=test --server.port=8081 > ../backend.log 2>&1 &
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/navigastro_test
+
       - run: npm ci
       - run: npx playwright install --with-deps chromium
 
-      - run: npm run build
+      - name: Frontend derle ve başlat (3001)
+        run: |
+          npm run build
+          nohup npx next start -p 3001 > frontend.log 2>&1 &
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.E2E_API_URL }}
+          NEXT_PUBLIC_API_URL: http://localhost:8081/api
+          ALLOW_LOCAL_API: "true"
 
-      - run: npm start &
+      - name: Servisleri bekle
+        run: npx --yes wait-on -t 120000 http-get://localhost:8081/api/config http-get://localhost:3001/admin/login
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.E2E_API_URL }}
-
-      - run: npx wait-on http://localhost:3000
+          ALLOW_LOCAL_API: "true"
 
       - run: npm run test:e2e
         env:
-          TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
-          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
-          TEST_MENU_SLUG: ${{ secrets.TEST_MENU_SLUG }}
-          TEST_MENU_TOKEN: ${{ secrets.TEST_MENU_TOKEN }}
+          NEXT_PUBLIC_API_URL: http://localhost:8081/api
+          ALLOW_LOCAL_API: "true"
+
+      - name: Hata ayıklama kayıtları
+        if: failure()
+        run: |
+          echo "--- backend ---"; tail -n 80 backend.log || true
+          echo "--- frontend ---"; tail -n 80 frontend.log || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: test-results/
