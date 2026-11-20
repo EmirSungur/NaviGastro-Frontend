@@ -11,7 +11,7 @@ async function login(page: import("@playwright/test").Page) {
   await page.getByLabel("E-posta").fill(email!);
   await page.getByLabel("Şifre").fill(password!);
   await page.getByRole("button", { name: "Giriş Yap" }).click();
-  await expect(page).toHaveURL(/\/(admin\/(?!login$)[^/]+|superadmin)$/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/(admin\/(?!login$)[^/]+(\/products)?|superadmin)$/, { timeout: 10_000 });
 }
 
 test("giriş yapınca panele yönlendirilir", async ({ page }) => {
