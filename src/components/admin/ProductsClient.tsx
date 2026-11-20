@@ -47,7 +47,12 @@ export default function ProductsClient({
 
   const filtered = useMemo(() => {
     let list = products;
-    if (filterCategory === "none") list = list.filter((p) => p.categoryIds.length === 0);
+    if (filterCategory === "all") {
+      // Tümü: ana kategorinin sırasına göre grupla (kategorisizler sonda); grup içinde sortOrder korunur (sort kararlı).
+      const rank = new Map(categories.map((c, i) => [c.id, i]));
+      const groupOf = (p: Product) => rank.get(p.primaryCategoryId ?? p.categoryIds[0]) ?? Number.MAX_SAFE_INTEGER;
+      list = [...list].sort((a, b) => groupOf(a) - groupOf(b));
+    } else if (filterCategory === "none") list = list.filter((p) => p.categoryIds.length === 0);
     else if (filterCategory !== "all") list = list.filter((p) => p.categoryIds.includes(filterCategory));
 
     const q = query.trim().toLowerCase();
@@ -57,36 +62,33 @@ export default function ProductsClient({
       );
     }
     return list;
-  }, [products, filterCategory, query]);
+  }, [products, categories, filterCategory, query]);
 
   async function refresh() {
     const data = await productService.list(restaurant.slug);
     setProducts(data);
   }
 
-  async function toggleActive(p: Product) {
-    if (locked) return;
+  /** İyimser güncelleme: arayüz hemen değişir, istek başarısız olursa eski hâline döner. PUT tüm alanları yazar: tek alan değişse de tüm veri gönderilmeli. */
+  async function patchOptimistic(p: Product, changes: Partial<Pick<Product, "isActive" | "isSoldOut">>) {
     setError(null);
+    setProducts((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...changes } : x)));
     try {
-      // PUT tüm alanları yazar: tek alan değişse de tüm veri gönderilmeli.
-      await productService.update(restaurant.slug, p.id, productService.productToPayload(p, { isActive: !p.isActive }));
+      await productService.update(restaurant.slug, p.id, productService.productToPayload(p, changes));
     } catch (err) {
+      setProducts((prev) => prev.map((x) => (x.id === p.id ? p : x)));
       setError(t("error_update_failed") + ": " + apiErrorText(err, t));
-      return;
     }
-    refresh();
   }
 
-  async function toggleSoldOut(p: Product) {
+  function toggleActive(p: Product) {
     if (locked) return;
-    setError(null);
-    try {
-      await productService.update(restaurant.slug, p.id, productService.productToPayload(p, { isSoldOut: !p.isSoldOut }));
-    } catch (err) {
-      setError(t("error_update_failed") + ": " + apiErrorText(err, t));
-      return;
-    }
-    refresh();
+    return patchOptimistic(p, { isActive: !p.isActive });
+  }
+
+  function toggleSoldOut(p: Product) {
+    if (locked) return;
+    return patchOptimistic(p, { isSoldOut: !p.isSoldOut });
   }
 
   function editGuarded(p: Product) {
